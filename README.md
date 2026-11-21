@@ -49,7 +49,12 @@ Use fotos suas ou de bancos com licença livre (Unsplash, Pexels, Wikimedia Comm
 
 Para ver o site, abra o `index.html` no navegador.
 
+## Prévia
+![Demonstração: tema, filtros e janela de detalhes](./val-turismo.gif)
+
+![Página completa no tema claro](./val-turismo.png)
+
+![Pacotes no tema escuro](./val-turismo-escuro.png)
+
 ## Deploy
 https://valturismo.netlify.app
-
-![val-turismo](./val-turismo.gif)
