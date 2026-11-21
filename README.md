@@ -49,7 +49,7 @@ Use fotos suas ou de bancos com licença livre (Unsplash, Pexels, Wikimedia Comm
 - `style.css`: estilos e cores dos dois temas (variáveis no topo do arquivo).
 - `script.js`: tema, filtro, fotos, galeria, guia da cidade e destaques do início.
 - `images/logo/`: arquivos da logo (`logo-fundo-escuro.png` no cabeçalho, `favicon.png` e `apple-touch-icon.png`).
-- A foto do topo usa `images/destinos/jericoacoara/topo.jpg` (a foto 1 espelhada e com o pôr do sol realçado), `canoa-quebrada/capa.jpg` e `fortaleza/capa.jpg`; troque os caminhos no `<div class="hero-slides">` para usar outras.
+- A foto do topo usa `images/destinos/jericoacoara/1.jpg`, `canoa-quebrada/capa.jpg` e `fortaleza/capa.jpg`; troque os caminhos no `<div class="hero-slides">` para usar outras.
 
 Para ver o site, abra o `index.html` no navegador.
 
