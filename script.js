@@ -59,7 +59,7 @@ pacotes.forEach(pacote => {
 });
 
 async function abrir(pacote) {
-    const nome = pacote.querySelector('h3').textContent;
+    const nome = pacote.dataset.destino; // o texto alternativo das fotos usa o lugar, não o nome do pacote
     const pedido = ++ultimoPedido;
 
     corpoDetalhe.replaceChildren(
@@ -69,7 +69,7 @@ async function abrir(pacote) {
         pacote.querySelector('a.btn').cloneNode(true)
     );
     galeria.replaceChildren();
-    detalhe.setAttribute('aria-label', nome);
+    detalhe.setAttribute('aria-label', `${pacote.querySelector('h3').textContent}, ${nome}`);
     detalhe.showModal();
     detalhe.focus(); // sem isso o foco cai no ×, que ganha um anel laranja mesmo após um toque
 
@@ -103,13 +103,16 @@ Promise.all(comCapa).then(lista => {
     if (!destaques.length) return;
     const area = document.querySelector('#destaques');
     area.querySelector('.list-destaques').replaceChildren(...destaques.map(pacote => {
-        const nome = pacote.querySelector('h3').textContent;
-        const uf = pacote.querySelector('.pacote-capa').textContent.trim();
+        const rotulo = document.createElement('span');
+        rotulo.className = 'destaque-rotulo';
+        rotulo.append(
+            Object.assign(document.createElement('strong'), { textContent: pacote.querySelector('h3').textContent }),
+            Object.assign(document.createElement('small'), { textContent: pacote.querySelector('.pacote-local').textContent.replace(' · ', ' (') + ')' })
+        );
         const botao = document.createElement('button');
         botao.type = 'button';
         botao.className = 'destaque';
-        botao.append(Object.assign(new Image(), { src: pacote.querySelector('.pacote-capa img').src, alt: '' }),
-            Object.assign(document.createElement('span'), { textContent: `${nome} (${uf})` }));
+        botao.append(Object.assign(new Image(), { src: pacote.querySelector('.pacote-capa img').src, alt: '' }), rotulo);
         botao.addEventListener('click', () => abrir(pacote));
         return botao;
     }));

@@ -10,6 +10,7 @@ Este é um projeto criado para demonstrar a aplicação de conceitos e aplicaç�
 ## Funcionalidades
 - **Layout responsivo** com flexbox, funcionando de 320px até telas grandes, com estrutura semântica (`nav`, `main`, `section`).
 - **Tema claro e escuro:** o botão no cabeçalho alterna o tema. O site começa no tema do sistema e lembra a escolha da pessoa.
+- **Nomes regionais:** cada pacote tem um nome de sabor nordestino (o `<h3>`) e o destino logo abaixo (`.pacote-local` e `data-destino`), por exemplo "Bora pra Jeri" para Jericoacoara.
 - **Pacotes por região:** 12 destinos no Ceará, no Nordeste e no Brasil, com saídas de Fortaleza e filtro por região.
 - **Início:** logo da marca (em `images/logo/`, com versões horizontal, vertical, fundo escuro, ícone e monocromática), foto de destaque que troca sozinha, seção Quem Somos e "Destinos em Destaque", que mostra até 4 pacotes que já têm foto de capa.
 - **Guia da cidade:** a janela de cada pacote traz um guia com sobre o destino, cultura, o que fazer e quando ir. O texto fica no `index.html`, dentro de `<div class="guia">` em cada `<article>`.
@@ -20,7 +21,7 @@ Este é um projeto criado para demonstrar a aplicação de conceitos e aplicaç�
 Os preços dos pacotes são ilustrativos, por pessoa em quarto duplo, apenas para demonstração.
 
 ## Fotos dos destinos
-O repositório traz só as fotos de Jericoacoara, Fortaleza, Canoa Quebrada e Guaramiranga; para os outros destinos, coloque as suas em `images/destinos/<pasta>/`, sempre em `.jpg`:
+O repositório traz só as fotos de Jericoacoara, Fortaleza, Canoa Quebrada, Guaramiranga e Porto de Galinhas; para os outros destinos, coloque as suas em `images/destinos/<pasta>/`, sempre em `.jpg`:
 
 - `capa.jpg`: foto do card (sugestão: 1200 × 750 px, ideal abaixo de 200 KB).
 - `1.jpg` a `5.jpg`: fotos da galeria. Pode usar de 1 a 5; as que não existirem são ignoradas.

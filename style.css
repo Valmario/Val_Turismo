@@ -360,20 +360,30 @@ header .list-items{
     transform: scale(1.04);
 }
 
-.destaque span{
+.destaque-rotulo{
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     padding: 12px 14px;
-    font-weight: 700;
 }
 
-.destaque span::after{
+.destaque-rotulo strong,
+.destaque-rotulo small{
+    display: block;
+}
+
+.destaque-rotulo small{
+    font-weight: 400;
+    opacity: .85;
+}
+
+.destaque-rotulo::after{
     content: "\203A";
     flex: none;
     width: 28px;
     height: 28px;
+    margin-left: auto;
     border-radius: 50%;
     background: var(--laranja-btn);
     text-align: center;
@@ -550,6 +560,15 @@ text-align: center;
 
 .pacote-corpo p:last-of-type{
     margin-bottom: 16px;
+}
+
+.pacote-corpo .pacote-local{
+    margin-bottom: 6px;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
 }
 
 .pacote-preco{
