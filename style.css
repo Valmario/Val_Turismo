@@ -36,6 +36,11 @@ header{
     color: #fff;
 }
 
+header .logo{
+    font-size: 2em;
+    font-weight: 700;
+}
+
 header .list-items{
     display: flex;
     width: 100%;
@@ -53,7 +58,7 @@ header .menu{
 }
 
 .apresentacao{
-    height: 100vh;
+    min-height: 100vh;
     align-items: center;
     justify-content: space-between;
 }
@@ -89,7 +94,7 @@ header .menu{
 }
 
 #quem-somos img{
-    min-width: 320px;
+    min-width: 400px;
     margin: auto;
 }
 
@@ -113,10 +118,6 @@ header .menu{
 #quem-somos p{
     margin-bottom: 10px;
     width: 90%;
-}
-
-#quem-somos img{
-    min-width: 400px;
 }
 
 .container-externo{
@@ -152,7 +153,7 @@ text-align: center;
     text-align: center;
     margin-top: 20px;
     line-height: 50px;
-    padding: 5px 10px;
+    display: inline-block;
     color: #122A57;
     font-size: 14px;
     text-decoration: none;
@@ -270,6 +271,10 @@ footer .footer{
 
     #quem-somos{
         flex-direction: column-reverse;
+    }
+
+    #quem-somos img{
+        min-width: 0;
     }
 
     .list-servicos{

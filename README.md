@@ -12,4 +12,4 @@ O layout foi construído utilizando a propriedade flexbox, permitindo que os ele
 ## Deploy
 https://valturismo.netlify.app
 
-![val-turismo](https://user-images.githubusercontent.com/85584745/173460671-e5216006-9170-431f-a3c4-1546a849ae21.gif)
+![val-turismo](./val-turismo.gif)
