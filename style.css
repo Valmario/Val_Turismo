@@ -290,7 +290,8 @@ header .list-items{
 }
 
 #quem-somos h2,
-#destaques h2{
+#destaques h2,
+#planos h2{
     font-size: 32px;
     display: flex;
     color: var(--accent);
@@ -298,7 +299,8 @@ header .list-items{
 }
 
 #quem-somos h2::before,
-#destaques h2::before{
+#destaques h2::before,
+#planos h2::before{
     content: "";
     height: 50px;
     width: 5px;
@@ -736,66 +738,82 @@ body:has(dialog[open]){
 }
 
 #planos h2{
+    display: flex;
     color: var(--accent);
-    font-size: 32px;
     margin-bottom: 20px;
 }
 
 .list-planos{
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
 }
 
 .item-plano{
-    flex: 1;
-    border: 2px solid var(--accent);
-    margin-right: 20px;
-    padding: 10px;
-    max-width: 240px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
 }
 
-.item-plano .btn{
-    margin: auto;
-    margin-bottom: 20px;
+/* sem a foto, fica o degradê */
+.plano-foto{
+    height: 150px;
+    background: linear-gradient(135deg, #c2410c, #ea580c);
+}
+
+.plano-foto img{
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.plano-corpo{
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 16px;
 }
 
 .item-plano h3{
+    margin-bottom: 4px;
     font-size: 24px;
-    display: flex;
-    flex-direction: column;
     color: var(--accent);
-    margin-top: 20px;
 }
 
-.item-plano h3::after{
-    content: "";
-    background-color: var(--accent);
-    width: 100%;
-    height: 3px;
-    margin-top: 20px;
-    margin-bottom: 10px;
+.plano-lema{
+    margin-bottom: 12px;
+    font-size: 14px;
 }
 
 .item-plano ul{
-    padding: 10px 20px;
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 10px;
+    list-style: none;
+    margin-bottom: 16px;
 }
 
 .item-plano ul li{
     display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 14px;
 }
 
 .item-plano ul li::before{
-    content: "";
-    width: 10px;
-    height: 10px;
-    background-color: var(--accent);
-    margin-right: 5px;
+    content: "\2713";
+    flex: none;
+    color: var(--laranja-btn);
+    font-weight: 700;
+}
+
+.item-plano .btn{
+    width: 100%;
+    margin-top: auto;
+    margin-bottom: 0;
 }
 
 footer{
@@ -867,16 +885,7 @@ footer a{
     }
 
     .list-planos{
-        flex-direction: column;
-        align-items: flex-start;
-        margin-bottom: 20px;
-    }
-
-    .list-planos .item-plano{
-        max-width: 90%;
-        margin: auto;
-        width: 100%;
-        margin-bottom: 20px;
+        grid-template-columns: 1fr;
     }
 }
 
