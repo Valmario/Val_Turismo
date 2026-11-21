@@ -102,7 +102,7 @@
         </div>
 
         <div class="list-pacotes">
-            <article class="pacote" data-regiao="ceara">
+            <article class="pacote" data-regiao="ceara" data-slug="jericoacoara">
                 <div class="pacote-capa" aria-hidden="true">CE</div>
                 <div class="pacote-corpo">
                     <h3>Jericoacoara</h3>
@@ -113,7 +113,7 @@
                 </div>
             </article>
 
-            <article class="pacote" data-regiao="ceara">
+            <article class="pacote" data-regiao="ceara" data-slug="fortaleza">
                 <div class="pacote-capa" aria-hidden="true">CE</div>
                 <div class="pacote-corpo">
                     <h3>Fortaleza</h3>
@@ -124,7 +124,7 @@
                 </div>
             </article>
 
-            <article class="pacote" data-regiao="ceara">
+            <article class="pacote" data-regiao="ceara" data-slug="canoa-quebrada">
                 <div class="pacote-capa" aria-hidden="true">CE</div>
                 <div class="pacote-corpo">
                     <h3>Canoa Quebrada</h3>
@@ -135,7 +135,7 @@
                 </div>
             </article>
 
-            <article class="pacote" data-regiao="ceara">
+            <article class="pacote" data-regiao="ceara" data-slug="guaramiranga">
                 <div class="pacote-capa" aria-hidden="true">CE</div>
                 <div class="pacote-corpo">
                     <h3>Guaramiranga</h3>
@@ -146,7 +146,7 @@
                 </div>
             </article>
 
-            <article class="pacote" data-regiao="nordeste">
+            <article class="pacote" data-regiao="nordeste" data-slug="porto-de-galinhas">
                 <div class="pacote-capa" aria-hidden="true">PE</div>
                 <div class="pacote-corpo">
                     <h3>Porto de Galinhas</h3>
@@ -157,7 +157,7 @@
                 </div>
             </article>
 
-            <article class="pacote" data-regiao="nordeste">
+            <article class="pacote" data-regiao="nordeste" data-slug="lencois-maranhenses">
                 <div class="pacote-capa" aria-hidden="true">MA</div>
                 <div class="pacote-corpo">
                     <h3>Lençóis Maranhenses</h3>
@@ -168,7 +168,7 @@
                 </div>
             </article>
 
-            <article class="pacote" data-regiao="nordeste">
+            <article class="pacote" data-regiao="nordeste" data-slug="salvador">
                 <div class="pacote-capa" aria-hidden="true">BA</div>
                 <div class="pacote-corpo">
                     <h3>Salvador</h3>
@@ -179,7 +179,7 @@
                 </div>
             </article>
 
-            <article class="pacote" data-regiao="nordeste">
+            <article class="pacote" data-regiao="nordeste" data-slug="maragogi">
                 <div class="pacote-capa" aria-hidden="true">AL</div>
                 <div class="pacote-corpo">
                     <h3>Maragogi</h3>
@@ -190,7 +190,7 @@
                 </div>
             </article>
 
-            <article class="pacote" data-regiao="brasil">
+            <article class="pacote" data-regiao="brasil" data-slug="rio-de-janeiro">
                 <div class="pacote-capa" aria-hidden="true">RJ</div>
                 <div class="pacote-corpo">
                     <h3>Rio de Janeiro</h3>
@@ -201,7 +201,7 @@
                 </div>
             </article>
 
-            <article class="pacote" data-regiao="brasil">
+            <article class="pacote" data-regiao="brasil" data-slug="foz-do-iguacu">
                 <div class="pacote-capa" aria-hidden="true">PR</div>
                 <div class="pacote-corpo">
                     <h3>Foz do Iguaçu</h3>
@@ -212,7 +212,7 @@
                 </div>
             </article>
 
-            <article class="pacote" data-regiao="brasil">
+            <article class="pacote" data-regiao="brasil" data-slug="gramado">
                 <div class="pacote-capa" aria-hidden="true">RS</div>
                 <div class="pacote-corpo">
                     <h3>Gramado</h3>
@@ -223,7 +223,7 @@
                 </div>
             </article>
 
-            <article class="pacote" data-regiao="brasil">
+            <article class="pacote" data-regiao="brasil" data-slug="bonito">
                 <div class="pacote-capa" aria-hidden="true">MS</div>
                 <div class="pacote-corpo">
                     <h3>Bonito</h3>
@@ -280,6 +280,16 @@
             </div>
         </div>
     </section>
+
+    <dialog id="detalhe" tabindex="-1">
+        <button type="button" class="fechar" aria-label="Fechar">&times;</button>
+        <div class="galeria-area">
+            <div class="galeria" tabindex="0" aria-label="Fotos do destino"></div>
+            <button type="button" class="seta ant" aria-label="Foto anterior">&#8249;</button>
+            <button type="button" class="seta prox" aria-label="Próxima foto">&#8250;</button>
+        </div>
+        <div class="pacote-corpo detalhe-corpo"></div>
+    </dialog>
     </main>
 
     <footer>

@@ -13,7 +13,34 @@ Este é um projeto criado para demonstrar a aplicação de conceitos e aplicaç�
 - **Pacotes por região:** 12 destinos no Ceará, no Nordeste e no Brasil, com filtro por região.
 - **Acessibilidade:** foco visível no teclado, filtros e botão de tema com `aria-pressed`, contraste revisado nos dois temas e respeito a `prefers-reduced-motion`.
 
+- **Fotos dos destinos:** cada card mostra uma foto de capa e, ao clicar no card (ou em "Ver fotos"), abre uma janela com galeria de até 5 fotos, com setas, ESC e clique fora para fechar.
+
 Os preços dos pacotes são ilustrativos, apenas para demonstração.
+
+## Fotos dos destinos
+O repositório não traz as fotos: coloque as suas em `images/destinos/<pasta>/`, sempre em `.jpg`:
+
+- `capa.jpg`: foto do card (sugestão: 1200 × 750 px, ideal abaixo de 200 KB).
+- `1.jpg` a `5.jpg`: fotos da galeria. Pode usar de 1 a 5; as que não existirem são ignoradas.
+
+Enquanto não houver `capa.jpg`, o card mostra o degradê com a sigla do estado, e a janela abre só com as informações do pacote.
+
+| Destino | Pasta |
+|---|---|
+| Jericoacoara | `jericoacoara` |
+| Fortaleza | `fortaleza` |
+| Canoa Quebrada | `canoa-quebrada` |
+| Guaramiranga | `guaramiranga` |
+| Porto de Galinhas | `porto-de-galinhas` |
+| Lençóis Maranhenses | `lencois-maranhenses` |
+| Salvador | `salvador` |
+| Maragogi | `maragogi` |
+| Rio de Janeiro | `rio-de-janeiro` |
+| Foz do Iguaçu | `foz-do-iguacu` |
+| Gramado | `gramado` |
+| Bonito | `bonito` |
+
+Use fotos suas ou de bancos com licença livre (Unsplash, Pexels, Wikimedia Commons), respeitando os créditos quando a licença pedir. Para um destino novo, copie um `<article class="pacote">` e use o nome da pasta em `data-slug`.
 
 ## Estrutura
 - `index.html`: conteúdo da página.
