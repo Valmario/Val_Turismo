@@ -105,10 +105,12 @@ Promise.all(comCapa).then(lista => {
     area.querySelector('.list-destaques').replaceChildren(...destaques.map(pacote => {
         const rotulo = document.createElement('span');
         rotulo.className = 'destaque-rotulo';
-        rotulo.append(
+        const texto = document.createElement('span');
+        texto.append(
             Object.assign(document.createElement('strong'), { textContent: pacote.querySelector('h3').textContent }),
             Object.assign(document.createElement('small'), { textContent: pacote.querySelector('.pacote-local').textContent.replace(' · ', ' (') + ')' })
         );
+        rotulo.append(texto);
         const botao = document.createElement('button');
         botao.type = 'button';
         botao.className = 'destaque';
