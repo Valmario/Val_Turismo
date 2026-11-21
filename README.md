@@ -14,12 +14,12 @@ Este é um projeto criado para demonstrar a aplicação de conceitos e aplicaç�
 - **Guia da cidade:** a janela de cada pacote traz um guia com sobre o destino, cultura, o que fazer e quando ir. O texto fica no `index.html`, dentro de `<div class="guia">` em cada `<article>`.
 - **Acessibilidade:** foco visível no teclado, filtros e botão de tema com `aria-pressed`, contraste revisado nos dois temas e respeito a `prefers-reduced-motion`.
 
-- **Fotos dos destinos:** cada card mostra uma foto de capa e, ao clicar no card (ou em "Ver fotos"), abre uma janela com galeria de até 5 fotos, com setas, ESC e clique fora para fechar.
+- **Fotos dos destinos:** cada card mostra uma foto de capa e, ao clicar no card (ou em "Ver fotos"), abre uma janela com galeria de até 5 fotos, com setas que dão a volta (da última foto para a primeira), ESC e clique fora para fechar.
 
 Os preços dos pacotes são ilustrativos, apenas para demonstração.
 
 ## Fotos dos destinos
-O repositório traz só as fotos de Jericoacoara e Fortaleza; para os outros destinos, coloque as suas em `images/destinos/<pasta>/`, sempre em `.jpg`:
+O repositório traz só as fotos de Jericoacoara, Fortaleza e Canoa Quebrada; para os outros destinos, coloque as suas em `images/destinos/<pasta>/`, sempre em `.jpg`:
 
 - `capa.jpg`: foto do card (sugestão: 1200 × 750 px, ideal abaixo de 200 KB).
 - `1.jpg` a `5.jpg`: fotos da galeria. Pode usar de 1 a 5; as que não existirem são ignoradas.

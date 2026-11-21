@@ -84,6 +84,12 @@ detalhe.addEventListener('click', e => {
     if (e.target === detalhe || e.target.closest('.fechar, a')) detalhe.close();
 });
 
+// As setas dão a volta: na última foto, "próxima" vai para a primeira, e vice-versa.
 detalhe.querySelectorAll('.seta').forEach(seta => seta.addEventListener('click', () => {
-    galeria.scrollBy({ left: (seta.classList.contains('prox') ? 1 : -1) * galeria.clientWidth });
+    const largura = galeria.clientWidth;
+    const fim = galeria.scrollWidth - largura;
+    const avancar = seta.classList.contains('prox');
+    if (avancar && galeria.scrollLeft >= fim - 2) galeria.scrollTo({ left: 0 });
+    else if (!avancar && galeria.scrollLeft <= 2) galeria.scrollTo({ left: fim });
+    else galeria.scrollBy({ left: (avancar ? 1 : -1) * largura });
 }));
