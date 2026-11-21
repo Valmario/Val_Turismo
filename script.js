@@ -62,6 +62,7 @@ async function abrir(pacote) {
     corpoDetalhe.replaceChildren(
         pacote.querySelector('h3').cloneNode(true),
         ...[...pacote.querySelectorAll('.pacote-corpo p')].map(p => p.cloneNode(true)),
+        ...[...pacote.querySelectorAll('.guia')].map(g => g.cloneNode(true)),
         pacote.querySelector('a.btn').cloneNode(true)
     );
     galeria.replaceChildren();

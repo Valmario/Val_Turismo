@@ -505,6 +505,47 @@ body:has(dialog[open]){
     padding-right: 48px;
 }
 
+/* Guia da cidade: fica escondido no card e aparece só na janela de detalhes. */
+.pacote > .guia{
+    display: none;
+}
+
+.guia h4{
+    margin: 16px 0 6px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 16px;
+    color: var(--accent);
+}
+
+.guia h4:first-child{
+    margin-top: 0;
+}
+
+.guia p,
+.guia li{
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.guia p{
+    margin-bottom: 0;
+}
+
+.guia ul{
+    list-style: disc; /* o reset global tira os marcadores */
+    padding-left: 20px;
+    margin-bottom: 0;
+}
+
+.guia li{
+    margin-bottom: 4px;
+}
+
+.guia + .btn{
+    margin-top: 20px;
+}
+
 #planos{
     flex-direction: column;
     padding-top: 50px;

@@ -11,6 +11,7 @@ Este é um projeto criado para demonstrar a aplicação de conceitos e aplicaç�
 - **Layout responsivo** com flexbox, funcionando de 320px até telas grandes, com estrutura semântica (`nav`, `main`, `section`).
 - **Tema claro e escuro:** o botão no cabeçalho alterna o tema. O site começa no tema do sistema e lembra a escolha da pessoa.
 - **Pacotes por região:** 12 destinos no Ceará, no Nordeste e no Brasil, com saídas de Fortaleza e filtro por região.
+- **Guia da cidade:** a janela de cada pacote traz um guia com sobre o destino, cultura, o que fazer e quando ir. O texto fica no `index.html`, dentro de `<div class="guia">` em cada `<article>`.
 - **Acessibilidade:** foco visível no teclado, filtros e botão de tema com `aria-pressed`, contraste revisado nos dois temas e respeito a `prefers-reduced-motion`.
 
 - **Fotos dos destinos:** cada card mostra uma foto de capa e, ao clicar no card (ou em "Ver fotos"), abre uma janela com galeria de até 5 fotos, com setas, ESC e clique fora para fechar.
@@ -18,7 +19,7 @@ Este é um projeto criado para demonstrar a aplicação de conceitos e aplicaç�
 Os preços dos pacotes são ilustrativos, apenas para demonstração.
 
 ## Fotos dos destinos
-O repositório traz só as fotos de Jericoacoara; para os outros destinos, coloque as suas em `images/destinos/<pasta>/`, sempre em `.jpg`:
+O repositório traz só as fotos de Jericoacoara e Fortaleza; para os outros destinos, coloque as suas em `images/destinos/<pasta>/`, sempre em `.jpg`:
 
 - `capa.jpg`: foto do card (sugestão: 1200 × 750 px, ideal abaixo de 200 KB).
 - `1.jpg` a `5.jpg`: fotos da galeria. Pode usar de 1 a 5; as que não existirem são ignoradas.
