@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Val Turismos: pacotes com saídas de Fortaleza para o Ceará, o Nordeste e o Brasil, hospedagens e roteiros personalizados para você e sua família.">
     <title>Val Turismos</title>
+    <link rel="icon" type="image/png" href="./images/logo/favicon.png">
+    <link rel="apple-touch-icon" href="./images/logo/apple-touch-icon.png">
     <script>
         // Aplica o tema antes de pintar a página, para não piscar branco no modo escuro.
         (function () {
@@ -23,7 +25,7 @@
 <body>
     <header>
         <nav class="flex-container menu" aria-label="Principal">
-            <div class="logo">ValTurismos</div>
+            <a href="#" class="logo" aria-label="Val Turismos, início"><img src="./images/logo/logo-fundo-escuro.png" alt="Val Turismos: viaje mais, viva melhor" width="591" height="153"></a>
             <ul class="list-items">
                 <li><a href="#quem-somos">Quem Somos</a></li>
                 <li><a href="#servicos">Serviços</a></li>
@@ -38,27 +40,38 @@
     </header>
 
     <main>
-    <section class="flex-container apresentacao">
-        <div class="texto-apresentacao">
-            <h1>Val <br>Turismos</h1>
-            <p>O melhor serviço para você e <br>sua família!</p>
-            <a href="#pacotes" class="btn">Ver pacotes</a>
+    <section class="hero" aria-label="Destaque">
+        <div class="hero-slides" aria-hidden="true">
+            <img class="ativa" src="./images/destinos/jericoacoara/1.jpg" alt="">
+            <img src="./images/destinos/canoa-quebrada/capa.jpg" alt="">
+            <img src="./images/destinos/fortaleza/capa.jpg" alt="">
         </div>
-
-        <div>
-            <div><img src="./images/main.png" alt="banner de apresentação"></div>
+        <div class="flex-container hero-conteudo">
+            <h1>Viaje mais,<br>viva experiências inesquecíveis!</h1>
+            <p>Conheça nossos pacotes e descubra o Brasil de um jeito único.</p>
+            <a href="#pacotes" class="btn btn-laranja">Conheça nossos pacotes <span aria-hidden="true">&rsaquo;</span></a>
+        </div>
+        <div class="hero-pontos" role="group" aria-label="Fotos do destaque">
+            <button type="button" class="ativa" aria-label="Foto 1 de 3" aria-pressed="true"></button>
+            <button type="button" aria-label="Foto 2 de 3" aria-pressed="false"></button>
+            <button type="button" aria-label="Foto 3 de 3" aria-pressed="false"></button>
         </div>
     </section>
 
     <section class="flex-container" id="quem-somos">
         <div>
-            <h2>Quem somos</h2>
-            <p>A Val Turismo é uma agência de viagens fundada há 10 anos, com a missão de proporcionar a melhor solução de viagem para seus clientes, transformando essa experiência na melhor conquista de sua vida. </p>
-            <p>Com atendimento ágil e personalizado e os melhores preços do mercado. É essa forma de pensar que estabelece a Val Turismo como a maior agência de turismo do Brasil.</p>
+            <h2>Quem Somos</h2>
+            <p>A ValTurismos é a sua parceria para explorar novos destinos, com segurança, conforto e as melhores experiências.</p>
+            <p class="lema">Viajar é viver melhor!</p>
         </div>
         <div>
-            <img src="./images/quem-somos.png" alt="balcão de atendimento">
+            <img src="./images/quem-somos.jpg" alt="Avião, mala, chapéu, câmera e mapa de viagem">
         </div>
+    </section>
+
+    <section class="flex-container" id="destaques" hidden>
+        <h2>Destinos em Destaque</h2>
+        <div class="list-destaques"></div>
     </section>
 
     <section class="container-externo">
@@ -249,7 +262,7 @@
                     <p>Dunas e lagoas de água cristalina, com base em Barreirinhas.</p>
                     <p class="pacote-info">5 dias · 4 noites</p>
                     <p class="pacote-info">Saída de Fortaleza · de avião</p>
-                    <p>a partir de <strong class="pacote-preco">R$ 3.390</strong> por pessoa</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 3.690</strong> por pessoa</p>
                     <a href="#planos" class="btn">Quero este pacote</a>
                 </div>
                 <div class="guia">
@@ -305,7 +318,7 @@
                     <p>Galés de Maragogi e piscinas naturais de águas claras.</p>
                     <p class="pacote-info">5 dias · 4 noites</p>
                     <p class="pacote-info">Saída de Fortaleza · de avião</p>
-                    <p>a partir de <strong class="pacote-preco">R$ 2.990</strong> por pessoa</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 3.190</strong> por pessoa</p>
                     <a href="#planos" class="btn">Quero este pacote</a>
                 </div>
                 <div class="guia">
@@ -361,7 +374,7 @@
                     <p>Cataratas do Iguaçu e Parque das Aves.</p>
                     <p class="pacote-info">4 dias · 3 noites</p>
                     <p class="pacote-info">Saída de Fortaleza · de avião</p>
-                    <p>a partir de <strong class="pacote-preco">R$ 2.590</strong> por pessoa</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 4.190</strong> por pessoa</p>
                     <a href="#planos" class="btn">Quero este pacote</a>
                 </div>
                 <div class="guia">
@@ -389,7 +402,7 @@
                     <p>Serra gaúcha, chocolate artesanal e clima de inverno.</p>
                     <p class="pacote-info">5 dias · 4 noites</p>
                     <p class="pacote-info">Saída de Fortaleza · de avião</p>
-                    <p>a partir de <strong class="pacote-preco">R$ 3.290</strong> por pessoa</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 4.190</strong> por pessoa</p>
                     <a href="#planos" class="btn">Quero este pacote</a>
                 </div>
                 <div class="guia">
@@ -417,7 +430,7 @@
                     <p>Rios cristalinos, flutuação e grutas no Mato Grosso do Sul.</p>
                     <p class="pacote-info">5 dias · 4 noites</p>
                     <p class="pacote-info">Saída de Fortaleza · de avião</p>
-                    <p>a partir de <strong class="pacote-preco">R$ 3.590</strong> por pessoa</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 4.490</strong> por pessoa</p>
                     <a href="#planos" class="btn">Quero este pacote</a>
                 </div>
                 <div class="guia">
@@ -439,7 +452,7 @@
             </article>
         </div>
 
-        <p class="aviso">Valores ilustrativos, por pessoa, apenas para demonstração.</p>
+        <p class="aviso">Valores ilustrativos, por pessoa, em quarto duplo, apenas para demonstração. Nos pacotes de avião, o preço considera aéreo de ida e volta de Fortaleza, hospedagem com café da manhã e translados. Nos de translado, o transporte terrestre e a hospedagem.</p>
     </section>
 
     <section class="flex-container" id="planos">

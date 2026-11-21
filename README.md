@@ -11,12 +11,13 @@ Este é um projeto criado para demonstrar a aplicação de conceitos e aplicaç�
 - **Layout responsivo** com flexbox, funcionando de 320px até telas grandes, com estrutura semântica (`nav`, `main`, `section`).
 - **Tema claro e escuro:** o botão no cabeçalho alterna o tema. O site começa no tema do sistema e lembra a escolha da pessoa.
 - **Pacotes por região:** 12 destinos no Ceará, no Nordeste e no Brasil, com saídas de Fortaleza e filtro por região.
+- **Início:** logo da marca (em `images/logo/`, com versões horizontal, vertical, fundo escuro, ícone e monocromática), foto de destaque que troca sozinha, seção Quem Somos e "Destinos em Destaque", que mostra até 4 pacotes que já têm foto de capa.
 - **Guia da cidade:** a janela de cada pacote traz um guia com sobre o destino, cultura, o que fazer e quando ir. O texto fica no `index.html`, dentro de `<div class="guia">` em cada `<article>`.
 - **Acessibilidade:** foco visível no teclado, filtros e botão de tema com `aria-pressed`, contraste revisado nos dois temas e respeito a `prefers-reduced-motion`.
 
 - **Fotos dos destinos:** cada card mostra uma foto de capa e, ao clicar no card (ou em "Ver fotos"), abre uma janela com galeria de até 5 fotos, com setas que dão a volta (da última foto para a primeira), ESC e clique fora para fechar.
 
-Os preços dos pacotes são ilustrativos, apenas para demonstração.
+Os preços dos pacotes são ilustrativos, por pessoa em quarto duplo, apenas para demonstração.
 
 ## Fotos dos destinos
 O repositório traz só as fotos de Jericoacoara, Fortaleza e Canoa Quebrada; para os outros destinos, coloque as suas em `images/destinos/<pasta>/`, sempre em `.jpg`:
@@ -46,7 +47,9 @@ Use fotos suas ou de bancos com licença livre (Unsplash, Pexels, Wikimedia Comm
 ## Estrutura
 - `index.html`: conteúdo da página.
 - `style.css`: estilos e cores dos dois temas (variáveis no topo do arquivo).
-- `script.js`: botão de tema e filtro de pacotes.
+- `script.js`: tema, filtro, fotos, galeria, guia da cidade e destaques do início.
+- `images/logo/`: arquivos da logo (`logo-fundo-escuro.png` no cabeçalho, `favicon.png` e `apple-touch-icon.png`).
+- A foto do topo usa `images/destinos/jericoacoara/1.jpg`, `canoa-quebrada/capa.jpg` e `fortaleza/capa.jpg`; troque os caminhos no `<div class="hero-slides">` para usar outras.
 
 Para ver o site, abra o `index.html` no navegador.
 

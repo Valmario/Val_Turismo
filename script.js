@@ -37,12 +37,15 @@ const carregar = src => new Promise((ok, falha) => {
 });
 const pasta = pacote => `./images/destinos/${pacote.dataset.slug}`;
 
+const comCapa = [];
+
 pacotes.forEach(pacote => {
     // Sem foto de capa, fica o degradê com a sigla do estado.
-    carregar(`${pasta(pacote)}/capa.jpg`).then(img => {
+    comCapa.push(carregar(`${pasta(pacote)}/capa.jpg`).then(img => {
         img.alt = '';
         pacote.querySelector('.pacote-capa').prepend(img);
-    }, () => {});
+        return pacote;
+    }, () => null));
 
     const ver = document.createElement('button');
     ver.type = 'button';
@@ -93,3 +96,39 @@ detalhe.querySelectorAll('.seta').forEach(seta => seta.addEventListener('click',
     else if (!avancar && galeria.scrollLeft <= 2) galeria.scrollTo({ left: fim });
     else galeria.scrollBy({ left: (avancar ? 1 : -1) * largura });
 }));
+
+// "Destinos em Destaque": até 4 pacotes que têm foto de capa. Clicar abre a janela do pacote.
+Promise.all(comCapa).then(lista => {
+    const destaques = lista.filter(Boolean).slice(0, 4);
+    if (!destaques.length) return;
+    const area = document.querySelector('#destaques');
+    area.querySelector('.list-destaques').replaceChildren(...destaques.map(pacote => {
+        const nome = pacote.querySelector('h3').textContent;
+        const uf = pacote.querySelector('.pacote-capa').textContent.trim();
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'destaque';
+        botao.append(Object.assign(new Image(), { src: pacote.querySelector('.pacote-capa img').src, alt: '' }),
+            Object.assign(document.createElement('span'), { textContent: `${nome} (${uf})` }));
+        botao.addEventListener('click', () => abrir(pacote));
+        return botao;
+    }));
+    area.hidden = false;
+});
+
+// Fotos do topo: trocam sozinhas a cada 6 s (menos para quem pede menos movimento); os pontos escolhem a foto.
+const fotosTopo = document.querySelectorAll('.hero-slides img');
+const pontos = document.querySelectorAll('.hero-pontos button');
+let fotoAtual = 0;
+let giro;
+
+function mostrarTopo(i) {
+    fotoAtual = i;
+    fotosTopo.forEach((img, n) => img.classList.toggle('ativa', n === i));
+    pontos.forEach((b, n) => { b.classList.toggle('ativa', n === i); b.setAttribute('aria-pressed', n === i); });
+}
+
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    giro = setInterval(() => mostrarTopo((fotoAtual + 1) % fotosTopo.length), 6000);
+}
+pontos.forEach((b, i) => b.addEventListener('click', () => { clearInterval(giro); mostrarTopo(i); }));
