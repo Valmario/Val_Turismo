@@ -1,7 +1,52 @@
+/* Tema: cores em variáveis. O script do <head> define data-tema="claro" ou "escuro". */
+:root{
+    --bg: #fff;
+    --text: #1a1a1a;
+    --accent: #122A57;
+    --btn-bg: #122A57;
+    --btn-text: #fff;
+    --navy: #122A57;
+    --surface: #fff;
+    --line: #d9deea;
+    --shadow: 0 2px 10px rgba(18, 42, 87, .12);
+    color-scheme: light;
+}
+
+:root[data-tema="escuro"]{
+    --bg: #0b1220;
+    --text: #e6e9f0;
+    --accent: #9db8ff;
+    --btn-bg: #3b64d6;
+    --navy: #0f1d3a;
+    --surface: #131d33;
+    --line: #26324d;
+    --shadow: none;
+    color-scheme: dark;
+}
+
 *{
     margin: 0;
     padding: 0;
     font-family: 'Open Sans', sans-serif;
+}
+
+html{
+    scroll-behavior: smooth;
+}
+
+[id]{
+    scroll-margin-top: 90px;
+}
+
+body{
+    background-color: var(--bg);
+    color: var(--text);
+    transition: background-color .2s;
+}
+
+:focus-visible{
+    outline: 3px solid #f59e0b;
+    outline-offset: 3px;
 }
 
 ul{
@@ -22,30 +67,42 @@ div img{
 
 .flex-container{
     display: flex;
-    max-width: 992px;
+    max-width: 1024px;
     margin: auto;
     width: 100%;
     min-width: 320px;
+    padding: 0 16px;
+    box-sizing: border-box;
 }
 
 header{
-    background-color: #122A57;
-    height: 100px;
+    background-color: var(--navy);
+    min-height: 72px;
+    padding: 10px 0;
     display: flex;
     align-items: center;
     color: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+header .menu{
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 0;
 }
 
 header .logo{
-    font-size: 2em;
+    font-size: 1.75em;
     font-weight: 700;
+    margin-right: auto;
 }
 
 header .list-items{
     display: flex;
-    width: 100%;
-    max-width: 260px;
-    justify-content: space-between;
+    gap: 24px;
     align-items: center;
 }
 
@@ -53,8 +110,44 @@ header .list-items{
     color:#fff;
 }
 
-header .menu{
-    justify-content: space-between;
+.list-items li a:hover{
+    text-decoration: underline;
+}
+
+.theme-toggle{
+    margin-left: 24px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, .5);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.theme-toggle:hover{
+    background-color: rgba(255, 255, 255, .15);
+}
+
+.icone-sol{
+    display: none;
+}
+
+:root[data-tema="escuro"] .icone-sol{
+    display: block;
+}
+
+:root[data-tema="escuro"] .icone-lua{
+    display: none;
+}
+
+/* As ilustrações têm fundo branco opaco: no escuro viram cartões arredondados. */
+:root[data-tema="escuro"] .apresentacao img,
+:root[data-tema="escuro"] #quem-somos img{
+    border-radius: 16px;
 }
 
 .apresentacao{
@@ -68,14 +161,14 @@ header .menu{
 }
 
 .texto-apresentacao h1{
-    color: #122A57;
+    color: var(--accent);
     font-size: 48px;
     margin-bottom: 10px;
 }
 
 .btn{
-    background-color: #122A57;
-    color: #fff;
+    background-color: var(--btn-bg);
+    color: var(--btn-text);
     text-align: center;
     border-radius: 30px;
     width: 220px;
@@ -85,6 +178,10 @@ header .menu{
     line-height: 50px;
     margin-top: 10px;
     margin-bottom: 10px;
+}
+
+.btn:hover{
+    filter: brightness(1.15);
 }
 
 #quem-somos{
@@ -101,7 +198,7 @@ header .menu{
 #quem-somos h2{
     font-size: 32px;
     display: flex;
-    color: #122A57;
+    color: var(--accent);
     margin-bottom: 20px;
 }
 
@@ -109,8 +206,8 @@ header .menu{
     content: "";
     height: 50px;
     width: 5px;
-    margin-right: 10px; 
-    background-color: #122A57;
+    margin-right: 10px;
+    background-color: var(--accent);
     position: relative;
 
 }
@@ -121,7 +218,7 @@ header .menu{
 }
 
 .container-externo{
-    background-color: #122A57;
+    background-color: var(--navy);
     width: 100%;
 }
 
@@ -160,6 +257,10 @@ text-align: center;
     font-weight: 700;
 }
 
+.item-servicos a:hover{
+    background-color: #e6ecfa;
+}
+
 .item-servicos p{
     font-weight: 700;
     font-size: 18px;
@@ -172,14 +273,136 @@ text-align: center;
     margin: auto;
 }
 
+/* Pacotes */
+#pacotes{
+    flex-direction: column;
+    padding-top: 60px;
+    padding-bottom: 40px;
+}
+
+#pacotes h2{
+    color: var(--accent);
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+.subtitulo{
+    margin-bottom: 20px;
+}
+
+.filtros{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.filtro{
+    font: inherit;
+    font-weight: 700;
+    padding: 8px 20px;
+    border: 2px solid var(--accent);
+    border-radius: 30px;
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.filtro[aria-pressed="true"]{
+    background-color: var(--btn-bg);
+    border-color: var(--btn-bg);
+    color: var(--btn-text);
+}
+
+.list-pacotes{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+}
+
+.pacote{
+    display: flex;
+    flex-direction: column;
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    transition: transform .2s;
+}
+
+.pacote:hover{
+    transform: translateY(-4px);
+}
+
+.pacote[hidden]{
+    display: none;
+}
+
+.pacote[data-regiao="ceara"]{ --c1: #c2410c; --c2: #ea580c; }
+.pacote[data-regiao="nordeste"]{ --c1: #0e7490; --c2: #0891b2; }
+.pacote[data-regiao="brasil"]{ --c1: #166534; --c2: #15803d; }
+
+.pacote-capa{
+    height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, var(--c1), var(--c2));
+}
+
+.pacote-corpo{
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 16px;
+}
+
+.pacote h3{
+    font-size: 20px;
+    color: var(--accent);
+    margin-bottom: 6px;
+}
+
+.pacote-corpo p{
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.pacote-corpo p:last-of-type{
+    margin-bottom: 16px;
+}
+
+.pacote-preco{
+    font-size: 20px;
+    color: var(--accent);
+}
+
+.pacote .btn{
+    width: 100%;
+    margin-top: auto;
+    margin-bottom: 0;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.aviso{
+    margin-top: 16px;
+    font-size: 13px;
+}
+
 #planos{
     flex-direction: column;
-    min-height: 100vh;
     padding-top: 50px;
+    padding-bottom: 80px;
 }
 
 #planos h2{
-    color: #122A57;
+    color: var(--accent);
     font-size: 32px;
     margin-bottom: 20px;
 }
@@ -192,7 +415,7 @@ text-align: center;
 
 .item-plano{
     flex: 1;
-    border: 2px solid #122A57;
+    border: 2px solid var(--accent);
     margin-right: 20px;
     padding: 10px;
     max-width: 240px;
@@ -207,13 +430,13 @@ text-align: center;
     font-size: 24px;
     display: flex;
     flex-direction: column;
-    color: #122A57;
+    color: var(--accent);
     margin-top: 20px;
 }
 
 .item-plano h3::after{
     content: "";
-    background-color: #122A57;
+    background-color: var(--accent);
     width: 100%;
     height: 3px;
     margin-top: 20px;
@@ -237,12 +460,12 @@ text-align: center;
     content: "";
     width: 10px;
     height: 10px;
-    background-color: #122A57;
+    background-color: var(--accent);
     margin-right: 5px;
 }
 
 footer{
-    background-color: #122A57;
+    background-color: var(--navy);
     height: 70px;
     display: flex;
     align-items: center;
@@ -253,6 +476,11 @@ footer .footer{
     color: #fff;
 }
 
+footer a{
+    color: #fff;
+    text-decoration: underline;
+}
+
 /*responsividade*/
 
 @media(max-width: 992px){
@@ -260,8 +488,26 @@ footer .footer{
         flex-direction: column;
     }
 
+    header .list-items{
+        order: 3;
+        flex-basis: 100%;
+        justify-content: space-between;
+        gap: 8px 16px;
+        font-size: 15px;
+    }
+
+    .theme-toggle{
+        order: 2;
+        margin-left: 0;
+    }
+
     .apresentacao{
-        flex-direction: column-reverse;
+        flex-direction: column;
+        justify-content: center;
+        min-height: auto;
+        gap: 24px;
+        padding-top: 32px;
+        padding-bottom: 32px;
     }
 
     .apresentacao .texto-apresentacao{
@@ -297,5 +543,19 @@ footer .footer{
         margin: auto;
         width: 100%;
         margin-bottom: 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce){
+    html{
+        scroll-behavior: auto;
+    }
+
+    body, .pacote{
+        transition: none;
+    }
+
+    .pacote:hover{
+        transform: none;
     }
 }

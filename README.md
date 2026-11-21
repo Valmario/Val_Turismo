@@ -4,10 +4,23 @@ Este é um projeto criado para demonstrar a aplicação de conceitos e aplicaç�
 
 ## Tecnologias Utilizadas
 - HTML5
-- CSS3
+- CSS3 (flexbox, grid e variáveis CSS)
+- JavaScript puro, sem dependências
 
 ## Funcionalidades
-O layout foi construído utilizando a propriedade flexbox, permitindo que os elementos sejam posicionados e redimensionados automaticamente de acordo com o tamanho da tela. Além disso, o projeto conta com uma estrutura semântica, permitindo que seja facilmente adaptável e acessível.
+- **Layout responsivo** com flexbox, funcionando de 320px até telas grandes, com estrutura semântica (`nav`, `main`, `section`).
+- **Tema claro e escuro:** o botão no cabeçalho alterna o tema. O site começa no tema do sistema e lembra a escolha da pessoa.
+- **Pacotes por região:** 12 destinos no Ceará, no Nordeste e no Brasil, com filtro por região.
+- **Acessibilidade:** foco visível no teclado, filtros e botão de tema com `aria-pressed`, contraste revisado nos dois temas e respeito a `prefers-reduced-motion`.
+
+Os preços dos pacotes são ilustrativos, apenas para demonstração.
+
+## Estrutura
+- `index.html`: conteúdo da página.
+- `style.css`: estilos e cores dos dois temas (variáveis no topo do arquivo).
+- `script.js`: botão de tema e filtro de pacotes.
+
+Para ver o site, abra o `index.html` no navegador.
 
 ## Deploy
 https://valturismo.netlify.app
