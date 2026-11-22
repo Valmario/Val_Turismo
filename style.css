@@ -14,14 +14,14 @@
     color-scheme: light;
 }
 
-:root[data-tema="escuro"]{
-    --bg: #0b1220;
-    --text: #e6e9f0;
-    --accent: #9db8ff;
-    --btn-bg: #3b64d6;
-    --navy: #0f1d3a;
-    --surface: #131d33;
-    --line: #26324d;
+:root[data-tema="escuro"]{  /* modo escuro nas cores da agência: azul-marinho #122A57 e laranja */
+    --bg: #0a1731;
+    --text: #eef2fb;
+    --accent: #fb923c;
+    --btn-bg: #c2410c;
+    --navy: #122A57;
+    --surface: #122A57;
+    --line: #2a4580;
     --shadow: none;
     color-scheme: dark;
 }
@@ -1556,4 +1556,9 @@ button.btn{
     .depoimentos-lista{
         grid-template-columns: 1fr;
     }
+}
+
+/* no escuro, o laranja do texto fica mais claro para ter contraste sobre o azul da agência */
+:root[data-tema="escuro"] .plano-combo{
+    color: var(--accent);
 }
