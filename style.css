@@ -818,13 +818,16 @@ body:has(dialog[open]){
 
 footer{
     background-color: var(--navy);
-    height: 70px;
+    min-height: 70px;
+    padding: 16px 0;
     display: flex;
     align-items: center;
 }
 
 footer .footer{
     justify-content: space-between;
+    gap: 8px 24px;
+    flex-wrap: wrap;
     color: #fff;
 }
 
