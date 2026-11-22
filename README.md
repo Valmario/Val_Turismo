@@ -22,7 +22,7 @@ Este é um projeto criado para demonstrar a aplicação de conceitos e aplicaç�
 Os preços dos pacotes são ilustrativos, por pessoa em quarto duplo, apenas para demonstração.
 
 ## Fotos dos destinos
-O repositório traz só as fotos de Jericoacoara, Fortaleza, Canoa Quebrada, Guaramiranga, Porto de Galinhas, Lençóis Maranhenses, Salvador, Maragogi e Rio de Janeiro; para os outros destinos, coloque as suas em `images/destinos/<pasta>/`, sempre em `.jpg`:
+O repositório traz só as fotos de Jericoacoara, Fortaleza, Canoa Quebrada, Guaramiranga, Porto de Galinhas, Lençóis Maranhenses, Salvador, Maragogi, Rio de Janeiro e Foz do Iguaçu; para os outros destinos, coloque as suas em `images/destinos/<pasta>/`, sempre em `.jpg`:
 
 - `capa.jpg`: foto do card (sugestão: 1200 × 750 px, ideal abaixo de 200 KB).
 - `1.jpg` a `5.jpg`: fotos da galeria. Pode usar de 1 a 5; as que não existirem são ignoradas.
