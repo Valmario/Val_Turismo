@@ -94,18 +94,35 @@ CREATE TABLE IF NOT EXISTS pagamentos (
 );
 
 -- Pedidos de orçamento (serviços de hospedagem e roteiro). Podem vir de quem ainda não tem conta.
+-- noites/quarto valem para hospedagem; viajantes/ritmo, para roteiro. resposta e valor são preenchidos pela equipe.
 CREATE TABLE IF NOT EXISTS orcamentos (
-    id              INTEGER PRIMARY KEY,
-    servico         TEXT    NOT NULL CHECK (servico IN ('hospedagem', 'roteiro')),
-    destino_id      INTEGER REFERENCES destinos(id),
-    pessoas         INTEGER NOT NULL CHECK (pessoas BETWEEN 1 AND 10),
-    data_desejada   TEXT,
-    nome            TEXT    NOT NULL,
-    telefone        TEXT    NOT NULL,
-    mensagem        TEXT,
-    status          TEXT    NOT NULL DEFAULT 'novo' CHECK (status IN ('novo', 'atendido')),
-    criado_em       TEXT    NOT NULL DEFAULT (datetime('now'))
+    id                      INTEGER PRIMARY KEY,
+    servico                 TEXT    NOT NULL CHECK (servico IN ('hospedagem', 'roteiro')),
+    destino_id              INTEGER REFERENCES destinos(id),
+    pessoas                 INTEGER NOT NULL CHECK (pessoas BETWEEN 1 AND 10),
+    data_desejada           TEXT,
+    noites                  INTEGER CHECK (noites BETWEEN 1 AND 30),
+    quarto                  TEXT    CHECK (quarto IN ('standard', 'superior', 'familia')),
+    viajantes               TEXT    CHECK (viajantes IN ('casal', 'familia', 'grupo', 'sozinho')),
+    ritmo                   TEXT    CHECK (ritmo IN ('tranquilo', 'moderado', 'intenso')),
+    nome                    TEXT    NOT NULL,
+    telefone                TEXT    NOT NULL,
+    mensagem                TEXT,
+    status                  TEXT    NOT NULL DEFAULT 'novo' CHECK (status IN ('novo', 'em_contato', 'orcado', 'fechado', 'perdido')),
+    resposta                TEXT,
+    valor_estimado_centavos INTEGER CHECK (valor_estimado_centavos > 0),
+    reserva_id              INTEGER REFERENCES reservas(id),
+    criado_em               TEXT    NOT NULL DEFAULT (datetime('now')),
+    atualizado_em           TEXT    NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Limite de envios por IP, guardado no banco para sobreviver a reinícios do servidor.
+CREATE TABLE IF NOT EXISTS limites_envio (
+    ip      TEXT NOT NULL,
+    rota    TEXT NOT NULL,
+    quando  REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_limites ON limites_envio(rota, ip, quando);
 
 CREATE INDEX IF NOT EXISTS idx_reservas_cliente ON reservas(cliente_id);
 CREATE INDEX IF NOT EXISTS idx_pagamentos_reserva ON pagamentos(reserva_id);

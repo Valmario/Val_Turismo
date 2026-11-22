@@ -89,7 +89,7 @@
 
         <div class="list-servicos">
             <div class="item-servicos">
-                <div class="servico-foto"><img src="./images/destinos/gramado/3.jpg" alt="Hotel à beira do lago em Gramado" loading="lazy"><span class="servico-icone"><img src="./images/icon-2.png" alt=""></span></div>
+                <div class="servico-foto"><span class="servico-selo">Resposta em 1 dia útil</span><img src="./images/destinos/gramado/3.jpg" alt="Hotel à beira do lago em Gramado" loading="lazy"><span class="servico-icone"><img src="./images/icon-2.png" alt=""></span></div>
                 <p>Hospedagens</p>
                 <small>Hotel ou pousada na medida do seu bolso, só a estadia, sem pacote fechado.</small>
                 <ul>
@@ -101,7 +101,7 @@
             </div>
 
             <div class="item-servicos">
-               <div class="servico-foto"><img src="./images/destinos/rio-de-janeiro/capa.jpg" alt="Cristo Redentor e Pão de Açúcar, no Rio de Janeiro" loading="lazy"><span class="servico-icone"><img src="./images/icon-1.png" alt=""></span></div>
+               <div class="servico-foto"><span class="servico-selo">12 destinos</span><img src="./images/destinos/rio-de-janeiro/capa.jpg" alt="Cristo Redentor e Pão de Açúcar, no Rio de Janeiro" loading="lazy"><span class="servico-icone"><img src="./images/icon-1.png" alt=""></span></div>
                <p>Pacotes de viagens</p>
                <small>Viagem pronta, com saída de Fortaleza, hospedagem e passeios principais.</small>
                <ul>
@@ -113,7 +113,7 @@
             </div>
 
             <div class="item-servicos">
-                <div class="servico-foto"><img src="./images/destinos/guaramiranga/capa.jpg" alt="Mirante ao pôr do sol em Guaramiranga" loading="lazy"><span class="servico-icone"><img src="./images/icon-3.png" alt=""></span></div>
+                <div class="servico-foto"><span class="servico-selo">Sem compromisso</span><img src="./images/destinos/guaramiranga/capa.jpg" alt="Mirante ao pôr do sol em Guaramiranga" loading="lazy"><span class="servico-icone"><img src="./images/icon-3.png" alt=""></span></div>
                 <p>Roteiros personalizados</p>
                 <small>Roteiro dia a dia montado com você, do jeito que você gosta de viajar.</small>
                 <ul>
@@ -124,6 +124,25 @@
                 <button type="button" data-servico="roteiro">Pedir orçamento</button>
             </div>
 
+        </div>
+
+        <div class="como-funciona">
+            <h3>Como funciona</h3>
+            <ol>
+                <li><strong>Peça o orçamento</strong><span>Conte destino, datas e o que você precisa. Leva 1 minuto.</span></li>
+                <li><strong>Receba a cotação</strong><span>A agência responde em até 1 dia útil, com valor e detalhes.</span></li>
+                <li><strong>Feche e viaje</strong><span>Gostou? A gente transforma em reserva e cuida do resto.</span></li>
+            </ol>
+            <button type="button" class="acompanhar-abrir" data-acompanhar>Já pediu? Acompanhe seu pedido</button>
+        </div>
+
+        <div class="depoimentos">
+            <h3>Quem já pediu <small>(depoimentos de exemplo, fictícios)</small></h3>
+            <div class="depoimentos-lista">
+                <figure><blockquote>Pedi a hospedagem em Maragogi num domingo e na segunda já tinha três opções com preço.</blockquote><figcaption>Camila R., Fortaleza</figcaption></figure>
+                <figure><blockquote>O roteiro de Gramado veio dia a dia, com restaurante e horário. Não precisei ajustar quase nada.</blockquote><figcaption>Rafael e Lia, casal</figcaption></figure>
+                <figure><blockquote>Fechamos o pacote para 8 pessoas e a agência resolveu as datas de todo mundo.</blockquote><figcaption>Família Andrade</figcaption></figure>
+            </div>
         </div>
         </div>
     </section>
@@ -602,7 +621,7 @@
         <button type="button" class="fechar" aria-label="Fechar">&times;</button>
         <div class="pacote-corpo detalhe-corpo">
             <h3 id="orcamento-titulo">Pedir orçamento</h3>
-            <p>Conte o que você precisa e a agência responde pelo WhatsApp.</p>
+            <p class="orc-intro">Conte o que você precisa e a agência responde pelo WhatsApp em até 1 dia útil. Os campos com * são obrigatórios.</p>
             <form class="reserva" id="form-orcamento" novalidate>
                 <label class="campo">Destino
                     <select name="destino"><option value="">Ainda não sei</option></select></label>
@@ -615,12 +634,38 @@
                     </div>
                 </div>
                 <label class="campo">Data aproximada (opcional) <input type="date" name="data"></label>
-                <label class="campo">Seu nome <input type="text" name="nome" autocomplete="name" required></label>
-                <label class="campo">WhatsApp <input type="tel" name="telefone" autocomplete="tel" inputmode="tel" placeholder="(85) 90000-0000" required></label>
+                <div class="so-hospedagem">
+                    <label class="campo">Noites (opcional) <input type="number" name="noites" min="1" max="30" inputmode="numeric" placeholder="Ex.: 4"></label>
+                    <label class="campo">Tipo de quarto
+                        <select name="quarto"><option value="">Tanto faz</option><option value="standard">Standard</option><option value="superior">Superior</option><option value="familia">Família</option></select></label>
+                </div>
+                <div class="so-roteiro" hidden>
+                    <label class="campo">Quem vai viajar
+                        <select name="viajantes"><option value="">Prefiro não dizer</option><option value="casal">Casal</option><option value="familia">Família</option><option value="grupo">Grupo de amigos</option><option value="sozinho">Sozinho(a)</option></select></label>
+                    <label class="campo">Ritmo do roteiro
+                        <select name="ritmo"><option value="">Tanto faz</option><option value="tranquilo">Tranquilo</option><option value="moderado">Moderado</option><option value="intenso">Intenso</option></select></label>
+                </div>
+                <label class="campo">Seu nome * <input type="text" name="nome" autocomplete="name" required aria-required="true" maxlength="100"></label>
+                <label class="campo">WhatsApp * <input type="tel" name="telefone" autocomplete="tel" inputmode="tel" placeholder="(85) 90000-0000" required aria-required="true" maxlength="15"></label>
                 <label class="campo">Conte o que você quer (opcional) <textarea name="mensagem" rows="3" maxlength="500"></textarea></label>
                 <button type="submit" class="btn">Enviar pedido</button>
-                <p class="reserva-resumo" role="status"></p>
+                <p class="reserva-resumo" role="alert"></p>
             </form>
+            <div class="orc-ok" hidden tabindex="-1"></div>
+        </div>
+    </dialog>
+    <dialog id="acompanhar" tabindex="-1">
+        <button type="button" class="fechar" aria-label="Fechar">&times;</button>
+        <div class="pacote-corpo detalhe-corpo">
+            <h3>Acompanhar pedido</h3>
+            <p class="orc-intro">Digite o número do pedido e o WhatsApp que você usou ao pedir.</p>
+            <form class="reserva" id="form-acompanhar" novalidate>
+                <label class="campo">Número do pedido <input type="number" name="numero" min="1" inputmode="numeric" required aria-required="true"></label>
+                <label class="campo">WhatsApp <input type="tel" name="telefone" autocomplete="tel" inputmode="tel" placeholder="(85) 90000-0000" required aria-required="true" maxlength="15"></label>
+                <button type="submit" class="btn">Consultar</button>
+                <p class="reserva-resumo" role="alert"></p>
+            </form>
+            <div class="orc-ok" hidden tabindex="-1"></div>
         </div>
     </dialog>
     <dialog id="plano" tabindex="-1">

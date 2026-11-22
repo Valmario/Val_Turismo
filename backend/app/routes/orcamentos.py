@@ -11,13 +11,31 @@ def criar():
     return jsonify(svc.criar(corpo_json())), 201
 
 
+@bp.get('/orcamentos/consulta')  # público, mas exige número + telefone do próprio pedido
+def consulta():
+    return jsonify(svc.consultar(request.args.get('numero', ''), request.args.get('telefone', '')))
+
+
 @bp.get('/orcamentos')
 @papel_requerido('atendente', 'admin')
 def listar():
-    return jsonify(svc.listar(request.args.get('status')))
+    a = request.args
+    return jsonify(svc.listar(a.get('status'), a.get('servico'), a.get('q'), a.get('de'), a.get('ate')))
 
 
-@bp.patch('/orcamentos/<int:oid>/atendido')
+@bp.get('/orcamentos/resumo')
 @papel_requerido('atendente', 'admin')
-def atendido(oid):
-    return jsonify(svc.marcar_atendido(oid))
+def resumo():
+    return jsonify(svc.resumo())
+
+
+@bp.patch('/orcamentos/<int:oid>')
+@papel_requerido('atendente', 'admin')
+def atualizar(oid):
+    return jsonify(svc.atualizar(oid, corpo_json()))
+
+
+@bp.post('/orcamentos/<int:oid>/reserva')
+@papel_requerido('atendente', 'admin')
+def gerar_reserva(oid):
+    return jsonify(svc.gerar_reserva(oid, corpo_json())), 201

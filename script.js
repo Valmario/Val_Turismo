@@ -314,47 +314,134 @@ planoDialog.addEventListener('click', e => {
 // Serviços: "Pedir orçamento" de hospedagem ou roteiro. Com a API vai para o banco; sem ela vira um resumo para enviar.
 const orcamento = document.getElementById('orcamento');
 const formOrc = document.getElementById('form-orcamento');
+const okOrc = orcamento.querySelector('.orc-ok');
 const qtdOrc = formOrc.querySelector('output');
 const NOMES_SERVICO = { hospedagem: 'Hospedagem', roteiro: 'Roteiro personalizado' };
+const CAMPO_DA_API = { data_desejada: 'data' };  // nome do campo no back-end -> nome no formulário
+const no = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
 let servicoOrc = 'hospedagem';
 formOrc.destino.append(...[...pacotes].map(p => new Option(`${p.dataset.destino} (${p.querySelector('.pacote-local').textContent.split(' · ')[1]})`, p.dataset.slug)));
 formOrc.querySelector('.menos').addEventListener('click', () => { qtdOrc.textContent = Math.max(1, qtdOrc.textContent - 1); });
 formOrc.querySelector('.mais').addEventListener('click', () => { qtdOrc.textContent = Math.min(MAX_PESSOAS, Number(qtdOrc.textContent) + 1); });
 formOrc.data.min = iso(new Date());
 
+// (85) 91234-5678: formata enquanto digita; o back-end recebe só os dígitos
+const mascaraTelefone = campo => campo.addEventListener('input', () => {
+    const d = campo.value.replace(/\D/g, '').slice(0, 11);
+    campo.value = d.length > 7 ? `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}` : d.length > 2 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : d;
+});
+const telefoneValido = v => [10, 11].includes(v.replace(/\D/g, '').length);
+
+function marcarErros(form, campos) {  // aria-invalid + foco no primeiro campo com problema
+    form.querySelectorAll('[aria-invalid]').forEach(c => c.removeAttribute('aria-invalid'));
+    const inv = Object.keys(campos).map(n => form.elements[CAMPO_DA_API[n] || n]).filter(Boolean);
+    inv.forEach(c => c.setAttribute('aria-invalid', 'true'));
+    inv[0]?.focus();
+}
+function abrirDialogo(d, form) {
+    form.hidden = false;
+    d.querySelector('.orc-ok').hidden = true;
+    form.querySelector('.reserva-resumo').textContent = '';
+    form.querySelectorAll('[aria-invalid]').forEach(c => c.removeAttribute('aria-invalid'));
+    d.showModal();
+    d.focus();
+}
+function fecharAoClicar(d) { d.addEventListener('click', e => { if (e.target === d || e.target.closest('.fechar')) d.close(); }); }
+
+mascaraTelefone(formOrc.telefone);
 document.querySelectorAll('[data-servico]').forEach(b => b.addEventListener('click', () => {
     servicoOrc = b.dataset.servico;
     document.getElementById('orcamento-titulo').textContent = `Orçamento de ${NOMES_SERVICO[servicoOrc].toLowerCase()}`;
-    formOrc.querySelector('.reserva-resumo').textContent = '';
-    orcamento.showModal();
-    orcamento.focus();
+    formOrc.querySelector('.so-hospedagem').hidden = servicoOrc !== 'hospedagem';
+    formOrc.querySelector('.so-roteiro').hidden = servicoOrc !== 'roteiro';
+    abrirDialogo(orcamento, formOrc);
 }));
-orcamento.addEventListener('click', e => {
-    if (e.target === orcamento || e.target.closest('.fechar')) orcamento.close();
-});
+fecharAoClicar(orcamento);
+
+function sucessoOrcamento(id, telefone) {
+    formOrc.hidden = true;
+    okOrc.replaceChildren(
+        no('h4', { textContent: `Pedido #${id} enviado!` }),
+        no('p', { textContent: 'A agência responde pelo seu WhatsApp em até 1 dia útil. Guarde o número do pedido para acompanhar o andamento.' }),
+        no('button', { type: 'button', className: 'btn', textContent: 'Acompanhar este pedido', onclick: () => { orcamento.close(); abrirAcompanhar(id, telefone); } }),
+        no('button', { type: 'button', className: 'btn-sec', textContent: 'Fechar', onclick: () => orcamento.close() }));
+    okOrc.hidden = false;
+    okOrc.focus();
+}
 
 formOrc.addEventListener('submit', async e => {
     e.preventDefault();
     const resumo = formOrc.querySelector('.reserva-resumo');
+    const botao = formOrc.querySelector('[type=submit]');
     const f = formOrc.elements;
-    if (!f.nome.value.trim() || !f.telefone.value.trim()) { resumo.textContent = 'Preencha seu nome e o WhatsApp para a agência responder.'; return; }
+    const faltando = {};
+    if (!f.nome.value.trim()) faltando.nome = 1;
+    if (!telefoneValido(f.telefone.value)) faltando.telefone = 1;
+    if (Object.keys(faltando).length) { resumo.textContent = 'Preencha seu nome e um WhatsApp com DDD para a agência responder.'; marcarErros(formOrc, faltando); return; }
+    const extras = servicoOrc === 'hospedagem'
+        ? { noites: f.noites.value ? Number(f.noites.value) : null, quarto: f.quarto.value || null }
+        : { viajantes: f.viajantes.value || null, ritmo: f.ritmo.value || null };
     const destino = f.destino.selectedOptions[0].textContent;
+    const detalhes = Object.values(extras).filter(Boolean).join(', ');
     const texto = `Olá! Sou ${f.nome.value.trim()} (${f.telefone.value.trim()}). Quero um orçamento de ${NOMES_SERVICO[servicoOrc].toLowerCase()} ` +
         `para ${qtdOrc.textContent} pessoa(s), destino: ${f.destino.value ? destino : 'ainda não sei'}${f.data.value ? `, por volta de ${dataBR(f.data.value)}` : ''}.` +
-        (f.mensagem.value.trim() ? ` Detalhes: ${f.mensagem.value.trim()}` : '');
+        (detalhes ? ` Preferências: ${detalhes}.` : '') + (f.mensagem.value.trim() ? ` Detalhes: ${f.mensagem.value.trim()}` : '');
     if (await apiOnline) {
-        const r = await fetch('/api/orcamentos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-            servico: servicoOrc, destino: f.destino.value, pessoas: Number(qtdOrc.textContent), data_desejada: f.data.value || null,
-            nome: f.nome.value, telefone: f.telefone.value, mensagem: f.mensagem.value }) });
-        const dados = await r.json().catch(() => ({}));
-        const e2 = dados.erro || {};
-        resumo.textContent = r.ok ? `Pedido #${dados.id} enviado! A agência responde pelo WhatsApp.` : Object.values(e2.campos || {}).join(' ') || e2.mensagem || 'Não foi possível enviar.';
-        if (r.ok) formOrc.reset(), qtdOrc.textContent = '2';
+        botao.disabled = true; botao.textContent = 'Enviando…'; resumo.textContent = '';
+        try {
+            const r = await fetch('/api/orcamentos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+                servico: servicoOrc, destino: f.destino.value, pessoas: Number(qtdOrc.textContent), data_desejada: f.data.value || null,
+                nome: f.nome.value, telefone: f.telefone.value, mensagem: f.mensagem.value, ...extras }) });
+            const dados = await r.json().catch(() => ({}));
+            const erro = dados.erro || {};
+            if (r.ok) { const tel = f.telefone.value; formOrc.reset(); qtdOrc.textContent = '2'; sucessoOrcamento(dados.id, tel); return; }
+            resumo.textContent = Object.values(erro.campos || {}).join(' ') || erro.mensagem || 'Não foi possível enviar.';
+            marcarErros(formOrc, erro.campos || {});
+        } catch { resumo.textContent = 'Sem conexão com o servidor. Tente de novo em instantes.'; }
+        finally { botao.disabled = false; botao.textContent = 'Enviar pedido'; }
         return;
     }
     if (WHATSAPP) { window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener'); return; }
     resumo.textContent = `${texto} Envie este resumo à agência.`;
     navigator.clipboard?.writeText(texto).catch(() => {});
+});
+
+// Acompanhar pedido: número + telefone, sem login. Só funciona com o servidor rodando.
+const acompanhar = document.getElementById('acompanhar');
+const formAcomp = document.getElementById('form-acompanhar');
+const okAcomp = acompanhar.querySelector('.orc-ok');
+const TEXTO_STATUS = { novo: 'Recebemos seu pedido', em_contato: 'A agência está entrando em contato', orcado: 'Seu orçamento está pronto', fechado: 'Pedido fechado e virou reserva', perdido: 'Pedido encerrado' };
+mascaraTelefone(formAcomp.telefone);
+function abrirAcompanhar(numero = '', telefone = '') {
+    abrirDialogo(acompanhar, formAcomp);
+    formAcomp.numero.value = numero; formAcomp.telefone.value = telefone;
+    (numero ? formAcomp.querySelector('[type=submit]') : formAcomp.numero).focus();
+}
+document.querySelectorAll('[data-acompanhar]').forEach(b => b.addEventListener('click', () => abrirAcompanhar()));
+fecharAoClicar(acompanhar);
+formAcomp.addEventListener('submit', async e => {
+    e.preventDefault();
+    const resumo = formAcomp.querySelector('.reserva-resumo');
+    const botao = formAcomp.querySelector('[type=submit]');
+    const f = formAcomp.elements;
+    okAcomp.hidden = true;
+    if (!f.numero.value || !telefoneValido(f.telefone.value)) { resumo.textContent = 'Informe o número do pedido e o WhatsApp com DDD.'; marcarErros(formAcomp, { ...(f.numero.value ? {} : { numero: 1 }), ...(telefoneValido(f.telefone.value) ? {} : { telefone: 1 }) }); return; }
+    if (!(await apiOnline)) { resumo.textContent = 'O acompanhamento funciona com o servidor da agência no ar. Fale com a agência pelo WhatsApp.'; return; }
+    botao.disabled = true; botao.textContent = 'Consultando…'; resumo.textContent = '';
+    try {
+        const r = await fetch(`/api/orcamentos/consulta?${new URLSearchParams({ numero: f.numero.value, telefone: f.telefone.value })}`);
+        const o = await r.json().catch(() => ({}));
+        if (!r.ok) { resumo.textContent = o.erro?.mensagem || 'Não foi possível consultar.'; return; }
+        okAcomp.replaceChildren(
+            no('h4', { textContent: `Pedido #${o.id}: ${NOMES_SERVICO[o.servico]}${o.destino ? ` em ${o.destino}` : ''}` }),
+            no('p', {}, no('span', { className: `estado ${o.status === 'novo' ? 'pendente' : ''}`, textContent: TEXTO_STATUS[o.status] })),
+            ...(o.resposta ? [no('p', { textContent: `Resposta da agência: ${o.resposta}` })] : []),
+            ...(o.valor_estimado ? [no('p', {}, 'Valor estimado: ', no('strong', { textContent: o.valor_estimado.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) }))] : []),
+            no('p', { className: 'orc-data', textContent: `Atualizado em ${new Date(o.atualizado_em.replace(' ', 'T') + 'Z').toLocaleString('pt-BR')}` }));
+        okAcomp.hidden = false;
+        okAcomp.focus();
+    } catch { resumo.textContent = 'Sem conexão com o servidor. Tente de novo em instantes.'; }
+    finally { botao.disabled = false; botao.textContent = 'Consultar'; }
 });
 
 // "Destinos em Destaque": cartões com foto, nome e botão que abre a janela do pacote.

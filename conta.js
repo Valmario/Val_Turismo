@@ -130,7 +130,7 @@ function formPagamento(r) {
 }
 
 async function acao(fn) {
-    try { await fn(); await listar(); if (usuario.papel !== 'cliente') await listarOrcamentos(); } catch (err) { aviso.textContent = msgErro(err); }
+    try { await fn(); await listar(); if (usuario.papel !== 'cliente') await Promise.all([listarOrcamentos(), resumoOrcamentos()]); } catch (err) { aviso.textContent = msgErro(err); }
 }
 
 async function listar() {
@@ -141,26 +141,77 @@ async function listar() {
 }
 
 const SERVICOS = { hospedagem: 'Hospedagem', roteiro: 'Roteiro personalizado' };
+const STATUS_ORC = { novo: 'Novo', em_contato: 'Em contato', orcado: 'Orçado', fechado: 'Fechado', perdido: 'Perdido' };
+const DETALHES = { standard: 'quarto standard', superior: 'quarto superior', familia: 'quarto família', casal: 'casal', grupo: 'grupo', sozinho: 'viajando sozinho(a)',
+    tranquilo: 'ritmo tranquilo', moderado: 'ritmo moderado', intenso: 'ritmo intenso' };
+const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
+
+async function resumoOrcamentos() {
+    const r = await api('/orcamentos/resumo');
+    const max = Math.max(1, ...r.por_dia.map(d => d.n));
+    const kpi = (valor, rotulo) => el('div', { className: 'kpi' }, el('strong', { textContent: valor }), el('span', { textContent: rotulo }));
+    const barras = el('div', { className: 'orc-barras', role: 'img', ariaLabel: 'Pedidos por dia nos últimos 14 dias: ' + (r.por_dia.map(d => `${dataBR(d.dia)} ${d.n}`).join(', ') || 'nenhum') });
+    barras.append(...r.por_dia.map(d => el('span', { title: `${dataBR(d.dia)}: ${d.n}`, style: `height:${Math.round(100 * d.n / max)}%` })));
+    $('#resumo-orcamentos').replaceChildren(kpi(r.total, 'pedidos'), kpi(r.por_status.novo, 'novos'), kpi(r.por_status.fechado, 'fechados'),
+        kpi(`${String(r.taxa_fechamento).replace('.', ',')}%`, 'fechados ÷ total'),
+        kpi(`${r.por_servico.hospedagem || 0} / ${r.por_servico.roteiro || 0}`, 'hospedagem / roteiro'),
+        el('div', { className: 'kpi' }, barras, el('span', { textContent: 'últimos 14 dias' })));
+}
+
+function cartaoOrcamento(o) {
+    const caixa = el('article', { className: 'conta-reserva' });
+    const detalhes = [o.noites && `${o.noites} noites`, DETALHES[o.quarto], DETALHES[o.viajantes], DETALHES[o.ritmo]].filter(Boolean);
+    const linhas = [`${o.nome}, WhatsApp ${o.telefone}`,
+        `${o.destino || 'Destino em aberto'}, ${o.pessoas} ${o.pessoas === 1 ? 'pessoa' : 'pessoas'}${o.data_desejada ? ', por volta de ' + dataBR(o.data_desejada) : ''}${detalhes.length ? ' · ' + detalhes.join(', ') : ''}`];
+    if (o.mensagem) linhas.push(`"${o.mensagem}"`);
+    caixa.append(el('p', {}, el('strong', { textContent: `Pedido #${o.id}: ${SERVICOS[o.servico]} ` }),
+        el('span', { className: `estado ${o.status === 'novo' ? 'pendente' : ''}`, textContent: STATUS_ORC[o.status] })),
+        ...linhas.map(l => el('p', { textContent: l })));
+
+    const f = el('form', { className: 'orc-edicao' });
+    const status = el('select', { name: 'status' }, ...Object.entries(STATUS_ORC).map(([v, t]) => new Option(t, v, false, v === o.status)));
+    const valor = el('input', { type: 'number', name: 'valor_estimado', min: '0.01', max: '1000000', step: '0.01', value: o.valor_estimado ?? '' });
+    const resposta = el('textarea', { name: 'resposta', rows: 2, maxLength: 500, value: o.resposta || '' });
+    const msg = el('p', { className: 'reserva-resumo', role: 'status' });
+    f.append(el('label', {}, 'Status ', status), el('label', {}, 'Valor estimado (R$) ', valor),
+        el('label', { className: 'larga' }, 'Resposta ao cliente (ele vê ao acompanhar o pedido) ', resposta),
+        el('button', { type: 'submit', className: 'btn', textContent: 'Salvar' }), msg);
+    f.addEventListener('submit', async e => {
+        e.preventDefault();
+        try {
+            await api(`/orcamentos/${o.id}`, { metodo: 'PATCH', corpo: { status: status.value, resposta: resposta.value, valor_estimado: valor.value === '' ? null : Number(valor.value) } });
+            await Promise.all([listarOrcamentos(), resumoOrcamentos()]);
+        } catch (err) { msg.textContent = msgErro(err); }
+    });
+    caixa.append(f);
+
+    if (o.reserva_id) caixa.append(el('p', { textContent: `Virou a reserva #${o.reserva_id}.` }));
+    else if (o.destino) {  // gerar reserva: o pedido não tem conta, então a equipe informa o e-mail do cliente cadastrado
+        const g = el('form', { className: 'orc-edicao' });
+        const email = el('input', { type: 'email', name: 'cliente_email', required: true, placeholder: 'cliente@exemplo.com', autocomplete: 'off' });
+        const m2 = el('p', { className: 'reserva-resumo', role: 'status' });
+        const dia = el('input', { type: 'date', name: 'data_desejada', value: o.data_desejada || '', min: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) });
+        g.append(el('label', { className: 'larga' }, 'Gerar reserva para o cliente (e-mail cadastrado) ', email), el('label', {}, 'Data da viagem (mín. 7 dias à frente) ', dia), el('button', { type: 'submit', className: 'btn', textContent: 'Gerar reserva' }), m2);
+        g.addEventListener('submit', async e => {
+            e.preventDefault();
+            try { await api(`/orcamentos/${o.id}/reserva`, { metodo: 'POST', corpo: { cliente_email: email.value, ...(dia.value ? { data_desejada: dia.value } : {}) } }); await listar(); await Promise.all([listarOrcamentos(), resumoOrcamentos()]); }
+            catch (err) { m2.textContent = msgErro(err); }
+        });
+        caixa.append(g);
+    }
+    return caixa;
+}
 
 async function listarOrcamentos() {
-    const lista = await api('/orcamentos');
-    $('#lista-orcamentos').replaceChildren(...(lista.length ? lista.map(o => {
-        const caixa = document.createElement('article');
-        caixa.className = 'conta-reserva';
-        const t = document.createElement('p');
-        t.append(Object.assign(document.createElement('strong'), { textContent: `Pedido #${o.id}: ${SERVICOS[o.servico]} ` }),
-            Object.assign(document.createElement('span'), { className: `estado ${o.status === 'novo' ? 'pendente' : ''}`, textContent: o.status === 'novo' ? 'Novo' : 'Atendido' }));
-        const linhas = [`${o.nome}, WhatsApp ${o.telefone}`, `${o.destino || 'Destino em aberto'}, ${o.pessoas} ${o.pessoas === 1 ? 'pessoa' : 'pessoas'}${o.data_desejada ? ', por volta de ' + dataBR(o.data_desejada) : ''}`];
-        if (o.mensagem) linhas.push(`"${o.mensagem}"`);
-        caixa.append(t, ...linhas.map(l => Object.assign(document.createElement('p'), { textContent: l })));
-        if (o.status === 'novo') {
-            const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: 'Marcar como atendido' });
-            b.addEventListener('click', () => acao(() => api(`/orcamentos/${o.id}/atendido`, { metodo: 'PATCH' })));
-            caixa.append(b);
-        }
-        return caixa;
-    }) : [Object.assign(document.createElement('p'), { textContent: 'Nenhum pedido de orçamento ainda.' })]));
+    const p = new URLSearchParams([...new FormData($('#filtros-orc'))].filter(([, v]) => v));
+    const lista = await api('/orcamentos' + (p.size ? `?${p}` : ''));
+    $('#lista-orcamentos').replaceChildren(...(lista.length ? lista.map(cartaoOrcamento) : [el('p', { textContent: 'Nenhum pedido encontrado.' })]));
 }
+
+let atrasoBusca;
+$('#filtros-orc').addEventListener('input', () => { clearTimeout(atrasoBusca); atrasoBusca = setTimeout(() => listarOrcamentos().catch(err => { aviso.textContent = msgErro(err); }), 250); });
+$('#filtros-orc').addEventListener('submit', e => e.preventDefault());
 
 let usuario = null;
 async function iniciar() {
@@ -179,7 +230,7 @@ async function iniciar() {
     $('#titulo-reservas').textContent = usuario.papel === 'cliente' ? 'Minhas reservas' : 'Todas as reservas';
     await listar();
     $('#orcamentos-area').hidden = usuario.papel === 'cliente';
-    if (usuario.papel !== 'cliente') await listarOrcamentos();
+    if (usuario.papel !== 'cliente') await Promise.all([listarOrcamentos(), resumoOrcamentos()]);
 }
 
 iniciar();

@@ -1229,7 +1229,7 @@ button.btn{
 .servico-foto{
     position: relative;
     width: 100%;
-    margin-bottom: 28px;
+    margin-bottom: 40px;
 }
 
 .item-servicos .servico-foto > img{
@@ -1243,23 +1243,317 @@ button.btn{
 .servico-icone{
     position: absolute;
     left: 50%;
-    bottom: -26px;
+    bottom: -32px;
     transform: translateX(-50%);
-    width: 56px;
-    height: 56px;
+    width: 64px;
+    height: 64px;
     border-radius: 50%;
-    background: var(--navy);
-    border: 3px solid var(--laranja);
+    background: var(--laranja);
+    border: 4px solid var(--navy);
     display: grid;
     place-items: center;
 }
 
 .item-servicos .servico-icone img{
-    width: 28px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
     margin: 0;
 }
 
 .list-servicos{
     gap: 24px;
+}
+
+/* Selo sobre a foto + hover */
+.servico-selo{
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 1;
+    background: rgba(18, 42, 87, .88);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 20px;
+}
+
+.servico-foto{
+    overflow: visible;
+}
+
+.item-servicos .servico-foto > img{
+    transition: transform .35s ease, filter .35s ease;
+}
+
+.list-servicos .item-servicos:hover .servico-foto > img{
+    transform: scale(1.03);
+    filter: brightness(1.07);
+}
+
+@media (prefers-reduced-motion: reduce){
+    .item-servicos .servico-foto > img{ transition: none; }
+    .list-servicos .item-servicos:hover .servico-foto > img{ transform: none; }
+}
+
+/* Como funciona */
+.como-funciona,
+.depoimentos{
+    width: 100%;
+    margin-top: 56px;
+    color: #fff;
+    text-align: center;
+}
+
+.como-funciona h3,
+.depoimentos h3{
+    font-size: 22px;
+    margin-bottom: 20px;
+}
+
+.depoimentos h3 small{
+    font-size: 12px;
+    font-weight: 400;
+    color: #dbe4f7;
+}
+
+.como-funciona ol{
+    list-style: none;
+    padding: 0;
+    margin: 0 0 24px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    counter-reset: passo;
+}
+
+.como-funciona li{
+    counter-increment: passo;
+    background: rgba(255, 255, 255, .06);
+    border-radius: 16px;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.como-funciona li::before{
+    content: counter(passo);
+    align-self: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--laranja);
+    color: #fff;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    margin-bottom: 6px;
+}
+
+.como-funciona li span{
+    font-size: 14px;
+    color: #dbe4f7;
+}
+
+.acompanhar-abrir{
+    background: transparent;
+    border: 2px solid #fff;
+    color: #fff;
+    border-radius: 30px;
+    padding: 12px 24px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.acompanhar-abrir:hover{
+    background: rgba(255, 255, 255, .12);
+}
+
+.depoimentos-lista{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+}
+
+.depoimentos figure{
+    margin: 0;
+    background: #fff;
+    color: #122A57;
+    border-radius: 16px;
+    padding: 20px;
+    text-align: left;
+}
+
+.depoimentos blockquote{
+    margin: 0 0 12px;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.depoimentos figcaption{
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--laranja);
+}
+
+/* Diálogos de orçamento e acompanhamento */
+.orc-intro{
+    margin-bottom: 12px;
+}
+
+.orc-ok{
+    text-align: center;
+    padding: 8px 0;
+}
+
+.orc-ok[hidden]{
+    display: none;
+}
+
+.orc-ok h4{
+    font-size: 20px;
+    margin-bottom: 8px;
+}
+
+.orc-ok p{
+    margin: 8px 0;
+}
+
+.orc-ok .btn,
+.btn-sec{
+    margin: 8px 6px 0;
+}
+
+.btn-sec{
+    background: transparent;
+    border: 2px solid currentColor;
+    border-radius: 30px;
+    padding: 10px 22px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    color: inherit;
+}
+
+.orc-data{
+    font-size: 12px;
+    opacity: .7;
+}
+
+#orcamento [aria-invalid="true"],
+#acompanhar [aria-invalid="true"]{
+    border-color: #c0392b;
+    outline: 2px solid #c0392b;
+}
+
+#orcamento .reserva-resumo:not(:empty),
+#acompanhar .reserva-resumo:not(:empty){
+    color: #c0392b;
+}
+
+.so-hospedagem,
+.so-roteiro{
+    display: grid;
+    gap: 12px;
+}
+
+.so-hospedagem[hidden],
+.so-roteiro[hidden]{
+    display: none;
+}
+
+#orcamento select,
+#acompanhar input{
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font: inherit;
+}
+
+/* Painel da equipe (Minha conta) */
+.orc-resumo{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.orc-resumo .kpi{
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+}
+
+.orc-resumo .kpi strong{
+    font-size: 22px;
+}
+
+.orc-resumo .kpi span{
+    font-size: 12px;
+    opacity: .75;
+}
+
+.orc-barras{
+    height: 40px;
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+}
+
+.orc-barras span{
+    flex: 1;
+    min-height: 3px;
+    background: var(--laranja);
+    border-radius: 2px 2px 0 0;
+}
+
+.orc-filtros{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.orc-filtros label,
+.orc-edicao label{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+}
+
+.orc-filtros input,
+.orc-filtros select,
+.orc-edicao input,
+.orc-edicao select,
+.orc-edicao textarea{
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font: inherit;
+}
+
+.orc-edicao{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.orc-edicao .larga{
+    flex: 1 1 100%;
+}
+
+@media (max-width: 800px){
+    .como-funciona ol,
+    .depoimentos-lista{
+        grid-template-columns: 1fr;
+    }
 }

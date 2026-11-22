@@ -73,7 +73,18 @@
                 <div id="lista-reservas"></div>
                 <section id="orcamentos-area" hidden>
                     <h3>Pedidos de orçamento</h3>
-                    <div id="lista-orcamentos"></div>
+                    <div id="resumo-orcamentos" class="orc-resumo" aria-label="Resumo dos pedidos"></div>
+                    <form id="filtros-orc" class="orc-filtros" role="search" aria-label="Filtrar pedidos">
+                        <label>Status
+                            <select name="status"><option value="">Todos</option><option value="novo">Novo</option><option value="em_contato">Em contato</option>
+                                <option value="orcado">Orçado</option><option value="fechado">Fechado</option><option value="perdido">Perdido</option></select></label>
+                        <label>Serviço
+                            <select name="servico"><option value="">Todos</option><option value="hospedagem">Hospedagem</option><option value="roteiro">Roteiro</option></select></label>
+                        <label>Buscar <input type="search" name="q" placeholder="Nome, telefone, destino ou nº" maxlength="60"></label>
+                        <label>De <input type="date" name="de"></label>
+                        <label>Até <input type="date" name="ate"></label>
+                    </form>
+                    <div id="lista-orcamentos" aria-live="polite"></div>
                 </section>
             </div>
         </div>

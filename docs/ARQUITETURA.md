@@ -72,7 +72,8 @@ erDiagram
 - **saidas**: datas oferecidas pela agência, com `vagas_total` e `vagas_disponiveis`.
 - **planos**: Pé na Areia (só praias), Pé na Estrada (só serra e natureza) e Xodó (todos). `perfil` NULL significa "todos".
 - **reservas / reserva_itens**: reserva com pessoas, desconto e total; cada item guarda o **preço do momento** (mudar o preço depois não altera reservas antigas). Um pacote avulso tem 1 item; um combo de plano tem 2 ou 3.
-- **orcamentos**: pedidos de hospedagem/roteiro feitos na seção Serviços (cliente não precisa de conta; limite de 5 por IP a cada 10 min).
+- **orcamentos**: pedidos de hospedagem/roteiro da seção Serviços (sem conta). Campos por serviço (`noites`, `quarto` / `viajantes`, `ritmo`), `status` (`novo → em_contato → orcado → fechado | perdido`), `resposta`, `valor_estimado_centavos` e `reserva_id` quando vira reserva.
+- **limites_envio**: limite por IP guardado no banco (criar pedido: 5 por 10 min; consultar: 20 por 10 min), sobrevive a reinícios.
 - **pagamentos**: simulados; só os 4 últimos dígitos do cartão são guardados.
 
 Valores em **centavos inteiros**. Integridade garantida no banco: chaves estrangeiras ligadas, `CHECK` nos domínios (papel, status, pessoas de 1 a 10, vagas nunca negativas), `UNIQUE` em e-mail, slug e (pacote, data).
@@ -122,7 +123,11 @@ Todas as respostas são JSON. Erros seguem sempre `{"erro": {"codigo", "mensagem
 | POST `/api/reservas/<id>/pagamentos` · GET | dono ou equipe | Paga (`metodo`: pix, cartao, boleto) e lista |
 | PATCH `/api/pagamentos/<id>` | equipe | Aprova ou recusa boleto |
 | POST `/api/orcamentos` | público | Pede orçamento de hospedagem ou roteiro |
-| GET `/api/orcamentos` · PATCH `/api/orcamentos/<id>/atendido` | equipe | Lista e marca como atendido |
+| GET `/api/orcamentos/consulta?numero=&telefone=` | público | Cliente acompanha o próprio pedido (exige número **e** telefone; devolve só status, resposta e valor) |
+| GET `/api/orcamentos?status=&servico=&q=&de=&ate=` | equipe | Lista com filtros e busca |
+| GET `/api/orcamentos/resumo` | equipe | Totais, por status/serviço, últimos 14 dias e % fechados |
+| PATCH `/api/orcamentos/<id>` | equipe | Muda status, resposta e valor estimado |
+| POST `/api/orcamentos/<id>/reserva` | equipe | Gera a reserva do pacote do destino para um cliente (`cliente_email`) e fecha o pedido |
 | GET `/api/clientes` | equipe | Lista de clientes |
 | POST `/api/admin/pacotes` · PATCH `/<slug>` | admin | Cria e edita pacotes |
 | POST `/api/admin/saidas` | admin | Cria saída |
@@ -136,8 +141,10 @@ Códigos: 400 corpo inválido, 401 sem login, 403 sem permissão, 404, 409 confl
 
 ## Testes
 
-- `backend/tests` (35 testes): catálogo, consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos e acesso a arquivos.
+- `backend/tests` (40 testes): catálogo, consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
 - `tests/test_site.py`: front-end no navegador (busca, ordem, planos, combos, popups, reserva).
+
+Testes de navegador (Playwright, da raiz do projeto): `python3 -I tests/test_site.py` (site sem servidor) e `python3 -I tests/test_servicos_live.py` (sobe o servidor e percorre pedido → resposta da equipe → acompanhamento → reserva).
 
 ## Limites conhecidos (por ser estudo)
 
