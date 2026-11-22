@@ -1224,3 +1224,42 @@ button.btn{
     width: 100%;
     box-sizing: border-box;
 }
+
+/* Serviços com foto: ícone vira selo sobre a imagem */
+.servico-foto{
+    position: relative;
+    width: 100%;
+    margin-bottom: 28px;
+}
+
+.item-servicos .servico-foto > img{
+    width: 100%;
+    height: 190px;
+    object-fit: cover;
+    border-radius: 16px;
+    display: block;
+}
+
+.servico-icone{
+    position: absolute;
+    left: 50%;
+    bottom: -26px;
+    transform: translateX(-50%);
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--navy);
+    border: 3px solid var(--laranja);
+    display: grid;
+    place-items: center;
+}
+
+.item-servicos .servico-icone img{
+    width: 28px;
+    height: 28px;
+    margin: 0;
+}
+
+.list-servicos{
+    gap: 24px;
+}

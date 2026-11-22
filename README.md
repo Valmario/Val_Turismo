@@ -80,7 +80,7 @@ https://valturismo.netlify.app
 - Telefone, endereço, preços e datas de saída são fictícios.
 
 ## Serviços úteis
-Cada serviço tem descrição, 3 vantagens e uma ação: **Hospedagens** e **Roteiros personalizados** abrem um pedido de orçamento (destino, pessoas, data, nome, telefone, mensagem); **Pacotes de viagens** leva para a lista de pacotes. Com o servidor rodando o pedido é gravado e aparece em *Minha conta* para a equipe marcar como atendido; sem servidor, o site mostra um resumo para enviar por WhatsApp.
+Cada serviço tem foto, descrição, 3 vantagens e uma ação: **Hospedagens** e **Roteiros personalizados** abrem um pedido de orçamento (destino, pessoas, data, nome, telefone, mensagem); **Pacotes de viagens** leva para a lista de pacotes. Com o servidor rodando o pedido é gravado e aparece em *Minha conta* para a equipe marcar como atendido; sem servidor, o site mostra um resumo para enviar por WhatsApp.
 
 ## Combo dos planos
 
