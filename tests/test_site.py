@@ -77,5 +77,22 @@ with sync_playwright() as p:
     assert 'Maria' in resumo and '3 pessoas' in resumo, resumo
     assert pg.locator(d + '.galeria img').count() >= 1
 
+    pg.keyboard.press('Escape')
+
+    # menu, busca do banner, promoções, diferenciais, depoimentos, orçamento e contato
+    assert [a.inner_text() for a in pg.locator('.list-items a').all()] == ['Quem Somos', 'Serviços', 'Destinos', 'Pacotes', 'Planos', 'Contato']
+    for alvo in ('destaques', 'pacotes', 'contato', 'depoimentos', 'diferenciais', 'promocoes'):
+        assert pg.locator('#' + alvo).count() == 1, alvo
+    assert pg.locator('.diferencial').count() == 6 and pg.locator('#depoimentos figure').count() == 3
+    pg.fill('#busca-hero [name=destino]', 'gramado'); pg.select_option('#busca-hero [name=regiao]', 'brasil'); pg.click('#busca-hero button')
+    pg.wait_for_timeout(300)
+    assert pg.locator('.pacote:visible').count() == 1 and pg.input_value('#busca') == 'gramado'
+    pg.fill('#busca', ''); pg.click('.filtro[data-regiao=todos]')
+    assert pg.locator('.promo').count() == 3 and all('R$' in s for s in pg.locator('.promo-preco strong').all_inner_texts())
+    pg.click('.promo >> nth=0 >> text=Quero esta promoção'); pg.wait_for_timeout(200)
+    assert pg.locator('#plano .combo [name=destino]:checked').count() == 2 and '10% de desconto' in pg.inner_text('#plano .reserva-total')
+    pg.keyboard.press('Escape')
+    pg.click('.cta [data-servico=roteiro]'); assert pg.is_visible('#form-orcamento'); pg.keyboard.press('Escape')
+
     assert not erros, erros
     print('ok')

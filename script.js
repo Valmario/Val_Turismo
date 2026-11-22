@@ -487,3 +487,62 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     giro = setInterval(() => mostrarTopo((fotoAtual + 1) % fotosTopo.length), 6000);
 }
 pontos.forEach((b, i) => b.addEventListener('click', () => { clearInterval(giro); mostrarTopo(i); }));
+
+
+// Busca no banner: preenche a busca e o filtro de região dos pacotes e leva até a lista.
+const formBuscaHero = document.getElementById('busca-hero');
+document.getElementById('lista-destinos').append(...[...new Set([...pacotes].map(p => p.dataset.destino))].map(d => new Option(d)));
+formBuscaHero.addEventListener('submit', e => {
+    e.preventDefault();
+    busca.value = formBuscaHero.destino.value;
+    document.querySelector(`.filtro[data-regiao="${formBuscaHero.regiao.value}"]`).click(); // o clique já chama aplicar()
+    document.getElementById('pacotes').scrollIntoView({ behavior: 'smooth' });
+});
+
+// Pacotes promocionais: combos de verdade (mesma regra de desconto dos planos), com os preços do catálogo.
+const PROMOS = [
+    { nome: 'Dupla das Praias', plano: 'Pé na Areia', slugs: ['jericoacoara', 'canoa-quebrada'] },
+    { nome: 'Trio Nordeste', plano: 'Pé na Areia', slugs: ['porto-de-galinhas', 'maragogi', 'salvador'] },
+    { nome: 'Serra e Natureza', plano: 'Pé na Estrada', slugs: ['guaramiranga', 'gramado'] }
+];
+const porSlug = slug => document.querySelector(`.pacote[data-slug=${slug}]`);
+function abrirPromo(promo) {
+    document.querySelectorAll('.item-plano').forEach(i => { if (i.querySelector('h3').textContent === promo.plano) i.querySelector('.btn').click(); });
+    const combo = planoCorpo.querySelector('.combo');
+    promo.slugs.forEach(s => { combo.querySelector(`[value=${s}]`).checked = true; });
+    combo.dispatchEvent(new Event('change', { bubbles: true }));
+}
+{
+    const cartoes = PROMOS.filter(p => p.slugs.every(porSlug)).map(promo => {
+        const lista = promo.slugs.map(porSlug), desc = DESCONTO[lista.length];
+        const cheio = lista.reduce((t, p) => t + precoDe(p), 0);
+        const card = no('article', { className: 'promo' },
+            no('span', { className: 'promo-selo', textContent: `${desc * 100}% off` }),
+            no('div', { className: 'promo-fotos' }, ...lista.map(p => no('img', { src: `${pasta(p)}/capa.jpg`, alt: `${p.dataset.destino}`, loading: 'lazy' }))),
+            no('div', { className: 'promo-corpo' },
+                no('h3', { textContent: promo.nome }),
+                no('p', { className: 'promo-lugares', textContent: lista.map(p => p.dataset.destino).join(' + ') }),
+                no('p', { className: 'promo-preco' }, no('s', { textContent: reais(cheio) }), ' por',
+                    no('strong', { textContent: reais(Math.round(cheio * (1 - desc))) }),
+                    no('small', { textContent: 'por pessoa, somando os destinos. Datas a combinar.' })),
+                no('button', { type: 'button', className: 'btn btn-laranja', textContent: 'Quero esta promoção', onclick: () => abrirPromo(promo) })));
+        return card;
+    });
+    if (cartoes.length) {
+        document.querySelector('.list-promocoes').replaceChildren(...cartoes);
+        document.getElementById('promocoes').hidden = false;
+    }
+}
+
+// Entrada suave: os blocos aparecem ao rolar. Só roda com JS e se a pessoa não pediu menos movimento.
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const observador = new IntersectionObserver(entradas => entradas.forEach(en => {
+        if (!en.isIntersecting) return;
+        en.target.classList.add('visivel');
+        observador.unobserve(en.target);
+        setTimeout(() => en.target.classList.remove('revela', 'visivel'), 800); // devolve o elemento às regras normais (hover etc.)
+    }), { threshold: .12 });
+    const alvos = () => document.querySelectorAll('main > section:not(.hero) h2, .promo, .item-servicos, .como-funciona li, .diferencial, #depoimentos figure, .contato-card, .cta-conteudo');
+    // pequena espera para os destaques (criados depois que as fotos carregam) entrarem na lista
+    setTimeout(() => alvos().forEach(el => { el.classList.add('revela'); observador.observe(el); }), 400);
+}

@@ -79,6 +79,9 @@ https://valturismo.netlify.app
 - **Fotos:** as imagens de `images/destinos` são de uso ilustrativo neste projeto de estudo. Para publicar de verdade, troque por fotos próprias ou de bancos livres, como Unsplash ou Pexels.
 - Telefone, endereço, preços e datas de saída são fictícios.
 
+## Página inicial
+Menu (Quem Somos, Serviços, Destinos, Pacotes, Planos, Contato), banner com fotos e **busca de viagens** (destino + região), destinos em destaque, **pacotes promocionais** (combos com 10% ou 20%, com os preços do catálogo), Quem Somos, Serviços, **diferenciais**, catálogo de pacotes, planos, **depoimentos de exemplo**, faixa de **orçamento**, contato e rodapé institucional. Cores: azul-marinho, azul, laranja e branco; entrada suave ao rolar (desligada com "reduzir movimento").
+
 ## Serviços úteis
 Cada serviço tem foto, descrição, 3 vantagens e uma ação. **Hospedagens** e **Roteiros personalizados** abrem um pedido de orçamento com campos próprios (noites e tipo de quarto; ou quem viaja e ritmo). Depois de enviar, o cliente recebe o número do pedido e pode **acompanhar** (número + WhatsApp, sem login). A equipe, em *Minha conta*, vê o resumo, filtra e busca pedidos, muda o status (novo, em contato, orçado, fechado, perdido), responde com valor estimado e pode **gerar a reserva** do destino. Sem servidor, o site mostra um resumo para enviar por WhatsApp. Há também "Como funciona" e depoimentos de exemplo (fictícios).
 

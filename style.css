@@ -8,6 +8,7 @@
     --navy: #122A57;
     --laranja: #f97316;
     --laranja-btn: #ea580c;
+    --azul: #1d63d8;
     --surface: #fff;
     --line: #d9deea;
     --shadow: 0 2px 10px rgba(18, 42, 87, .12);
@@ -23,6 +24,7 @@
     --navy: #122A57;
     --surface: #122A57;
     --line: #2a4580;
+    --azul: #7db0ff;
     --shadow: none;
     color-scheme: dark;
 }
@@ -305,6 +307,10 @@ header .list-items{
 
 #quem-somos h2,
 #destaques h2,
+#promocoes h2,
+#diferenciais h2,
+#depoimentos h2,
+#contato h2,
 #planos h2{
     font-size: 32px;
     display: flex;
@@ -314,6 +320,10 @@ header .list-items{
 
 #quem-somos h2::before,
 #destaques h2::before,
+#promocoes h2::before,
+#diferenciais h2::before,
+#depoimentos h2::before,
+#contato h2::before,
 #planos h2::before{
     content: "";
     height: 50px;
@@ -857,10 +867,8 @@ body:has(dialog[open]){
 
 footer{
     background-color: var(--navy);
-    min-height: 70px;
-    padding: 16px 0;
-    display: flex;
-    align-items: center;
+    padding: 40px 0 16px;
+    margin-top: 40px;
 }
 
 footer .footer{
@@ -1586,4 +1594,415 @@ button.btn{
 /* no escuro, o laranja do texto fica mais claro para ter contraste sobre o azul da agência */
 :root[data-tema="escuro"] .plano-combo{
     color: var(--accent);
+}
+
+/* ===== Busca no banner ===== */
+.hero-busca{
+    margin-top: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .95);
+    color: var(--navy);
+    box-shadow: 0 8px 24px rgba(6, 18, 44, .35);
+    max-width: 760px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.hero-busca label{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    flex: 1 1 170px;
+}
+
+.hero-busca input,
+.hero-busca select{
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid #cdd5e6;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 400;
+    font-size: 15px;
+    color: #1a1a1a;
+    background: #fff;
+}
+
+.hero-busca button{
+    height: 44px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--laranja-btn);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+
+.hero-busca button:hover{
+    filter: brightness(1.1);
+}
+
+/* ===== Pacotes promocionais ===== */
+#promocoes,
+#diferenciais,
+#depoimentos,
+#contato{
+    flex-direction: column;
+    padding-top: 48px;
+    padding-bottom: 24px;
+}
+
+#promocoes[hidden]{
+    display: none;
+}
+
+.list-promocoes{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+}
+
+.promo{
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+}
+
+.promo-fotos{
+    display: flex;
+    height: 150px;
+}
+
+.promo-fotos img{
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    object-fit: cover;
+}
+
+.promo-selo{
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: var(--laranja-btn);
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+
+.promo-corpo{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px;
+    flex: 1;
+}
+
+.promo-corpo h3{
+    font-size: 20px;
+    color: var(--accent);
+}
+
+.promo-lugares{
+    font-size: 14px;
+}
+
+.promo-preco{
+    margin-top: auto;
+    padding-top: 8px;
+}
+
+.promo-preco s{
+    opacity: .65;
+    font-size: 14px;
+}
+
+.promo-preco strong{
+    display: block;
+    font-size: 24px;
+    color: var(--accent);
+}
+
+.promo-preco small{
+    opacity: .75;
+}
+
+.promo .btn{
+    width: 100%;
+    box-sizing: border-box;
+    border: 0;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    margin: 6px 0 0;
+}
+
+/* ===== Diferenciais ===== */
+.list-diferenciais{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+}
+
+.diferencial{
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+}
+
+.diferencial-icone{
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--azul) 14%, transparent);
+    color: var(--azul);
+    margin-bottom: 12px;
+}
+
+.diferencial h3{
+    font-size: 17px;
+    margin-bottom: 6px;
+}
+
+.diferencial p{
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* ===== Depoimentos (agora uma seção própria) ===== */
+#depoimentos .depoimentos-lista{
+    width: 100%;
+}
+
+#depoimentos figure{
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+}
+
+.avatar{
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--azul);
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+:root[data-tema="escuro"] .avatar{
+    color: #0a1731;
+}
+
+/* ===== Faixa de orçamento ===== */
+.cta{
+    position: relative;
+    margin-top: 48px;
+    color: #fff;
+    background: var(--navy);
+    overflow: hidden;
+}
+
+.cta > img{
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cta::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(10, 23, 49, .88), rgba(18, 42, 87, .6));
+}
+
+.cta-conteudo{
+    position: relative;
+    z-index: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-top: 64px;
+    padding-bottom: 64px;
+}
+
+.cta h2{
+    font-size: 34px;
+    margin-bottom: 8px;
+}
+
+.cta p{
+    margin-bottom: 20px;
+    font-size: 18px;
+}
+
+.cta-botoes{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+}
+
+.cta .btn-laranja{
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
+    margin: 0;
+}
+
+.cta-sec{
+    color: #fff;
+    font-weight: 700;
+}
+
+/* ===== Contato ===== */
+.list-contato{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+.contato-card{
+    padding: 18px;
+    border-top: 4px solid var(--laranja);
+    border-radius: 12px;
+    background: var(--surface);
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.contato-card h3{
+    font-size: 16px;
+    margin-bottom: 6px;
+    color: var(--accent);
+}
+
+.contato-card a{
+    color: inherit;
+}
+
+/* ===== Rodapé em colunas ===== */
+.footer-col{
+    flex: 1 1 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.footer-col h3{
+    font-size: 16px;
+    margin-bottom: 4px;
+}
+
+.footer-col .logo img{
+    width: 180px;
+    height: auto;
+}
+
+.footer-col li{
+    margin-bottom: 6px;
+}
+
+footer .footer-col li a{
+    text-decoration: none;
+}
+
+footer .footer-col li a:hover{
+    text-decoration: underline;
+}
+
+.footer-base{
+    justify-content: space-between;
+    gap: 8px 24px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, .2);
+    color: #dbe4f7;
+    font-size: 13px;
+}
+
+/* ===== Entrada suave ao rolar (só com JS e sem "reduzir movimento") ===== */
+.revela{
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity .6s ease, transform .6s ease;
+}
+
+.revela.visivel{
+    opacity: 1;
+    transform: none;
+}
+
+@media (max-width: 992px){
+    header .list-items{
+        font-size: 14px;
+        gap: 6px 12px;
+    }
+
+    .cta h2{
+        font-size: 26px;
+    }
+
+    .hero-busca{
+        max-width: none;
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+/* ajustes finais das seções novas */
+#depoimentos figure{
+    margin: 0;
+    padding: 20px;
+    border-radius: 16px;
+    text-align: left;
+}
+
+#depoimentos blockquote{
+    margin: 0 0 12px;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+#depoimentos figcaption{
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.cta .btn-laranja{
+    font-weight: 700;
+    font-size: 18px;
+}
+
+.contato-card{
+    overflow-wrap: anywhere;
 }

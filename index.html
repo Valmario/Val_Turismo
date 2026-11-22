@@ -34,8 +34,10 @@
             <ul class="list-items">
                 <li><a href="#quem-somos">Quem Somos</a></li>
                 <li><a href="#servicos">Serviços</a></li>
+                <li><a href="#destaques">Destinos</a></li>
                 <li><a href="#pacotes">Pacotes</a></li>
                 <li><a href="#planos">Planos</a></li>
+                <li><a href="#contato">Contato</a></li>
             </ul>
             <button type="button" class="theme-toggle" aria-label="Tema escuro" aria-pressed="false">
                 <svg class="icone-lua" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -55,12 +57,31 @@
             <h1>Viaje mais,<br>viva experiências inesquecíveis!</h1>
             <p>Conheça nossos pacotes e descubra o Brasil de um jeito único.</p>
             <a href="#pacotes" class="btn btn-laranja">Conheça nossos pacotes <span aria-hidden="true">&rsaquo;</span></a>
+            <form class="hero-busca" id="busca-hero" role="search" aria-label="Pesquisar viagens">
+                <label>Destino
+                    <input type="search" name="destino" list="lista-destinos" placeholder="Para onde você quer ir?" autocomplete="off" maxlength="60"></label>
+                <label>Região
+                    <select name="regiao"><option value="todos">Todas</option><option value="ceara">Ceará</option><option value="nordeste">Nordeste</option><option value="brasil">Brasil</option></select></label>
+                <button type="submit">Buscar viagens</button>
+                <datalist id="lista-destinos"></datalist>
+            </form>
         </div>
         <div class="hero-pontos" role="group" aria-label="Fotos do destaque">
             <button type="button" class="ativa" aria-label="Foto 1 de 3" aria-pressed="true"></button>
             <button type="button" aria-label="Foto 2 de 3" aria-pressed="false"></button>
             <button type="button" aria-label="Foto 3 de 3" aria-pressed="false"></button>
         </div>
+    </section>
+
+    <section class="flex-container" id="destaques" hidden>
+        <h2>Destinos em Destaque</h2>
+        <div class="list-destaques"></div>
+    </section>
+
+    <section class="flex-container" id="promocoes" hidden>
+        <h2>Pacotes promocionais</h2>
+        <p class="subtitulo">Combos prontos com desconto de verdade: 2 destinos têm 10% e 3 destinos têm 20%. Escolha um e ajuste do seu jeito.</p>
+        <div class="list-promocoes"></div>
     </section>
 
     <section class="flex-container" id="quem-somos">
@@ -74,11 +95,6 @@
             <img src="./images/destinos/maragogi/capa.jpg" alt="Piscinas naturais de Maragogi com barcos" loading="lazy">
             <img src="./images/destinos/bonito/capa.jpg" alt="Cachoeira cercada de mata em Bonito" loading="lazy">
         </div>
-    </section>
-
-    <section class="flex-container" id="destaques" hidden>
-        <h2>Destinos em Destaque</h2>
-        <div class="list-destaques"></div>
     </section>
 
     <section class="container-externo">
@@ -136,14 +152,43 @@
             <button type="button" class="acompanhar-abrir" data-acompanhar>Já pediu? Acompanhe seu pedido</button>
         </div>
 
-        <div class="depoimentos">
-            <h3>Quem já pediu <small>(depoimentos de exemplo, fictícios)</small></h3>
-            <div class="depoimentos-lista">
-                <figure><blockquote>Pedi a hospedagem em Maragogi num domingo e na segunda já tinha três opções com preço.</blockquote><figcaption>Camila R., Fortaleza</figcaption></figure>
-                <figure><blockquote>O roteiro de Gramado veio dia a dia, com restaurante e horário. Não precisei ajustar quase nada.</blockquote><figcaption>Rafael e Lia, casal</figcaption></figure>
-                <figure><blockquote>Fechamos o pacote para 8 pessoas e a agência resolveu as datas de todo mundo.</blockquote><figcaption>Família Andrade</figcaption></figure>
-            </div>
         </div>
+    </section>
+
+    <section class="flex-container" id="diferenciais">
+        <h2>Nossos diferenciais</h2>
+        <p class="subtitulo">Por que viajar com a Val Turismos.</p>
+        <div class="list-diferenciais">
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+                <h3>Saídas de Fortaleza</h3>
+                <p>Datas e vagas da agência, com partida da capital cearense e controle de lugares.</p>
+            </article>
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12 12 20l-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg></span>
+                <h3>Combos com desconto</h3>
+                <p>Monte um combo de 2 destinos e ganhe 10%, ou de 3 destinos e ganhe 20%.</p>
+            </article>
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
+                <h3>Reserva e pagamento simples</h3>
+                <p>Reserve pelo site e pague com Pix, cartão ou boleto (simulados nesta demonstração).</p>
+            </article>
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.3-4.3A9 9 0 1 1 21 12z"/></svg></span>
+                <h3>Atendimento próximo</h3>
+                <p>Resposta em até 1 dia útil e suporte 24h nos planos, do embarque ao retorno.</p>
+            </article>
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span>
+                <h3>Roteiros sob medida</h3>
+                <p>Roteiro dia a dia montado com você, para casal, família ou grupo.</p>
+            </article>
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+                <h3>Conheça antes de escolher</h3>
+                <p>Cada pacote traz galeria de fotos e um guia do destino, com cultura e o que fazer.</p>
+            </article>
         </div>
     </section>
 
@@ -608,6 +653,39 @@
         </div>
     </section>
 
+    <section class="flex-container" id="depoimentos">
+        <h2>Depoimentos</h2>
+        <p class="subtitulo">Exemplos criados para a demonstração, não são clientes reais.</p>
+        <div class="depoimentos-lista">
+            <figure><span class="avatar" aria-hidden="true">CR</span><blockquote>Pedi a hospedagem em Maragogi num domingo e na segunda já tinha três opções com preço.</blockquote><figcaption>Camila R., Fortaleza</figcaption></figure>
+            <figure><span class="avatar" aria-hidden="true">RL</span><blockquote>O roteiro de Gramado veio dia a dia, com restaurante e horário. Não precisei ajustar quase nada.</blockquote><figcaption>Rafael e Lia, casal</figcaption></figure>
+            <figure><span class="avatar" aria-hidden="true">FA</span><blockquote>Fechamos o pacote para 8 pessoas e a agência resolveu as datas de todo mundo.</blockquote><figcaption>Família Andrade</figcaption></figure>
+        </div>
+    </section>
+
+    <section class="cta" aria-labelledby="cta-titulo">
+        <img src="./images/destinos/porto-de-galinhas/capa.jpg" alt="" loading="lazy">
+        <div class="flex-container cta-conteudo">
+            <h2 id="cta-titulo">Pronto para o seu próximo destino?</h2>
+            <p>Conte o que você procura e a agência monta o orçamento, sem compromisso.</p>
+            <div class="cta-botoes">
+                <button type="button" class="btn btn-laranja" data-servico="roteiro">Solicitar orçamento</button>
+                <a href="#pacotes" class="cta-sec">Ver pacotes</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="flex-container" id="contato">
+        <h2>Contato</h2>
+        <p class="subtitulo">Dados fictícios, só para a demonstração.</p>
+        <div class="list-contato">
+            <div class="contato-card"><h3>Endereço</h3><p>Av. Beira Mar, 1500, Meireles<br>Fortaleza - CE</p></div>
+            <div class="contato-card"><h3>Telefone</h3><p><a href="tel:+558530000000">(85) 3000-0000</a></p></div>
+            <div class="contato-card"><h3>E-mail</h3><p><a href="mailto:contato@valturismo.example">contato@valturismo.example</a></p></div>
+            <div class="contato-card"><h3>Atendimento</h3><p>Seg a sex, 8h às 18h<br>Sáb, 8h às 12h</p></div>
+        </div>
+    </section>
+
     <dialog id="detalhe" tabindex="-1">
         <button type="button" class="fechar" aria-label="Fechar">&times;</button>
         <div class="galeria-area">
@@ -677,11 +755,31 @@
 
     <footer>
         <div class="flex-container footer">
-            <div>
-                <p>&copy; 2026 Val Turismos</p>
+            <div class="footer-col">
+                <a href="#" class="logo" aria-label="Val Turismos, início"><img src="./images/logo/logo-fundo-escuro.png" alt="Val Turismos: viaje mais, viva melhor" width="591" height="153"></a>
+                <p>Agência de viagens fictícia, criada para um projeto de estudo. Saídas de Fortaleza para o Ceará, o Nordeste e o Brasil.</p>
+            </div>
+            <nav class="footer-col" aria-label="Rodapé">
+                <h3>Navegue</h3>
+                <ul>
+                    <li><a href="#quem-somos">Quem Somos</a></li>
+                    <li><a href="#servicos">Serviços</a></li>
+                    <li><a href="#destaques">Destinos</a></li>
+                    <li><a href="#pacotes">Pacotes</a></li>
+                    <li><a href="#planos">Planos</a></li>
+                    <li><a href="#contato">Contato</a></li>
+                </ul>
+            </nav>
+            <div class="footer-col">
+                <h3>Contato</h3>
                 <p>Av. Beira Mar, 1500, Meireles, Fortaleza - CE</p>
                 <p>Telefone: <a href="tel:+558530000000">(85) 3000-0000</a></p>
+                <p><a href="mailto:contato@valturismo.example">contato@valturismo.example</a></p>
+                <p>Seg a sex, 8h às 18h</p>
             </div>
+        </div>
+        <div class="flex-container footer-base">
+            <p>&copy; 2026 Val Turismos. Valores, datas, contatos e depoimentos são ilustrativos.</p>
             <p>Desenvolvedor: Valmário Lopes
                 <a href="https://github.com/Valmario">GitHub</a> ·
                 <a href="https://www.linkedin.com/in/valmariolopes">LinkedIn</a>
