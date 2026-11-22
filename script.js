@@ -270,26 +270,29 @@ planoDialog.addEventListener('click', e => {
     if (e.target === planoDialog || e.target.closest('.fechar')) planoDialog.close();
 });
 
-// "Destinos em Destaque": até 4 pacotes que têm foto de capa. Clicar abre a janela do pacote.
+// "Destinos em Destaque": cartões com foto, nome e botão que abre a janela do pacote.
+const DESTAQUES = ['jericoacoara', 'lencois-maranhenses', 'rio-de-janeiro', 'maragogi'];
 Promise.all(comCapa).then(lista => {
-    const destaques = lista.filter(Boolean).slice(0, 4);
+    const destaques = DESTAQUES.map(slug => lista.find(p => p && p.dataset.slug === slug)).filter(Boolean);
     if (!destaques.length) return;
     const area = document.querySelector('#destaques');
     area.querySelector('.list-destaques').replaceChildren(...destaques.map(pacote => {
+        const nome = pacote.querySelector('h3').textContent;
+        const card = document.createElement('article');
+        card.className = 'destaque';
         const rotulo = document.createElement('span');
         rotulo.className = 'destaque-rotulo';
         const texto = document.createElement('span');
         texto.append(
-            Object.assign(document.createElement('strong'), { textContent: pacote.querySelector('h3').textContent }),
+            Object.assign(document.createElement('strong'), { textContent: nome }),
             Object.assign(document.createElement('small'), { textContent: pacote.querySelector('.pacote-local').textContent.replace(' · ', ' (') + ')' })
         );
         rotulo.append(texto);
-        const botao = document.createElement('button');
-        botao.type = 'button';
-        botao.className = 'destaque';
-        botao.append(Object.assign(new Image(), { src: pacote.querySelector('.pacote-capa img').src, alt: '' }), rotulo);
-        botao.addEventListener('click', () => abrir(pacote));
-        return botao;
+        const botao = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: 'Conhecer pacote' });
+        botao.setAttribute('aria-label', `Conhecer o pacote ${nome}`);
+        card.append(Object.assign(new Image(), { src: pacote.querySelector('.pacote-capa img').src, alt: '' }), rotulo, botao);
+        card.addEventListener('click', () => abrir(pacote));
+        return card;
     }));
     area.hidden = false;
 });

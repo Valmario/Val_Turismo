@@ -82,3 +82,9 @@ https://valturismo.netlify.app
 ## Combo dos planos
 
 No "Saiba Mais!" de cada plano o cliente escolhe 2 ou 3 destinos: 2 destinos têm 10% de desconto e 3 destinos, 20%. As porcentagens ficam em `DESCONTO` no `script.js`. O desconto vale para os 3 planos e as datas ficam a combinar com a agência.
+
+## Fotos da página inicial
+
+- **Topo:** três fotos que se alternam (Jericoacoara, Rio de Janeiro e Lençóis Maranhenses), com a chamada "Conheça nossos pacotes".
+- **Quem Somos:** mosaico com fotos de Jericoacoara, Maragogi e Bonito, no lugar da ilustração antiga.
+- **Destinos em Destaque:** 4 cartões com foto, nome e o botão "Conhecer pacote", que abre a janela do pacote. Para trocar os destinos, edite `DESTAQUES` no `script.js`.

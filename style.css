@@ -277,16 +277,29 @@ header .list-items{
     padding-bottom: 40px;
 }
 
-#quem-somos img{
-    display: block;
+/* Quem Somos: mosaico de fotos de destinos */
+.mosaico{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
     width: 100%;
-    max-width: 520px;
+    max-width: 560px;
     margin: auto;
 }
 
-/* o fundo da imagem é claro: no tema escuro ela vira um cartão arredondado */
-:root[data-tema="escuro"] #quem-somos img{
-    border-radius: 16px;
+.mosaico img{
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+}
+
+.mosaico img:first-child{
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 9;
 }
 
 #quem-somos h2,
@@ -341,11 +354,9 @@ header .list-items{
     flex-direction: column;
     padding: 0;
     overflow: hidden;
-    border: 0;
     border-radius: 12px;
     background: var(--navy);
     color: #fff;
-    font: inherit;
     text-align: left;
     cursor: pointer;
     box-shadow: var(--shadow);
@@ -380,17 +391,15 @@ header .list-items{
     opacity: .85;
 }
 
-.destaque-rotulo::after{
-    content: "\203A";
-    flex: none;
-    width: 28px;
-    height: 28px;
-    margin-left: auto;
-    border-radius: 50%;
+.destaque .btn{
+    width: auto;
+    margin: 0 14px 14px;
+    height: 40px;
+    line-height: 40px;
     background: var(--laranja-btn);
-    text-align: center;
-    line-height: 26px;
-    font-size: 22px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
 }
 
 .container-externo{

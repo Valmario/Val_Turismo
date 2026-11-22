@@ -11,6 +11,14 @@ with sync_playwright() as p:
     pg.goto(URL)
     pg.wait_for_timeout(800)
 
+    # topo, Quem Somos e destaques
+    assert pg.locator('.hero-slides img').count() == 3
+    assert pg.locator('.mosaico img').count() == 3
+    assert pg.locator('.destaque').count() == 4
+    pg.click('.destaque >> nth=1 >> text=Conhecer pacote')
+    assert pg.evaluate("document.getElementById('detalhe').open")
+    pg.keyboard.press('Escape')
+
     # busca e ordem
     pg.fill('#busca', 'jericoacoara')
     assert pg.locator('.pacote:not([hidden])').count() == 1
@@ -18,7 +26,7 @@ with sync_playwright() as p:
     assert not pg.locator('#sem-resultado').is_hidden()
     pg.fill('#busca', '')
     pg.select_option('#ordem', 'menor')
-    precos = [int(t.replace('R$', '').replace('.', '')) for t in pg.locator('.pacote-preco').all_inner_texts()]
+    precos = [int(t.replace('R$', '').replace('.', '')) for t in pg.locator('.list-pacotes .pacote-preco').all_inner_texts()]
     assert precos == sorted(precos), precos
     pg.select_option('#ordem', 'padrao')
 
