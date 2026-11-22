@@ -64,3 +64,9 @@ Para ver o site, abra o `index.html` no navegador.
 
 ## Deploy
 https://valturismo.netlify.app
+
+## Planos e reserva
+
+- **Saiba Mais!** nos planos abre uma janela com foto, para quem é o plano, o que cada item inclui e os pacotes que combinam.
+- Na janela do pacote há o seletor de **pessoas** (1 a 10), a **data** (saídas da agência ou outra data) e o **total** calculado.
+- As saídas são ilustrativas (sextas-feiras a cada 14 dias) e o pedido vira um resumo para enviar à agência. Para enviar direto pelo WhatsApp, preencha a constante `WHATSAPP` no `script.js`.

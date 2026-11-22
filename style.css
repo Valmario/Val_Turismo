@@ -906,3 +906,115 @@ footer a{
         transform: none;
     }
 }
+
+/* Janela do plano */
+.plano-topo img{
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 8;
+    object-fit: cover;
+}
+
+.plano-topo:empty{
+    display: none;
+}
+
+#plano .pacote-corpo ul{
+    margin: 8px 0 0 20px;
+    list-style: disc;
+}
+
+#plano .pacote-corpo li{
+    margin-bottom: 6px;
+}
+
+#plano .btn{
+    margin-top: 16px;
+}
+
+/* Reserva: pessoas, data e total */
+.reserva{
+    margin: 16px 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: grid;
+    gap: 12px;
+}
+
+.reserva-linha{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: bold;
+}
+
+.qtd{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.qtd button{
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.qtd output{
+    min-width: 24px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.reserva fieldset{
+    border: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.reserva legend{
+    padding: 0;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.reserva select,
+.reserva input[type="date"]{
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+}
+
+.reserva :disabled{
+    opacity: .5;
+}
+
+.reserva-total strong{
+    font-size: 20px;
+}
+
+.reserva .btn{
+    justify-self: start;
+    cursor: pointer;
+}
+
+.reserva-resumo:empty{
+    display: none;
+}
+
+button.btn{
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+}

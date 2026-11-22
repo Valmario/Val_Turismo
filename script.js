@@ -54,7 +54,8 @@ pacotes.forEach(pacote => {
     pacote.querySelector('a.btn').before(ver);
 
     pacote.addEventListener('click', e => {
-        if (!e.target.closest('a')) abrir(pacote);
+        if (e.target.closest('a')) e.preventDefault(); // "Quero este pacote" abre a janela com as opções de viagem
+        abrir(pacote);
     });
 });
 
@@ -65,9 +66,9 @@ async function abrir(pacote) {
     corpoDetalhe.replaceChildren(
         pacote.querySelector('h3').cloneNode(true),
         ...[...pacote.querySelectorAll('.pacote-corpo p')].map(p => p.cloneNode(true)),
-        ...[...pacote.querySelectorAll('.guia')].map(g => g.cloneNode(true)),
-        pacote.querySelector('a.btn').cloneNode(true)
+        ...[...pacote.querySelectorAll('.guia')].map(g => g.cloneNode(true))
     );
+    corpoDetalhe.querySelector('.pacote-preco').parentElement.after(montarReserva(pacote));
     galeria.replaceChildren();
     detalhe.setAttribute('aria-label', `${pacote.querySelector('h3').textContent}, ${nome}`);
     detalhe.showModal();
@@ -82,7 +83,74 @@ async function abrir(pacote) {
     galeria.replaceChildren(...fotos);
 }
 
-// Fecha ao clicar no fundo, no ×, ou no botão do pacote (que leva aos planos). ESC já é nativo.
+// Pessoas, data e total: monta o formulário que aparece logo após o preço.
+// shortcut: sem servidor. Saídas são ilustrativas (sextas-feiras a cada 14 dias, a partir de 7 dias) e o pedido vira um resumo; ajuste WHATSAPP (ex.: '5585999999999') para enviar direto.
+const WHATSAPP = '';
+const MAX_PESSOAS = 10;
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dataBR = iso => new Date(`${iso}T12:00`).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+const reais = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+function montarReserva(pacote) {
+    const preco = Number(pacote.querySelector('.pacote-preco').textContent.replace(/\D/g, ''));
+    const nome = pacote.querySelector('h3').textContent;
+    const hoje = new Date();
+    const saidas = [];
+    const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 7);
+    d.setDate(d.getDate() + (5 - d.getDay() + 7) % 7); // próxima sexta
+    for (let i = 0; i < 6; i++, d.setDate(d.getDate() + 14)) saidas.push(iso(d));
+    const limite = new Date(hoje.getFullYear() + 1, hoje.getMonth(), hoje.getDate());
+    const minimo = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 7);
+
+    const form = document.createElement('form');
+    form.className = 'reserva';
+    form.innerHTML = `
+        <div class="reserva-linha">
+            <span id="rotulo-pessoas">Pessoas</span>
+            <div class="qtd" role="group" aria-labelledby="rotulo-pessoas">
+                <button type="button" class="menos" aria-label="Menos uma pessoa">&minus;</button>
+                <output aria-live="polite">2</output>
+                <button type="button" class="mais" aria-label="Mais uma pessoa">+</button>
+            </div>
+        </div>
+        <fieldset>
+            <legend>Quando você quer ir?</legend>
+            <label><input type="radio" name="modo" value="saida" checked> Saídas da agência</label>
+            <select name="saida" aria-label="Saídas da agência">${saidas.map(s => `<option value="${s}">${dataBR(s)}</option>`).join('')}</select>
+            <label><input type="radio" name="modo" value="outra"> Escolher outra data</label>
+            <input type="date" name="outra" aria-label="Data desejada" min="${iso(minimo)}" max="${iso(limite)}" disabled>
+            <small>Datas fora das saídas da agência ficam sujeitas a confirmação.</small>
+        </fieldset>
+        <p class="reserva-total">Total: <strong></strong> <small></small></p>
+        <button type="submit" class="btn">Quero este pacote</button>
+        <p class="reserva-resumo" role="status"></p>`;
+
+    const saida = form.elements.saida, outra = form.elements.outra, saida_ = form.querySelector('output');
+    const modo = () => form.elements.modo.value;
+    const pessoas = () => Number(saida_.textContent);
+    const total = () => {
+        form.querySelector('.reserva-total strong').textContent = reais(preco * pessoas());
+        form.querySelector('.reserva-total small').textContent = `${pessoas()} ${pessoas() === 1 ? 'pessoa' : 'pessoas'}`;
+    };
+    form.querySelector('.menos').addEventListener('click', () => { saida_.textContent = Math.max(1, pessoas() - 1); total(); });
+    form.querySelector('.mais').addEventListener('click', () => { saida_.textContent = Math.min(MAX_PESSOAS, pessoas() + 1); total(); });
+    form.addEventListener('change', () => { saida.disabled = modo() !== 'saida'; outra.disabled = modo() !== 'outra'; });
+    form.addEventListener('submit', e => {
+        e.preventDefault();
+        const data = modo() === 'saida' ? saida.value : outra.value;
+        const resumo = form.querySelector('.reserva-resumo');
+        if (!data) { resumo.textContent = 'Escolha uma data para continuar.'; outra.focus(); return; }
+        const texto = `Olá! Quero o pacote ${nome} (${pacote.dataset.destino}) para ${pessoas()} ${pessoas() === 1 ? 'pessoa' : 'pessoas'}, ` +
+            `${modo() === 'saida' ? 'saída' : 'data desejada'} ${dataBR(data)}. Total estimado: ${reais(preco * pessoas())}.`;
+        if (WHATSAPP) { window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener'); return; }
+        resumo.textContent = `${texto} Envie este resumo à agência para confirmar.`;
+        try { navigator.clipboard.writeText(texto); } catch (err) {}
+    });
+    total();
+    return form;
+}
+
+// Fecha ao clicar no fundo ou no ×. ESC já é nativo.
 detalhe.addEventListener('click', e => {
     if (e.target === detalhe || e.target.closest('.fechar, a')) detalhe.close();
 });
@@ -96,6 +164,31 @@ detalhe.querySelectorAll('.seta').forEach(seta => seta.addEventListener('click',
     else if (!avancar && galeria.scrollLeft <= 2) galeria.scrollTo({ left: fim });
     else galeria.scrollBy({ left: (avancar ? 1 : -1) * largura });
 }));
+
+// "Saiba Mais!" dos planos: janela com a foto, para quem é, o que cada item inclui e pacotes que combinam.
+const planoDialog = document.getElementById('plano');
+const planoTopo = planoDialog.querySelector('.plano-topo');
+const planoCorpo = planoDialog.querySelector('.detalhe-corpo');
+
+document.querySelectorAll('.item-plano').forEach(item => item.querySelector('.btn').addEventListener('click', e => {
+    e.preventDefault();
+    const foto = item.querySelector('.plano-foto img');
+    planoTopo.replaceChildren(...(foto && !foto.hidden ? [Object.assign(foto.cloneNode(), { loading: 'eager' })] : []));
+    const ir = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: 'Escolher meu pacote' });
+    ir.addEventListener('click', () => { planoDialog.close(); document.getElementById('pacotes').scrollIntoView(); });
+    planoCorpo.replaceChildren(
+        item.querySelector('h3').cloneNode(true),
+        item.querySelector('.plano-lema').cloneNode(true),
+        ...[...item.querySelector('.plano-detalhe').children].map(c => c.cloneNode(true)),
+        ir
+    );
+    planoDialog.setAttribute('aria-label', `Plano ${item.querySelector('h3').textContent}`);
+    planoDialog.showModal();
+    planoDialog.focus();
+}));
+planoDialog.addEventListener('click', e => {
+    if (e.target === planoDialog || e.target.closest('.fechar')) planoDialog.close();
+});
 
 // "Destinos em Destaque": até 4 pacotes que têm foto de capa. Clicar abre a janela do pacote.
 Promise.all(comCapa).then(lista => {
