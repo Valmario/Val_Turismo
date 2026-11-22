@@ -1059,3 +1059,20 @@ button.btn{
     gap: 4px;
     font-weight: bold;
 }
+
+/* Combo dos planos */
+.plano-combo{
+    margin: 8px 0;
+    font-weight: bold;
+    color: var(--laranja-btn);
+}
+
+.combo fieldset label{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.combo fieldset label:has(:disabled){
+    opacity: .5;
+}

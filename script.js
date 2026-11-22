@@ -189,7 +189,65 @@ detalhe.querySelectorAll('.seta').forEach(seta => seta.addEventListener('click',
     else galeria.scrollBy({ left: (avancar ? 1 : -1) * largura });
 }));
 
-// "Saiba Mais!" dos planos: janela com a foto, para quem é, o que cada item inclui e pacotes que combinam.
+// Combo do plano: 2 destinos = 10% de desconto, 3 destinos = 20%.
+const DESCONTO = { 2: 0.1, 3: 0.2 };
+
+function montarCombo(plano) {
+    const form = document.createElement('form');
+    form.className = 'reserva combo';
+    form.innerHTML = `
+        <fieldset>
+            <legend>Monte seu combo: 2 destinos têm 10% de desconto, 3 destinos têm 20%</legend>
+            ${[...pacotes].map(p => `<label><input type="checkbox" name="destino" value="${p.dataset.slug}">
+                ${p.querySelector('h3').textContent} (${p.dataset.destino}) <small>${p.querySelector('.pacote-preco').textContent}</small></label>`).join('')}
+        </fieldset>
+        <div class="reserva-linha">
+            <span id="rotulo-pessoas-combo">Pessoas</span>
+            <div class="qtd" role="group" aria-labelledby="rotulo-pessoas-combo">
+                <button type="button" class="menos" aria-label="Menos uma pessoa">&minus;</button>
+                <output aria-live="polite">2</output>
+                <button type="button" class="mais" aria-label="Mais uma pessoa">+</button>
+            </div>
+        </div>
+        <label class="campo">Seu nome <input type="text" name="nome" autocomplete="name" required></label>
+        <label class="campo">WhatsApp <input type="tel" name="contato" autocomplete="tel" inputmode="tel" placeholder="(85) 90000-0000" required></label>
+        <p class="reserva-total" aria-live="polite"></p>
+        <button type="submit" class="btn">Quero este combo</button>
+        <p class="reserva-resumo" role="status"></p>`;
+
+    const caixas = [...form.querySelectorAll('[name=destino]')];
+    const qtd = form.querySelector('output');
+    const escolhidos = () => caixas.filter(c => c.checked);
+    const subtotal = () => escolhidos().reduce((t, c) => t + precoDe(document.querySelector(`.pacote[data-slug=${c.value}]`)), 0);
+    const calcular = () => {
+        const n = escolhidos().length, desc = DESCONTO[n] || 0, pessoas = Number(qtd.textContent);
+        caixas.forEach(c => { c.disabled = !c.checked && n >= 3; }); // no máximo 3 destinos
+        const total = Math.round(subtotal() * (1 - desc)) * pessoas;
+        form.querySelector('.reserva-total').innerHTML = n < 2
+            ? 'Escolha 2 ou 3 destinos para ganhar desconto.'
+            : `${n} destinos, ${desc * 100}% de desconto. Total: <strong>${reais(total)}</strong> <small>${pessoas} ${pessoas === 1 ? 'pessoa' : 'pessoas'}, sem o desconto ${reais(subtotal() * pessoas)}</small>`;
+        return { n, desc, pessoas, total };
+    };
+    form.querySelector('.menos').addEventListener('click', () => { qtd.textContent = Math.max(1, qtd.textContent - 1); calcular(); });
+    form.querySelector('.mais').addEventListener('click', () => { qtd.textContent = Math.min(MAX_PESSOAS, Number(qtd.textContent) + 1); calcular(); });
+    form.addEventListener('change', calcular);
+    form.addEventListener('submit', e => {
+        e.preventDefault();
+        const { n, desc, pessoas, total } = calcular();
+        const resumo = form.querySelector('.reserva-resumo');
+        if (n < 2) { resumo.textContent = 'Escolha pelo menos 2 destinos para montar o combo.'; return; }
+        const nomes = escolhidos().map(c => document.querySelector(`.pacote[data-slug=${c.value}]`).dataset.destino).join(', ');
+        const texto = `Olá! Sou ${form.elements.nome.value.trim()} (${form.elements.contato.value.trim()}). Quero o plano ${plano} com ${n} destinos (${nomes}) para ` +
+            `${pessoas} ${pessoas === 1 ? 'pessoa' : 'pessoas'}, com ${desc * 100}% de desconto. Total estimado: ${reais(total)}. Datas a combinar.`;
+        if (WHATSAPP) { window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener'); return; }
+        resumo.textContent = `${texto} Envie este resumo à agência para confirmar.`;
+        navigator.clipboard?.writeText(texto).catch(() => {});
+    });
+    calcular();
+    return form;
+}
+
+// "Saiba Mais!" dos planos: foto, para quem é, o que cada item inclui e o combo com desconto.
 const planoDialog = document.getElementById('plano');
 const planoTopo = planoDialog.querySelector('.plano-topo');
 const planoCorpo = planoDialog.querySelector('.detalhe-corpo');
@@ -198,13 +256,11 @@ document.querySelectorAll('.item-plano').forEach(item => item.querySelector('.bt
     e.preventDefault();
     const foto = item.querySelector('.plano-foto img');
     planoTopo.replaceChildren(...(foto && !foto.hidden ? [Object.assign(foto.cloneNode(), { loading: 'eager' })] : []));
-    const ir = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: 'Escolher meu pacote' });
-    ir.addEventListener('click', () => { planoDialog.close(); document.getElementById('pacotes').scrollIntoView(); });
     planoCorpo.replaceChildren(
         item.querySelector('h3').cloneNode(true),
         item.querySelector('.plano-lema').cloneNode(true),
         ...[...item.querySelector('.plano-detalhe').children].map(c => c.cloneNode(true)),
-        ir
+        montarCombo(item.querySelector('h3').textContent)
     );
     planoDialog.setAttribute('aria-label', `Plano ${item.querySelector('h3').textContent}`);
     planoDialog.showModal();

@@ -25,6 +25,18 @@ with sync_playwright() as p:
     # popup do plano
     pg.click('.item-plano:nth-child(3) .btn')
     assert pg.evaluate("document.getElementById('plano').open")
+    c = '#plano '
+    pg.check(c + '[value=jericoacoara]')
+    pg.check(c + '[value=canoa-quebrada]')
+    assert '10%' in pg.inner_text(c + '.reserva-total')
+    pg.check(c + '[value=fortaleza]')
+    assert '20%' in pg.inner_text(c + '.reserva-total')
+    assert pg.locator(c + '[name=destino]:not(:checked)').first.is_disabled()  # no máximo 3
+    pg.fill(c + '[name=nome]', 'Maria')
+    pg.fill(c + '[name=contato]', '(85) 91234-5678')
+    pg.click(c + 'button[type=submit]')
+    # 2.490 + 1.690 + 1.890 = 6.070; 20% off = 4.856; x 2 pessoas = 9.712
+    assert '9.712' in pg.inner_text(c + '.reserva-resumo'), pg.inner_text(c + '.reserva-resumo')
     pg.keyboard.press('Escape')
 
     # popup do pacote: pessoas, data, contato e total

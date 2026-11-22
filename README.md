@@ -78,3 +78,7 @@ https://valturismo.netlify.app
 - `tests/test_site.py` abre o site num navegador e confere busca, ordem, popups, total e galeria (`pip install playwright`, `playwright install chromium`, `python tests/test_site.py`).
 - **Fotos:** as imagens de `images/destinos` são de uso ilustrativo neste projeto de estudo. Para publicar de verdade, troque por fotos próprias ou de bancos livres, como Unsplash ou Pexels.
 - Telefone, endereço, preços e datas de saída são fictícios.
+
+## Combo dos planos
+
+No "Saiba Mais!" de cada plano o cliente escolhe 2 ou 3 destinos: 2 destinos têm 10% de desconto e 3 destinos, 20%. As porcentagens ficam em `DESCONTO` no `script.js`. O desconto vale para os 3 planos e as datas ficam a combinar com a agência.
