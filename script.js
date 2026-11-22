@@ -10,16 +10,38 @@ botaoTema.addEventListener('click', () => {
     try { localStorage.setItem('tema', raiz.dataset.tema); } catch (e) {}
 });
 
-// Filtro de pacotes por região.
+// Filtro por região, busca por nome e ordem por preço.
 const filtros = document.querySelectorAll('.filtro');
 const pacotes = document.querySelectorAll('.pacote');
+const busca = document.getElementById('busca');
+const ordem = document.getElementById('ordem');
+const lista = document.querySelector('.list-pacotes');
+const semResultado = document.getElementById('sem-resultado');
+const original = [...pacotes];
+const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const precoDe = p => Number(p.querySelector('.pacote-preco').textContent.replace(/\D/g, ''));
+let regiao = 'todos';
+
+function aplicar() {
+    const termo = semAcento(busca.value.trim());
+    let visiveis = 0;
+    pacotes.forEach(p => {
+        const texto = semAcento(`${p.querySelector('h3').textContent} ${p.dataset.destino} ${p.querySelector('.pacote-local').textContent}`);
+        p.hidden = (regiao !== 'todos' && p.dataset.regiao !== regiao) || !texto.includes(termo);
+        if (!p.hidden) visiveis++;
+    });
+    semResultado.hidden = visiveis > 0;
+    const sinal = ordem.value === 'menor' ? 1 : ordem.value === 'maior' ? -1 : 0;
+    lista.append(...(sinal ? [...original].sort((a, b) => sinal * (precoDe(a) - precoDe(b))) : original));
+}
 
 filtros.forEach(filtro => filtro.addEventListener('click', () => {
     filtros.forEach(outro => outro.setAttribute('aria-pressed', outro === filtro));
-    pacotes.forEach(pacote => {
-        pacote.hidden = filtro.dataset.regiao !== 'todos' && pacote.dataset.regiao !== filtro.dataset.regiao;
-    });
+    regiao = filtro.dataset.regiao;
+    aplicar();
 }));
+busca.addEventListener('input', aplicar);
+ordem.addEventListener('change', aplicar);
 
 // Fotos dos destinos: images/destinos/<slug>/capa.jpg e 1.jpg até 5.jpg.
 // shortcut: só .jpg e no máximo 5 fotos; mude a extensão ou o limite aqui se precisar.
@@ -113,6 +135,8 @@ function montarReserva(pacote) {
                 <button type="button" class="mais" aria-label="Mais uma pessoa">+</button>
             </div>
         </div>
+        <label class="campo">Seu nome <input type="text" name="nome" autocomplete="name" required></label>
+        <label class="campo">WhatsApp <input type="tel" name="contato" autocomplete="tel" inputmode="tel" placeholder="(85) 90000-0000" required></label>
         <fieldset>
             <legend>Quando você quer ir?</legend>
             <label><input type="radio" name="modo" value="saida" checked> Saídas da agência</label>
@@ -140,11 +164,11 @@ function montarReserva(pacote) {
         const data = modo() === 'saida' ? saida.value : outra.value;
         const resumo = form.querySelector('.reserva-resumo');
         if (!data) { resumo.textContent = 'Escolha uma data para continuar.'; outra.focus(); return; }
-        const texto = `Olá! Quero o pacote ${nome} (${pacote.dataset.destino}) para ${pessoas()} ${pessoas() === 1 ? 'pessoa' : 'pessoas'}, ` +
+        const texto = `Olá! Sou ${form.elements.nome.value.trim()} (${form.elements.contato.value.trim()}). Quero o pacote ${nome} (${pacote.dataset.destino}) para ${pessoas()} ${pessoas() === 1 ? 'pessoa' : 'pessoas'}, ` +
             `${modo() === 'saida' ? 'saída' : 'data desejada'} ${dataBR(data)}. Total estimado: ${reais(preco * pessoas())}.`;
         if (WHATSAPP) { window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener'); return; }
         resumo.textContent = `${texto} Envie este resumo à agência para confirmar.`;
-        try { navigator.clipboard.writeText(texto); } catch (err) {}
+        navigator.clipboard?.writeText(texto).catch(() => {}); // copiar é só um bônus; pode ser negado
     });
     total();
     return form;

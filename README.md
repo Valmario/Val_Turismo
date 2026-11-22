@@ -70,3 +70,11 @@ https://valturismo.netlify.app
 - **Saiba Mais!** nos planos abre uma janela com foto, para quem é o plano, o que cada item inclui e os pacotes que combinam.
 - Na janela do pacote há o seletor de **pessoas** (1 a 10), a **data** (saídas da agência ou outra data) e o **total** calculado.
 - As saídas são ilustrativas (sextas-feiras a cada 14 dias) e o pedido vira um resumo para enviar à agência. Para enviar direto pelo WhatsApp, preencha a constante `WHATSAPP` no `script.js`.
+
+## Busca, contato e testes
+
+- Na lista de pacotes há **busca por destino** e **ordem por preço**.
+- O formulário de reserva pede nome e WhatsApp, e o resumo do pedido leva esses dados.
+- `tests/test_site.py` abre o site num navegador e confere busca, ordem, popups, total e galeria (`pip install playwright`, `playwright install chromium`, `python tests/test_site.py`).
+- **Fotos:** as imagens de `images/destinos` são de uso ilustrativo neste projeto de estudo. Para publicar de verdade, troque por fotos próprias ou de bancos livres, como Unsplash ou Pexels.
+- Telefone, endereço, preços e datas de saída são fictícios.

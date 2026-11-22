@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Val Turismos: pacotes com saídas de Fortaleza para o Ceará, o Nordeste e o Brasil, hospedagens e roteiros personalizados para você e sua família.">
+    <meta name="theme-color" content="#0f1f3d">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:title" content="Val Turismos: viaje mais, viva melhor">
+    <meta property="og:description" content="Pacotes com saídas de Fortaleza para o Ceará, o Nordeste e o Brasil.">
     <title>Val Turismos</title>
     <link rel="icon" type="image/png" href="./images/logo/favicon.png">
     <link rel="apple-touch-icon" href="./images/logo/apple-touch-icon.png">
@@ -113,6 +118,16 @@
             <button type="button" class="filtro" data-regiao="nordeste" aria-pressed="false">Nordeste</button>
             <button type="button" class="filtro" data-regiao="brasil" aria-pressed="false">Brasil</button>
         </div>
+
+        <div class="busca">
+            <input type="search" id="busca" placeholder="Buscar destino" aria-label="Buscar destino">
+            <select id="ordem" aria-label="Ordenar pacotes">
+                <option value="padrao">Ordem da agência</option>
+                <option value="menor">Menor preço</option>
+                <option value="maior">Maior preço</option>
+            </select>
+        </div>
+        <p id="sem-resultado" class="subtitulo" role="status" hidden>Nenhum pacote encontrado. Tente outro nome ou limpe os filtros.</p>
 
         <div class="list-pacotes">
             <article class="pacote" data-regiao="ceara" data-slug="jericoacoara" data-destino="Jericoacoara">
@@ -464,7 +479,7 @@
             </article>
         </div>
 
-        <p class="aviso">Valores ilustrativos, por pessoa, em quarto duplo, apenas para demonstração. Nos pacotes de avião, o preço considera aéreo de ida e volta de Fortaleza, hospedagem com café da manhã e translados. Nos de translado, o transporte terrestre e a hospedagem.</p>
+        <p class="aviso">Valores, datas, telefone e endereço são ilustrativos, apenas para demonstração. Preços por pessoa, em quarto duplo. Nos pacotes de avião, o preço considera aéreo de ida e volta de Fortaleza, hospedagem com café da manhã e translados. Nos de translado, o transporte terrestre e a hospedagem.</p>
     </section>
 
     <section class="flex-container" id="planos">
@@ -570,7 +585,7 @@
     <footer>
         <div class="flex-container footer">
             <div>
-                <p>&copy; 2022 Val Turismos</p>
+                <p>&copy; 2026 Val Turismos</p>
                 <p>Av. Beira Mar, 1500, Meireles, Fortaleza - CE</p>
                 <p>Telefone: <a href="tel:+558530000000">(85) 3000-0000</a></p>
             </div>

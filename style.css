@@ -1021,3 +1021,41 @@ button.btn{
     font: inherit;
     cursor: pointer;
 }
+
+/* Busca e ordem dos pacotes */
+.busca{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0 0 16px;
+}
+
+.busca input,
+.busca select{
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+}
+
+.busca input{
+    flex: 1 1 220px;
+}
+
+.reserva input[type="text"],
+.reserva input[type="tel"]{
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+}
+
+.reserva label.campo{
+    display: grid;
+    gap: 4px;
+    font-weight: bold;
+}
