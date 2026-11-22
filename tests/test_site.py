@@ -30,6 +30,12 @@ with sync_playwright() as p:
     assert precos == sorted(precos), precos
     pg.select_option('#ordem', 'padrao')
 
+    # cada plano mostra só os seus destinos
+    for n, esperado in ((1, 7), (2, 5), (3, 12)):
+        pg.click(f'.item-plano:nth-child({n}) .btn')
+        assert pg.locator('#plano [name=destino]').count() == esperado, (n, esperado)
+        pg.keyboard.press('Escape')
+
     # popup do plano
     pg.click('.item-plano:nth-child(3) .btn')
     assert pg.evaluate("document.getElementById('plano').open")

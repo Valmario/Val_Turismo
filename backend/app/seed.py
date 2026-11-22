@@ -1,0 +1,46 @@
+"""Dados FICTÍCIOS de demonstração. As senhas abaixo são públicas de propósito e servem só para estudo."""
+from datetime import timedelta
+
+from werkzeug.security import generate_password_hash
+
+from .seed_data import PACOTES, PERFIL_DO_PLANO, PLANOS, perfil_do_pacote
+from .validators import hoje
+
+USUARIOS_DEMO = [  # (nome, e-mail, senha, papel, telefone, cidade)
+    ('Ana Admin', 'admin@valturismo.example', 'Admin@2026demo', 'admin', '85900000001', 'Fortaleza'),
+    ('Beto Atendente', 'atendente@valturismo.example', 'Atende@2026demo', 'atendente', '85900000002', 'Fortaleza'),
+    ('Carla Cliente', 'cliente@valturismo.example', 'Cliente@2026demo', 'cliente', '85900000003', 'Eusébio'),
+    ('Davi Demo', 'davi@valturismo.example', 'Cliente@2026demo', 'cliente', '85900000004', 'Aquiraz'),
+]
+
+
+def popular(con):
+    for p in PACOTES:
+        con.execute('INSERT OR IGNORE INTO destinos (slug, nome, uf, regiao) VALUES (?,?,?,?)', (p['slug'], p['destino'], p['uf'], p['regiao']))
+    for n, p in enumerate(PACOTES):
+        did = con.execute('SELECT id FROM destinos WHERE slug = ?', (p['slug'],)).fetchone()['id']
+        pid = con.execute('INSERT INTO pacotes (destino_id, slug, nome, descricao, dias, noites, transporte, perfil, preco_centavos) VALUES (?,?,?,?,?,?,?,?,?)',
+                          (did, p['slug'], p['nome'], p['descricao'], p['dias'], p['noites'], p['transporte'], perfil_do_pacote(p['slug']), p['preco'] * 100)).lastrowid
+        primeira = hoje() + timedelta(days=7)
+        primeira += timedelta(days=(4 - primeira.weekday()) % 7)  # próxima sexta-feira
+        vagas = 8 + n % 5
+        for k in range(6):  # 6 saídas, uma sexta a cada 14 dias (igual ao front-end)
+            con.execute('INSERT INTO saidas (pacote_id, data, vagas_total, vagas_disponiveis) VALUES (?,?,?,?)',
+                        (pid, (primeira + timedelta(days=14 * k)).isoformat(), vagas, vagas))
+    for pl in PLANOS:
+        con.execute('INSERT INTO planos (nome, lema, perfil) VALUES (?,?,?)', (pl['nome'], pl['lema'], PERFIL_DO_PLANO[pl['nome']]))
+    for nome, email, senha, papel, tel, cidade in USUARIOS_DEMO:
+        uid = con.execute('INSERT INTO usuarios (nome, email, senha_hash, papel) VALUES (?,?,?,?)', (nome, email, generate_password_hash(senha), papel)).lastrowid
+        if papel == 'cliente':
+            con.execute('INSERT INTO clientes (usuario_id, telefone, cidade) VALUES (?,?,?)', (uid, tel, cidade))
+    con.commit()
+    _reservas_demo(con)
+
+
+def _reservas_demo(con):
+    from .services import pagamento_service, reserva_service
+    cliente = dict(con.execute("SELECT id, nome, email, papel FROM usuarios WHERE email = 'cliente@valturismo.example'").fetchone())
+    saida = con.execute("SELECT s.id FROM saidas s JOIN pacotes p ON p.id = s.pacote_id WHERE p.slug = 'jericoacoara' ORDER BY s.data LIMIT 1").fetchone()['id']
+    r1 = reserva_service.criar(cliente, {'pessoas': 2, 'itens': [{'pacote': 'jericoacoara', 'saida_id': saida}]})
+    pagamento_service.pagar(cliente, r1['id'], {'metodo': 'pix'})  # confirmada
+    reserva_service.criar(cliente, {'pessoas': 3, 'plano': 'Xodó', 'itens': [{'pacote': 'salvador'}, {'pacote': 'gramado'}]})  # pendente, combo

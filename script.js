@@ -108,6 +108,23 @@ async function abrir(pacote) {
 // Pessoas, data e total: monta o formulário que aparece logo após o preço.
 // shortcut: sem servidor. Saídas são ilustrativas (sextas-feiras a cada 14 dias, a partir de 7 dias) e o pedido vira um resumo; ajuste WHATSAPP (ex.: '5585999999999') para enviar direto.
 const WHATSAPP = '';
+
+// Com o back-end no ar (python -m backend.run), a reserva vai para a API. Sem ele (arquivo aberto direto), tudo segue como antes.
+const apiOnline = fetch('/api/saude').then(r => r.ok, () => false);
+
+async function enviarReserva(corpo, resumo) {
+    const r = await fetch('/api/reservas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+    const dados = await r.json().catch(() => ({}));
+    const link = Object.assign(document.createElement('a'), { href: 'conta.html', textContent: 'Minha conta' });
+    if (r.status === 401) {
+        resumo.replaceChildren('Entre na sua conta para confirmar a reserva: ', Object.assign(link, { textContent: 'entrar ou criar conta' }));
+    } else if (r.ok) {
+        resumo.replaceChildren(`Reserva #${dados.id} criada! Falta o pagamento, que você faz em `, link, '.');
+    } else {
+        const e = dados.erro || {};
+        resumo.textContent = Object.values(e.campos || {}).join(' ') || e.mensagem || 'Não foi possível criar a reserva.';
+    }
+}
 const MAX_PESSOAS = 10;
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dataBR = iso => new Date(`${iso}T12:00`).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
@@ -164,6 +181,11 @@ function montarReserva(pacote) {
         const data = modo() === 'saida' ? saida.value : outra.value;
         const resumo = form.querySelector('.reserva-resumo');
         if (!data) { resumo.textContent = 'Escolha uma data para continuar.'; outra.focus(); return; }
+        if (form.dataset.api) {
+            const item = modo() === 'saida' ? { pacote: pacote.dataset.slug, saida_id: Number(data) } : { pacote: pacote.dataset.slug, data_desejada: data };
+            enviarReserva({ pessoas: pessoas(), itens: [item] }, resumo);
+            return;
+        }
         const texto = `Olá! Sou ${form.elements.nome.value.trim()} (${form.elements.contato.value.trim()}). Quero o pacote ${nome} (${pacote.dataset.destino}) para ${pessoas()} ${pessoas() === 1 ? 'pessoa' : 'pessoas'}, ` +
             `${modo() === 'saida' ? 'saída' : 'data desejada'} ${dataBR(data)}. Total estimado: ${reais(preco * pessoas())}.`;
         if (WHATSAPP) { window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener'); return; }
@@ -171,6 +193,15 @@ function montarReserva(pacote) {
         navigator.clipboard?.writeText(texto).catch(() => {}); // copiar é só um bônus; pode ser negado
     });
     total();
+    apiOnline.then(async ok => {
+        if (!ok) return;
+        const r = await fetch(`/api/pacotes/${pacote.dataset.slug}/saidas`).catch(() => null);
+        const lista = r && r.ok ? await r.json() : [];
+        if (!lista.length) return;
+        form.dataset.api = '1';
+        saida.replaceChildren(...lista.map(x => new Option(`${dataBR(x.data)} (${x.vagas_disponiveis} vagas)`, x.id)));
+        form.querySelectorAll('[name=nome], [name=contato]').forEach(i => { i.required = false; i.closest('label').hidden = true; }); // a conta já tem esses dados
+    });
     return form;
 }
 
@@ -192,13 +223,14 @@ detalhe.querySelectorAll('.seta').forEach(seta => seta.addEventListener('click',
 // Combo do plano: 2 destinos = 10% de desconto, 3 destinos = 20%.
 const DESCONTO = { 2: 0.1, 3: 0.2 };
 
-function montarCombo(plano) {
+function montarCombo(plano, perfil) {
+    const elegiveis = [...pacotes].filter(p => !perfil || p.dataset.perfil === perfil); // Pé na Areia só praias, Pé na Estrada só os demais, Xodó todos
     const form = document.createElement('form');
     form.className = 'reserva combo';
     form.innerHTML = `
         <fieldset>
-            <legend>Monte seu combo: 2 destinos têm 10% de desconto, 3 destinos têm 20%</legend>
-            ${[...pacotes].map(p => `<label><input type="checkbox" name="destino" value="${p.dataset.slug}">
+            <legend>Monte seu combo${perfil === 'praia' ? ' de praias' : perfil === 'estrada' ? ' de serra e natureza' : ''}: 2 destinos têm 10% de desconto, 3 destinos têm 20%</legend>
+            ${elegiveis.map(p => `<label><input type="checkbox" name="destino" value="${p.dataset.slug}">
                 ${p.querySelector('h3').textContent} (${p.dataset.destino}) <small>${p.querySelector('.pacote-preco').textContent}</small></label>`).join('')}
         </fieldset>
         <div class="reserva-linha">
@@ -236,6 +268,10 @@ function montarCombo(plano) {
         const { n, desc, pessoas, total } = calcular();
         const resumo = form.querySelector('.reserva-resumo');
         if (n < 2) { resumo.textContent = 'Escolha pelo menos 2 destinos para montar o combo.'; return; }
+        if (form.dataset.api) {
+            enviarReserva({ pessoas, plano, itens: escolhidos().map(c => ({ pacote: c.value })) }, resumo);
+            return;
+        }
         const nomes = escolhidos().map(c => document.querySelector(`.pacote[data-slug=${c.value}]`).dataset.destino).join(', ');
         const texto = `Olá! Sou ${form.elements.nome.value.trim()} (${form.elements.contato.value.trim()}). Quero o plano ${plano} com ${n} destinos (${nomes}) para ` +
             `${pessoas} ${pessoas === 1 ? 'pessoa' : 'pessoas'}, com ${desc * 100}% de desconto. Total estimado: ${reais(total)}. Datas a combinar.`;
@@ -244,6 +280,11 @@ function montarCombo(plano) {
         navigator.clipboard?.writeText(texto).catch(() => {});
     });
     calcular();
+    apiOnline.then(ok => {
+        if (!ok) return;
+        form.dataset.api = '1';
+        form.querySelectorAll('[name=nome], [name=contato]').forEach(i => { i.required = false; i.closest('label').hidden = true; });
+    });
     return form;
 }
 
@@ -260,7 +301,7 @@ document.querySelectorAll('.item-plano').forEach(item => item.querySelector('.bt
         item.querySelector('h3').cloneNode(true),
         item.querySelector('.plano-lema').cloneNode(true),
         ...[...item.querySelector('.plano-detalhe').children].map(c => c.cloneNode(true)),
-        montarCombo(item.querySelector('h3').textContent)
+        montarCombo(item.querySelector('h3').textContent, item.dataset.perfil)
     );
     planoDialog.setAttribute('aria-label', `Plano ${item.querySelector('h3').textContent}`);
     planoDialog.showModal();

@@ -1,0 +1,98 @@
+-- Esquema do banco de demonstração (SQLite). Valores em centavos (inteiros) para evitar erro de arredondamento.
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS usuarios (
+    id          INTEGER PRIMARY KEY,
+    nome        TEXT    NOT NULL,
+    email       TEXT    NOT NULL UNIQUE,
+    senha_hash  TEXT    NOT NULL,
+    papel       TEXT    NOT NULL DEFAULT 'cliente' CHECK (papel IN ('cliente', 'atendente', 'admin')),
+    ativo       INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
+    criado_em   TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Um cliente é um usuário com papel "cliente" e dados de contato.
+CREATE TABLE IF NOT EXISTS clientes (
+    id          INTEGER PRIMARY KEY,
+    usuario_id  INTEGER NOT NULL UNIQUE REFERENCES usuarios(id) ON DELETE CASCADE,
+    telefone    TEXT    NOT NULL,
+    cidade      TEXT
+);
+
+CREATE TABLE IF NOT EXISTS destinos (
+    id      INTEGER PRIMARY KEY,
+    slug    TEXT NOT NULL UNIQUE,
+    nome    TEXT NOT NULL,
+    uf      TEXT NOT NULL CHECK (length(uf) = 2),
+    regiao  TEXT NOT NULL CHECK (regiao IN ('ceara', 'nordeste', 'brasil'))
+);
+
+CREATE TABLE IF NOT EXISTS pacotes (
+    id               INTEGER PRIMARY KEY,
+    destino_id       INTEGER NOT NULL REFERENCES destinos(id),
+    slug             TEXT    NOT NULL UNIQUE,
+    nome             TEXT    NOT NULL,
+    descricao        TEXT    NOT NULL,
+    dias             INTEGER NOT NULL CHECK (dias > 0),
+    noites           INTEGER NOT NULL CHECK (noites >= 0),
+    transporte       TEXT    NOT NULL CHECK (transporte IN ('aviao', 'translado', 'local')),
+    perfil           TEXT    NOT NULL CHECK (perfil IN ('praia', 'estrada')),
+    preco_centavos   INTEGER NOT NULL CHECK (preco_centavos > 0),
+    ativo            INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
+);
+
+-- Saídas = datas oferecidas pela agência, com controle de vagas.
+CREATE TABLE IF NOT EXISTS saidas (
+    id                  INTEGER PRIMARY KEY,
+    pacote_id           INTEGER NOT NULL REFERENCES pacotes(id),
+    data                TEXT    NOT NULL,
+    vagas_total         INTEGER NOT NULL CHECK (vagas_total > 0),
+    vagas_disponiveis   INTEGER NOT NULL CHECK (vagas_disponiveis >= 0 AND vagas_disponiveis <= vagas_total),
+    UNIQUE (pacote_id, data)
+);
+
+CREATE TABLE IF NOT EXISTS planos (
+    id     INTEGER PRIMARY KEY,
+    nome   TEXT NOT NULL UNIQUE,
+    lema   TEXT NOT NULL,
+    perfil TEXT CHECK (perfil IN ('praia', 'estrada'))  -- NULL = o plano vale para todos os pacotes
+);
+
+CREATE TABLE IF NOT EXISTS reservas (
+    id                      INTEGER PRIMARY KEY,
+    cliente_id              INTEGER NOT NULL REFERENCES clientes(id),
+    plano_id                INTEGER REFERENCES planos(id),
+    pessoas                 INTEGER NOT NULL CHECK (pessoas BETWEEN 1 AND 10),
+    desconto_percentual     INTEGER NOT NULL DEFAULT 0 CHECK (desconto_percentual IN (0, 10, 20)),
+    valor_total_centavos    INTEGER NOT NULL CHECK (valor_total_centavos > 0),
+    status                  TEXT    NOT NULL DEFAULT 'pendente'
+                            CHECK (status IN ('pendente', 'confirmada', 'cancelada', 'concluida')),
+    criado_em               TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Um pacote avulso tem 1 item; um combo de plano tem 2 ou 3. O preço do item fica congelado na reserva.
+CREATE TABLE IF NOT EXISTS reserva_itens (
+    id                       INTEGER PRIMARY KEY,
+    reserva_id               INTEGER NOT NULL REFERENCES reservas(id) ON DELETE CASCADE,
+    pacote_id                INTEGER NOT NULL REFERENCES pacotes(id),
+    saida_id                 INTEGER REFERENCES saidas(id),
+    data_desejada            TEXT,
+    preco_unitario_centavos  INTEGER NOT NULL CHECK (preco_unitario_centavos > 0),
+    UNIQUE (reserva_id, pacote_id)
+);
+
+-- Pagamento simulado: não há gateway real e nenhum dado de cartão é guardado além dos 4 últimos dígitos.
+CREATE TABLE IF NOT EXISTS pagamentos (
+    id                 INTEGER PRIMARY KEY,
+    reserva_id         INTEGER NOT NULL REFERENCES reservas(id),
+    metodo             TEXT    NOT NULL CHECK (metodo IN ('pix', 'cartao', 'boleto')),
+    valor_centavos     INTEGER NOT NULL CHECK (valor_centavos > 0),
+    status             TEXT    NOT NULL CHECK (status IN ('pendente', 'aprovado', 'recusado', 'estornado')),
+    codigo_transacao   TEXT    NOT NULL UNIQUE,
+    cartao_final       TEXT,
+    criado_em          TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_reservas_cliente ON reservas(cliente_id);
+CREATE INDEX IF NOT EXISTS idx_pagamentos_reserva ON pagamentos(reserva_id);
+CREATE INDEX IF NOT EXISTS idx_saidas_pacote ON saidas(pacote_id, data);

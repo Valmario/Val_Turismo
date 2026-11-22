@@ -1,0 +1,145 @@
+# Val Turismos: arquitetura técnica
+
+Projeto **exclusivamente de estudo**. Todos os dados (clientes, preços, datas, telefone, endereço) são fictícios e o pagamento é **simulado**. Não há serviço externo, API paga ou gateway de pagamento.
+
+## Visão geral
+
+```
+val_turismo/
+├── index.html, style.css, script.js     Front-end do site (HTML/CSS/JS puro; funciona sozinho, sem servidor)
+├── conta.html, conta.js                 Página "Minha conta": entrar, reservas, pagamento simulado, painel da equipe
+├── images/                              Logo e fotos dos destinos
+├── tests/test_site.py                   Teste de navegador do front-end (Playwright)
+├── backend/
+│   ├── run.py                           Ponto de entrada: python -m backend.run
+│   ├── requirements.txt
+│   ├── app/
+│   │   ├── __init__.py                  Fábrica create_app(): junta tudo
+│   │   ├── config.py                    Configuração (variáveis de ambiente VAL_*)
+│   │   ├── db.py + schema.sql           Conexão SQLite, transações e o esquema
+│   │   ├── errors.py                    Erros de negócio e formato único de erro
+│   │   ├── validators.py                Validação de entrada
+│   │   ├── security.py                  Sessão, usuário atual, papéis e proteção CSRF
+│   │   ├── seed.py + seed_data.py       Dados fictícios de demonstração
+│   │   ├── routes/                      Camada HTTP (blueprints): só lê o pedido e devolve JSON
+│   │   └── services/                    Regras de negócio e SQL (uma por assunto)
+│   └── tests/                           Testes do back-end (pytest)
+└── docs/ARQUITETURA.md                  Este documento
+```
+
+Camadas: **rota** (HTTP) → **serviço** (regras e SQL) → **banco**. A rota não tem regra de negócio; o serviço não conhece HTTP além do usuário recebido.
+
+O site original continua funcionando **sem o back-end**: aberto direto no navegador, a reserva gera o resumo na tela como antes. Com o servidor no ar (`/api/saude` responde), o mesmo formulário passa a enviar a reserva para a API e usa as saídas reais do banco.
+
+## Como rodar
+
+```bash
+pip install -r backend/requirements.txt
+python -m backend.run          # http://127.0.0.1:5000  (site e API juntos)
+python -m pytest backend/tests # testes do back-end
+python tests/test_site.py      # teste de navegador (precisa de: pip install playwright && playwright install chromium)
+```
+
+O banco `backend/data/valturismo.db` é criado e populado na primeira execução. Para recriar do zero (por exemplo, depois de mudar o esquema), apague o arquivo. Variáveis: `VAL_DATABASE` (caminho do banco), `VAL_SECRET_KEY` (chave da sessão), `VAL_COOKIE_SECURE=1` (cookie só por HTTPS).
+
+Usuários de demonstração (senhas públicas de propósito):
+
+| Papel | E-mail | Senha |
+|---|---|---|
+| admin | admin@valturismo.example | Admin@2026demo |
+| atendente | atendente@valturismo.example | Atende@2026demo |
+| cliente | cliente@valturismo.example | Cliente@2026demo |
+| cliente | davi@valturismo.example | Cliente@2026demo |
+
+## Modelo de dados
+
+```mermaid
+erDiagram
+    usuarios ||--o| clientes : "é"
+    clientes ||--o{ reservas : faz
+    planos ||--o{ reservas : "combo de"
+    reservas ||--|{ reserva_itens : contém
+    pacotes ||--o{ reserva_itens : "vendido em"
+    saidas ||--o{ reserva_itens : "escolhida em"
+    destinos ||--o{ pacotes : tem
+    pacotes ||--o{ saidas : oferece
+    reservas ||--o{ pagamentos : recebe
+```
+
+- **usuarios**: login, `senha_hash`, `papel` (cliente, atendente, admin), `ativo`.
+- **clientes**: dados de contato de um usuário cliente (telefone, cidade).
+- **destinos / pacotes**: cidade e UF; pacote com duração, transporte (avião, translado, local), `perfil` (praia ou estrada) e preço.
+- **saidas**: datas oferecidas pela agência, com `vagas_total` e `vagas_disponiveis`.
+- **planos**: Pé na Areia (só praias), Pé na Estrada (só serra e natureza) e Xodó (todos). `perfil` NULL significa "todos".
+- **reservas / reserva_itens**: reserva com pessoas, desconto e total; cada item guarda o **preço do momento** (mudar o preço depois não altera reservas antigas). Um pacote avulso tem 1 item; um combo de plano tem 2 ou 3.
+- **pagamentos**: simulados; só os 4 últimos dígitos do cartão são guardados.
+
+Valores em **centavos inteiros**. Integridade garantida no banco: chaves estrangeiras ligadas, `CHECK` nos domínios (papel, status, pessoas de 1 a 10, vagas nunca negativas), `UNIQUE` em e-mail, slug e (pacote, data).
+
+## Regras de negócio
+
+- **Reserva avulsa**: 1 pacote, 1 a 10 pessoas, uma saída da agência (`saida_id`) **ou** uma data desejada (de 7 dias a 1 ano à frente), nunca as duas.
+- **Combo de plano**: 2 destinos têm 10% de desconto e 3 destinos, 20% (`DESCONTO_COMBO`). Cada plano só aceita os destinos do seu perfil, sem repetir destino; datas a combinar.
+- **Vagas**: a baixa é atômica (`UPDATE ... WHERE vagas_disponiveis >= pessoas`), então duas reservas simultâneas não passam do limite. Cancelar devolve as vagas.
+- **Status da reserva**: `pendente → confirmada | cancelada`, `confirmada → concluida | cancelada`. Cancelar estorna pagamentos aprovados.
+- **Pagamento (simulado)**: Pix aprova na hora; cartão valida número (Luhn), validade e CVV, e um cartão terminado em `0000` é recusado (cartão de teste: `4000 0000 0002 0000`); boleto fica pendente até a equipe marcar como compensado. Pagamento aprovado confirma a reserva.
+
+## Autenticação e permissões
+
+- Sessão por **cookie assinado** (Flask), `HttpOnly`, `SameSite=Lax`. Senhas com hash (scrypt, via Werkzeug). Login limpa a sessão anterior (evita fixação de sessão).
+- Mensagem única "e-mail ou senha incorretos" e mesmo custo de hash exista ou não o e-mail (não revela quais e-mails existem). Bloqueio de 10 minutos após 5 falhas.
+- O cadastro público **só cria clientes**; promover alguém é ação do admin.
+- **CSRF**: toda escrita em `/api` exige `Content-Type: application/json`, o que um formulário de outro site não consegue enviar, somado a `SameSite=Lax`.
+
+| Ação | Anônimo | Cliente | Atendente | Admin |
+|---|---|---|---|---|
+| Ver pacotes, destinos, saídas, planos | sim | sim | sim | sim |
+| Criar conta, entrar | sim | sim | sim | sim |
+| Criar reserva, pagar, cancelar | não | só as suas | não cria; vê e cancela todas | idem atendente |
+| Ver reservas | não | só as suas | todas | todas |
+| Mudar status, resolver boleto, listar clientes | não | não | sim | sim |
+| Criar/editar pacotes e saídas, mudar papéis | não | não | não | sim |
+
+Reserva ou pagamento de outro cliente responde **404** (e não 403), para não revelar que existe.
+
+## API
+
+Todas as respostas são JSON. Erros seguem sempre `{"erro": {"codigo", "mensagem", "campos"}}`, com `campos` indicando cada campo inválido.
+
+| Método e rota | Papel | O que faz |
+|---|---|---|
+| GET `/api/saude` | público | Verifica se o servidor está no ar |
+| POST `/api/auth/cadastro` | público | Cria conta de cliente |
+| POST `/api/auth/login`, `/logout` · GET `/api/auth/eu` | público / logado | Sessão |
+| GET `/api/destinos`, `/api/planos` | público | Listas |
+| GET `/api/pacotes?regiao=&q=&ordem=` | público | Lista com filtro, busca e ordem (`menor`, `maior`) |
+| GET `/api/pacotes/<slug>` · `/saidas` | público | Detalhe e saídas com vagas |
+| POST `/api/reservas` | cliente | Cria reserva (`pessoas`, `itens`, `plano` opcional) |
+| GET `/api/reservas?status=` · `/<id>` | logado | Lista e detalhe (cliente: só as suas) |
+| POST `/api/reservas/<id>/cancelar` | dono ou equipe | Cancela |
+| PATCH `/api/reservas/<id>/status` | equipe | Confirma ou conclui |
+| POST `/api/reservas/<id>/pagamentos` · GET | dono ou equipe | Paga (`metodo`: pix, cartao, boleto) e lista |
+| PATCH `/api/pagamentos/<id>` | equipe | Aprova ou recusa boleto |
+| GET `/api/clientes` | equipe | Lista de clientes |
+| POST `/api/admin/pacotes` · PATCH `/<slug>` | admin | Cria e edita pacotes |
+| POST `/api/admin/saidas` | admin | Cria saída |
+| PATCH `/api/admin/usuarios/<id>/papel` | admin | Muda o papel (nunca o próprio) |
+
+Códigos: 400 corpo inválido, 401 sem login, 403 sem permissão, 404, 409 conflito (vagas, status, pagamento duplicado), 422 validação, 429 muitas tentativas, 500 erro interno (sem detalhes técnicos na resposta).
+
+## Validação e erros
+
+`validators.Validador` junta **todos** os erros de uma vez (ex.: nome, e-mail e senha inválidos voltam juntos). Os serviços revalidam regras que dependem do banco (pacote existe, saída é do pacote, vagas). Erros inesperados vão para o log e o cliente recebe só uma mensagem genérica. O servidor serve arquivos do front-end por **lista permitida** (`routes/web.py`), para não expor `backend/`, o banco ou o `.git`, e normaliza o caminho para bloquear `../`.
+
+## Testes
+
+- `backend/tests` (31 testes): catálogo, consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos e acesso a arquivos.
+- `tests/test_site.py`: front-end no navegador (busca, ordem, planos, combos, popups, reserva).
+
+## Limites conhecidos (por ser estudo)
+
+- SQLite e servidor de desenvolvimento do Flask: para produção, trocar por PostgreSQL e Gunicorn atrás de HTTPS.
+- Bloqueio de login em memória (zera ao reiniciar e não vale entre processos).
+- `SECRET_KEY` padrão embutida: defina `VAL_SECRET_KEY` fora do estudo.
+- Sem e-mail de confirmação, recuperação de senha, nem migrações de esquema (apague o banco para recriar).
+- Pagamento simulado: não use dados reais de cartão.

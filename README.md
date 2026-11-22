@@ -88,3 +88,15 @@ No "Saiba Mais!" de cada plano o cliente escolhe 2 ou 3 destinos: 2 destinos tê
 - **Topo:** três fotos que se alternam (Jericoacoara, Rio de Janeiro e Lençóis Maranhenses), com a chamada "Conheça nossos pacotes".
 - **Quem Somos:** mosaico com fotos de Jericoacoara, Maragogi e Bonito, no lugar da ilustração antiga.
 - **Destinos em Destaque:** 4 cartões com foto, nome e o botão "Conhecer pacote", que abre a janela do pacote. Para trocar os destinos, edite `DESTAQUES` no `script.js`.
+
+## Plataforma completa (back-end)
+
+Além do site, há um back-end em Flask com SQLite: autenticação, papéis (cliente, atendente, admin), reservas, combos de plano, vagas e pagamento simulado, tudo com dados fictícios. O site continua funcionando sozinho; com o servidor no ar, as reservas vão para o banco.
+
+```bash
+pip install -r backend/requirements.txt
+python -m backend.run        # abre em http://127.0.0.1:5000
+python -m pytest backend/tests
+```
+
+Documentação técnica completa em [docs/ARQUITETURA.md](docs/ARQUITETURA.md). Em cada plano, o combo mostra só os destinos dele: **Pé na Areia** (praias), **Pé na Estrada** (serra e natureza) e **Xodó** (todos).
