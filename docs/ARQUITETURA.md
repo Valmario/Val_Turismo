@@ -72,6 +72,7 @@ erDiagram
 - **saidas**: datas oferecidas pela agência, com `vagas_total` e `vagas_disponiveis`.
 - **planos**: Pé na Areia (só praias), Pé na Estrada (só serra e natureza) e Xodó (todos). `perfil` NULL significa "todos".
 - **reservas / reserva_itens**: reserva com pessoas, desconto e total; cada item guarda o **preço do momento** (mudar o preço depois não altera reservas antigas). Um pacote avulso tem 1 item; um combo de plano tem 2 ou 3.
+- **orcamentos**: pedidos de hospedagem/roteiro feitos na seção Serviços (cliente não precisa de conta; limite de 5 por IP a cada 10 min).
 - **pagamentos**: simulados; só os 4 últimos dígitos do cartão são guardados.
 
 Valores em **centavos inteiros**. Integridade garantida no banco: chaves estrangeiras ligadas, `CHECK` nos domínios (papel, status, pessoas de 1 a 10, vagas nunca negativas), `UNIQUE` em e-mail, slug e (pacote, data).
@@ -120,6 +121,8 @@ Todas as respostas são JSON. Erros seguem sempre `{"erro": {"codigo", "mensagem
 | PATCH `/api/reservas/<id>/status` | equipe | Confirma ou conclui |
 | POST `/api/reservas/<id>/pagamentos` · GET | dono ou equipe | Paga (`metodo`: pix, cartao, boleto) e lista |
 | PATCH `/api/pagamentos/<id>` | equipe | Aprova ou recusa boleto |
+| POST `/api/orcamentos` | público | Pede orçamento de hospedagem ou roteiro |
+| GET `/api/orcamentos` · PATCH `/api/orcamentos/<id>/atendido` | equipe | Lista e marca como atendido |
 | GET `/api/clientes` | equipe | Lista de clientes |
 | POST `/api/admin/pacotes` · PATCH `/<slug>` | admin | Cria e edita pacotes |
 | POST `/api/admin/saidas` | admin | Cria saída |
@@ -133,7 +136,7 @@ Códigos: 400 corpo inválido, 401 sem login, 403 sem permissão, 404, 409 confl
 
 ## Testes
 
-- `backend/tests` (31 testes): catálogo, consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos e acesso a arquivos.
+- `backend/tests` (35 testes): catálogo, consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos e acesso a arquivos.
 - `tests/test_site.py`: front-end no navegador (busca, ordem, planos, combos, popups, reserva).
 
 ## Limites conhecidos (por ser estudo)

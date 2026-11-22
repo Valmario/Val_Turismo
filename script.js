@@ -311,6 +311,52 @@ planoDialog.addEventListener('click', e => {
     if (e.target === planoDialog || e.target.closest('.fechar')) planoDialog.close();
 });
 
+// Serviços: "Pedir orçamento" de hospedagem ou roteiro. Com a API vai para o banco; sem ela vira um resumo para enviar.
+const orcamento = document.getElementById('orcamento');
+const formOrc = document.getElementById('form-orcamento');
+const qtdOrc = formOrc.querySelector('output');
+const NOMES_SERVICO = { hospedagem: 'Hospedagem', roteiro: 'Roteiro personalizado' };
+let servicoOrc = 'hospedagem';
+formOrc.destino.append(...[...pacotes].map(p => new Option(`${p.dataset.destino} (${p.querySelector('.pacote-local').textContent.split(' · ')[1]})`, p.dataset.slug)));
+formOrc.querySelector('.menos').addEventListener('click', () => { qtdOrc.textContent = Math.max(1, qtdOrc.textContent - 1); });
+formOrc.querySelector('.mais').addEventListener('click', () => { qtdOrc.textContent = Math.min(MAX_PESSOAS, Number(qtdOrc.textContent) + 1); });
+formOrc.data.min = iso(new Date());
+
+document.querySelectorAll('[data-servico]').forEach(b => b.addEventListener('click', () => {
+    servicoOrc = b.dataset.servico;
+    document.getElementById('orcamento-titulo').textContent = `Orçamento de ${NOMES_SERVICO[servicoOrc].toLowerCase()}`;
+    formOrc.querySelector('.reserva-resumo').textContent = '';
+    orcamento.showModal();
+    orcamento.focus();
+}));
+orcamento.addEventListener('click', e => {
+    if (e.target === orcamento || e.target.closest('.fechar')) orcamento.close();
+});
+
+formOrc.addEventListener('submit', async e => {
+    e.preventDefault();
+    const resumo = formOrc.querySelector('.reserva-resumo');
+    const f = formOrc.elements;
+    if (!f.nome.value.trim() || !f.telefone.value.trim()) { resumo.textContent = 'Preencha seu nome e o WhatsApp para a agência responder.'; return; }
+    const destino = f.destino.selectedOptions[0].textContent;
+    const texto = `Olá! Sou ${f.nome.value.trim()} (${f.telefone.value.trim()}). Quero um orçamento de ${NOMES_SERVICO[servicoOrc].toLowerCase()} ` +
+        `para ${qtdOrc.textContent} pessoa(s), destino: ${f.destino.value ? destino : 'ainda não sei'}${f.data.value ? `, por volta de ${dataBR(f.data.value)}` : ''}.` +
+        (f.mensagem.value.trim() ? ` Detalhes: ${f.mensagem.value.trim()}` : '');
+    if (await apiOnline) {
+        const r = await fetch('/api/orcamentos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+            servico: servicoOrc, destino: f.destino.value, pessoas: Number(qtdOrc.textContent), data_desejada: f.data.value || null,
+            nome: f.nome.value, telefone: f.telefone.value, mensagem: f.mensagem.value }) });
+        const dados = await r.json().catch(() => ({}));
+        const e2 = dados.erro || {};
+        resumo.textContent = r.ok ? `Pedido #${dados.id} enviado! A agência responde pelo WhatsApp.` : Object.values(e2.campos || {}).join(' ') || e2.mensagem || 'Não foi possível enviar.';
+        if (r.ok) formOrc.reset(), qtdOrc.textContent = '2';
+        return;
+    }
+    if (WHATSAPP) { window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener'); return; }
+    resumo.textContent = `${texto} Envie este resumo à agência.`;
+    navigator.clipboard?.writeText(texto).catch(() => {});
+});
+
 // "Destinos em Destaque": cartões com foto, nome e botão que abre a janela do pacote.
 const DESTAQUES = ['jericoacoara', 'lencois-maranhenses', 'rio-de-janeiro', 'maragogi'];
 Promise.all(comCapa).then(lista => {

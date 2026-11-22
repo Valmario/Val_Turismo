@@ -427,8 +427,12 @@ header .list-items{
 text-align: center;
 }
 
-.item-servicos a{
+.item-servicos a,
+.item-servicos button{
     width: 220px;
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
     background-color: #fff;
     border-radius: 30px;
     height: 50px;
@@ -442,7 +446,8 @@ text-align: center;
     font-weight: 700;
 }
 
-.item-servicos a:hover{
+.item-servicos a:hover,
+.item-servicos button:hover{
     background-color: #e6ecfa;
 }
 
@@ -1157,4 +1162,65 @@ button.btn{
 .reserva[hidden],
 .reserva [hidden]{
     display: none !important;
+}
+
+.item-servicos small{
+    display: block;
+    margin: 8px auto 0;
+    max-width: 280px;
+    color: #dbe4f7;
+    font-size: 14px;
+}
+
+.item-servicos ul{
+    list-style: none;
+    margin: 12px auto 0;
+    padding: 0;
+    max-width: 280px;
+    text-align: left;
+    color: #fff;
+    font-size: 14px;
+}
+
+.item-servicos li{
+    margin-bottom: 6px;
+}
+
+.item-servicos li::before{
+    content: "\2713";
+    margin-right: 8px;
+    color: var(--laranja);
+    font-weight: 700;
+}
+
+.list-servicos .item-servicos{
+    flex: 1;
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.item-servicos a,
+.item-servicos button{
+    margin-top: auto;  /* os botões ficam alinhados embaixo, mesmo com listas de tamanhos diferentes */
+}
+
+.item-servicos ul{
+    margin-bottom: 20px;
+}
+
+#orcamento textarea{
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+    resize: vertical;
+}
+
+#orcamento .reserva input[type="date"]{
+    width: 100%;
+    box-sizing: border-box;
 }

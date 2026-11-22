@@ -93,6 +93,20 @@ CREATE TABLE IF NOT EXISTS pagamentos (
     criado_em          TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Pedidos de orçamento (serviços de hospedagem e roteiro). Podem vir de quem ainda não tem conta.
+CREATE TABLE IF NOT EXISTS orcamentos (
+    id              INTEGER PRIMARY KEY,
+    servico         TEXT    NOT NULL CHECK (servico IN ('hospedagem', 'roteiro')),
+    destino_id      INTEGER REFERENCES destinos(id),
+    pessoas         INTEGER NOT NULL CHECK (pessoas BETWEEN 1 AND 10),
+    data_desejada   TEXT,
+    nome            TEXT    NOT NULL,
+    telefone        TEXT    NOT NULL,
+    mensagem        TEXT,
+    status          TEXT    NOT NULL DEFAULT 'novo' CHECK (status IN ('novo', 'atendido')),
+    criado_em       TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_reservas_cliente ON reservas(cliente_id);
 CREATE INDEX IF NOT EXISTS idx_pagamentos_reserva ON pagamentos(reserva_id);
 CREATE INDEX IF NOT EXISTS idx_saidas_pacote ON saidas(pacote_id, data);

@@ -79,6 +79,9 @@ https://valturismo.netlify.app
 - **Fotos:** as imagens de `images/destinos` são de uso ilustrativo neste projeto de estudo. Para publicar de verdade, troque por fotos próprias ou de bancos livres, como Unsplash ou Pexels.
 - Telefone, endereço, preços e datas de saída são fictícios.
 
+## Serviços úteis
+Cada serviço tem descrição, 3 vantagens e uma ação: **Hospedagens** e **Roteiros personalizados** abrem um pedido de orçamento (destino, pessoas, data, nome, telefone, mensagem); **Pacotes de viagens** leva para a lista de pacotes. Com o servidor rodando o pedido é gravado e aparece em *Minha conta* para a equipe marcar como atendido; sem servidor, o site mostra um resumo para enviar por WhatsApp.
+
 ## Combo dos planos
 
 No "Saiba Mais!" de cada plano o cliente escolhe 2 ou 3 destinos: 2 destinos têm 10% de desconto e 3 destinos, 20%. As porcentagens ficam em `DESCONTO` no `script.js`. O desconto vale para os 3 planos e as datas ficam a combinar com a agência.

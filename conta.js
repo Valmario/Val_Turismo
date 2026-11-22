@@ -130,7 +130,7 @@ function formPagamento(r) {
 }
 
 async function acao(fn) {
-    try { await fn(); await listar(); } catch (err) { aviso.textContent = msgErro(err); }
+    try { await fn(); await listar(); if (usuario.papel !== 'cliente') await listarOrcamentos(); } catch (err) { aviso.textContent = msgErro(err); }
 }
 
 async function listar() {
@@ -138,6 +138,28 @@ async function listar() {
     const lista = $('#lista-reservas');
     lista.replaceChildren(...(reservas.length ? reservas.map(r => cartaoReserva(r, usuario.papel !== 'cliente'))
         : [Object.assign(document.createElement('p'), { textContent: 'Você ainda não tem reservas. Escolha um pacote no site e clique em "Quero este pacote".' })]));
+}
+
+const SERVICOS = { hospedagem: 'Hospedagem', roteiro: 'Roteiro personalizado' };
+
+async function listarOrcamentos() {
+    const lista = await api('/orcamentos');
+    $('#lista-orcamentos').replaceChildren(...(lista.length ? lista.map(o => {
+        const caixa = document.createElement('article');
+        caixa.className = 'conta-reserva';
+        const t = document.createElement('p');
+        t.append(Object.assign(document.createElement('strong'), { textContent: `Pedido #${o.id}: ${SERVICOS[o.servico]} ` }),
+            Object.assign(document.createElement('span'), { className: `estado ${o.status === 'novo' ? 'pendente' : ''}`, textContent: o.status === 'novo' ? 'Novo' : 'Atendido' }));
+        const linhas = [`${o.nome}, WhatsApp ${o.telefone}`, `${o.destino || 'Destino em aberto'}, ${o.pessoas} ${o.pessoas === 1 ? 'pessoa' : 'pessoas'}${o.data_desejada ? ', por volta de ' + dataBR(o.data_desejada) : ''}`];
+        if (o.mensagem) linhas.push(`"${o.mensagem}"`);
+        caixa.append(t, ...linhas.map(l => Object.assign(document.createElement('p'), { textContent: l })));
+        if (o.status === 'novo') {
+            const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: 'Marcar como atendido' });
+            b.addEventListener('click', () => acao(() => api(`/orcamentos/${o.id}/atendido`, { metodo: 'PATCH' })));
+            caixa.append(b);
+        }
+        return caixa;
+    }) : [Object.assign(document.createElement('p'), { textContent: 'Nenhum pedido de orçamento ainda.' })]));
 }
 
 let usuario = null;
@@ -156,6 +178,8 @@ async function iniciar() {
     $('#conta-papel').textContent = usuario.papel === 'cliente' ? '' : `(${usuario.papel})`;
     $('#titulo-reservas').textContent = usuario.papel === 'cliente' ? 'Minhas reservas' : 'Todas as reservas';
     await listar();
+    $('#orcamentos-area').hidden = usuario.papel === 'cliente';
+    if (usuario.papel !== 'cliente') await listarOrcamentos();
 }
 
 iniciar();

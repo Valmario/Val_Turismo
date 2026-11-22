@@ -30,6 +30,17 @@ with sync_playwright() as p:
     assert precos == sorted(precos), precos
     pg.select_option('#ordem', 'padrao')
 
+    # serviços: pedido de orçamento (sem o servidor no ar, vira um resumo)
+    assert pg.locator('.item-servicos li').count() == 9
+    pg.click('[data-servico=roteiro]')
+    pg.fill('#form-orcamento [name=nome]', 'Maria')
+    pg.fill('#form-orcamento [name=telefone]', '(85) 91234-5678')
+    pg.select_option('#form-orcamento [name=destino]', 'maragogi')
+    pg.click('#form-orcamento button[type=submit]')
+    resumo = pg.inner_text('#form-orcamento .reserva-resumo')
+    assert 'roteiro personalizado' in resumo and 'Maragogi' in resumo and 'Maria' in resumo, resumo
+    pg.keyboard.press('Escape')
+
     # cada plano mostra só os seus destinos
     for n, esperado in ((1, 7), (2, 5), (3, 12)):
         pg.click(f'.item-plano:nth-child({n}) .btn')

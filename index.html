@@ -91,19 +91,37 @@
             <div class="item-servicos">
                 <div><img src="./images/icon-2.png" alt="hospedagens"></div>
                 <p>Hospedagens</p>
-                <a href="#">Comprar Agora</a>
+                <small>Hotel ou pousada na medida do seu bolso, só a estadia, sem pacote fechado.</small>
+                <ul>
+                    <li>Café da manhã e localização perto dos passeios</li>
+                    <li>Cotação em até 1 dia útil</li>
+                    <li>Sem compromisso</li>
+                </ul>
+                <button type="button" data-servico="hospedagem">Pedir orçamento</button>
             </div>
 
             <div class="item-servicos">
                <div><img src="./images/icon-1.png" alt="pacote de viagens"></div>
                <p>Pacotes de viagens</p>
-               <a href="#pacotes">Comprar Agora</a>
+               <small>Viagem pronta, com saída de Fortaleza, hospedagem e passeios principais.</small>
+               <ul>
+                   <li>12 destinos no Ceará, Nordeste e Brasil</li>
+                   <li>Escolha a quantidade de pessoas e a data</li>
+                   <li>Combos de 2 ou 3 destinos com desconto</li>
+               </ul>
+               <a href="#pacotes">Ver pacotes</a>
             </div>
 
             <div class="item-servicos">
                 <div><img src="./images/icon-3.png" alt="roteiros personalizados"></div>
                 <p>Roteiros personalizados</p>
-                <a href="#">Comprar Agora</a>
+                <small>Roteiro dia a dia montado com você, do jeito que você gosta de viajar.</small>
+                <ul>
+                    <li>Passeios, restaurantes e horários</li>
+                    <li>Ideal para casal, família ou grupo</li>
+                    <li>Ajustes até o roteiro ficar do seu jeito</li>
+                </ul>
+                <button type="button" data-servico="roteiro">Pedir orçamento</button>
             </div>
 
         </div>
@@ -579,6 +597,31 @@
             <button type="button" class="seta prox" aria-label="Próxima foto">&#8250;</button>
         </div>
         <div class="pacote-corpo detalhe-corpo"></div>
+    </dialog>
+    <dialog id="orcamento" tabindex="-1">
+        <button type="button" class="fechar" aria-label="Fechar">&times;</button>
+        <div class="pacote-corpo detalhe-corpo">
+            <h3 id="orcamento-titulo">Pedir orçamento</h3>
+            <p>Conte o que você precisa e a agência responde pelo WhatsApp.</p>
+            <form class="reserva" id="form-orcamento" novalidate>
+                <label class="campo">Destino
+                    <select name="destino"><option value="">Ainda não sei</option></select></label>
+                <div class="reserva-linha">
+                    <span id="rotulo-pessoas-orc">Pessoas</span>
+                    <div class="qtd" role="group" aria-labelledby="rotulo-pessoas-orc">
+                        <button type="button" class="menos" aria-label="Menos uma pessoa">&minus;</button>
+                        <output aria-live="polite">2</output>
+                        <button type="button" class="mais" aria-label="Mais uma pessoa">+</button>
+                    </div>
+                </div>
+                <label class="campo">Data aproximada (opcional) <input type="date" name="data"></label>
+                <label class="campo">Seu nome <input type="text" name="nome" autocomplete="name" required></label>
+                <label class="campo">WhatsApp <input type="tel" name="telefone" autocomplete="tel" inputmode="tel" placeholder="(85) 90000-0000" required></label>
+                <label class="campo">Conte o que você quer (opcional) <textarea name="mensagem" rows="3" maxlength="500"></textarea></label>
+                <button type="submit" class="btn">Enviar pedido</button>
+                <p class="reserva-resumo" role="status"></p>
+            </form>
+        </div>
     </dialog>
     <dialog id="plano" tabindex="-1">
         <button type="button" class="fechar" aria-label="Fechar">&times;</button>
