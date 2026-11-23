@@ -375,7 +375,7 @@ header .list-items{
 
 .destaque img{
     width: 100%;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 16 / 9;
     object-fit: cover;
     transition: transform .3s;
 }
@@ -548,7 +548,7 @@ text-align: center;
 .pacote-capa{
     position: relative;
     overflow: hidden;
-    height: 160px;
+    aspect-ratio: 16 / 9;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -563,6 +563,7 @@ text-align: center;
 .pacote-capa img{
     position: absolute;
     inset: 0;
+    width: 100%;
     height: 100%;
     object-fit: cover;
 }
@@ -2005,4 +2006,168 @@ footer .footer-col li a:hover{
 
 .contato-card{
     overflow-wrap: anywhere;
+}
+
+/* ===== Cards promocionais: fotos 16:9, selo, destinos, preço riscado, condições ===== */
+.promo-fotos{
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--n, 2), 1fr);
+    gap: 2px;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    background: var(--navy);
+}
+
+.promo-foto{
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    min-width: 0;
+    background: linear-gradient(135deg, var(--navy), var(--azul));  /* aparece enquanto a foto carrega ou se ela falhar */
+}
+
+.promo-fotos .promo-foto img{
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.promo-foto-nome{
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    padding: 20px 8px 8px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    background: linear-gradient(transparent, rgba(6, 18, 44, .85));
+}
+
+.promo-fotos .promo-selo{
+    z-index: 2;
+}
+
+.promo-destinos{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.promo-destinos li{
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--azul);
+    background: color-mix(in srgb, var(--azul) 14%, transparent);
+}
+
+.promo-preco{
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.promo-preco strong{
+    font-size: 28px;
+    line-height: 1.1;
+    color: var(--laranja-btn);
+}
+
+:root[data-tema="escuro"] .promo-preco strong{
+    color: var(--accent);
+}
+
+.promo-condicoes{
+    margin: 4px 0 8px;
+    font-size: 12px;
+    opacity: .8;
+}
+
+.promo-condicoes li::before{
+    content: "\2713";
+    margin-right: 6px;
+    color: var(--laranja);
+    font-weight: 700;
+}
+
+/* foto que falhou: degradê da marca, sem texto alternativo solto */
+img.falhou{
+    background: linear-gradient(135deg, var(--navy), var(--azul));
+    color: transparent;
+    font-size: 0;
+}
+
+/* ===== Paginação ===== */
+.paginacao{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 24px 0 8px;
+}
+
+.paginacao[hidden]{
+    display: none;
+}
+
+.paginacao button{
+    min-width: 44px;
+    height: 44px;
+    padding: 0 14px;
+    border: 2px solid var(--accent);
+    border-radius: 22px;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.paginacao button:hover:not(:disabled){
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.paginacao button[aria-current="page"]{
+    background: var(--accent);
+    color: var(--bg);
+}
+
+.paginacao button:disabled{
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.paginacao-info{
+    text-align: center;
+    font-size: 13px;
+    opacity: .8;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 600px){
+    /* celular: números na primeira linha, Anterior e Próxima lado a lado na segunda */
+    .paginacao button{
+        order: 1;
+    }
+
+    .paginacao::after{
+        content: "";
+        order: 1;
+        flex-basis: 100%;
+        height: 0;
+    }
+
+    .paginacao .pag-seta{
+        flex: 1 1 40%;
+        order: 2;
+    }
+
+    .promo-preco strong{
+        font-size: 26px;
+    }
 }

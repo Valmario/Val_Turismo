@@ -22,18 +22,42 @@ const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowe
 const precoDe = p => Number(p.querySelector('.pacote-preco').textContent.replace(/\D/g, ''));
 let regiao = 'todos';
 
-function aplicar() {
+const POR_PAGINA = 6;
+let pagina = 1;
+
+// Filtra, ordena e mostra só os pacotes da página atual. Mudar filtro, busca ou ordem volta para a página 1.
+function desenhar() {
     const termo = semAcento(busca.value.trim());
-    let visiveis = 0;
-    pacotes.forEach(p => {
-        const texto = semAcento(`${p.querySelector('h3').textContent} ${p.dataset.destino} ${p.querySelector('.pacote-local').textContent}`);
-        p.hidden = (regiao !== 'todos' && p.dataset.regiao !== regiao) || !texto.includes(termo);
-        if (!p.hidden) visiveis++;
-    });
-    semResultado.hidden = visiveis > 0;
     const sinal = ordem.value === 'menor' ? 1 : ordem.value === 'maior' ? -1 : 0;
-    lista.append(...(sinal ? [...original].sort((a, b) => sinal * (precoDe(a) - precoDe(b))) : original));
+    const ordenados = sinal ? [...original].sort((a, b) => sinal * (precoDe(a) - precoDe(b))) : original;
+    const achados = ordenados.filter(p => {
+        const texto = semAcento(`${p.querySelector('h3').textContent} ${p.dataset.destino} ${p.querySelector('.pacote-local').textContent}`);
+        return (regiao === 'todos' || p.dataset.regiao === regiao) && texto.includes(termo);
+    });
+    const total = Math.ceil(achados.length / POR_PAGINA);
+    pagina = Math.min(Math.max(pagina, 1), Math.max(total, 1));
+    const daPagina = achados.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+    pacotes.forEach(p => { p.hidden = !daPagina.includes(p); });
+    lista.append(...ordenados);
+    semResultado.hidden = achados.length > 0;
+
+    const nav = document.getElementById('paginacao');
+    const botao = (texto, alvo, props = {}) => Object.assign(document.createElement('button'),
+        { type: 'button', textContent: texto, disabled: alvo < 1 || alvo > total, onclick: () => irPara(alvo) }, props);
+    nav.hidden = total <= 1;
+    nav.replaceChildren(botao('‹ Anterior', pagina - 1, { className: 'pag-seta' }),
+        ...Array.from({ length: total }, (_, i) => botao(String(i + 1), i + 1, { disabled: false, ariaLabel: `Página ${i + 1}`, ariaCurrent: i + 1 === pagina ? 'page' : null })),
+        botao('Próxima ›', pagina + 1, { className: 'pag-seta' }));
+    document.getElementById('paginacao-info').textContent = achados.length
+        ? `Mostrando ${(pagina - 1) * POR_PAGINA + 1} a ${(pagina - 1) * POR_PAGINA + daPagina.length} de ${achados.length} pacotes` : '';
 }
+function irPara(n) {
+    pagina = n;
+    desenhar();
+    document.getElementById('pacotes').scrollIntoView({ behavior: 'smooth' });
+    document.querySelector('#paginacao [aria-current=page]')?.focus({ preventScroll: true });
+}
+const aplicar = () => { pagina = 1; desenhar(); };
 
 filtros.forEach(filtro => filtro.addEventListener('click', () => {
     filtros.forEach(outro => outro.setAttribute('aria-pressed', outro === filtro));
@@ -42,6 +66,7 @@ filtros.forEach(filtro => filtro.addEventListener('click', () => {
 }));
 busca.addEventListener('input', aplicar);
 ordem.addEventListener('change', aplicar);
+desenhar();
 
 // Fotos dos destinos: images/destinos/<slug>/capa.jpg e 1.jpg até 5.jpg.
 // shortcut: só .jpg e no máximo 5 fotos; mude a extensão ou o limite aqui se precisar.
@@ -97,7 +122,7 @@ async function abrir(pacote) {
     detalhe.focus(); // sem isso o foco cai no ×, que ganha um anel laranja mesmo após um toque
 
     const resultados = await Promise.allSettled(
-        Array.from({ length: MAX_FOTOS }, (_, i) => carregar(`${pasta(pacote)}/${i + 1}.jpg`))
+        Array.from({ length: Math.min(MAX_FOTOS, Number(pacote.dataset.fotos) || MAX_FOTOS) }, (_, i) => carregar(`${pasta(pacote)}/${i + 1}.jpg`))
     );
     if (pedido !== ultimoPedido) return; // abriram outro card enquanto as fotos carregavam
     const fotos = resultados.filter(r => r.status === 'fulfilled').map(r => r.value);
@@ -512,27 +537,41 @@ function abrirPromo(promo) {
     promo.slugs.forEach(s => { combo.querySelector(`[value=${s}]`).checked = true; });
     combo.dispatchEvent(new Event('change', { bubbles: true }));
 }
+// Uma foto do destino: carrega pelo mesmo caminho das capas (carregar) e, se falhar, fica o degradê com o nome, nunca o texto alternativo solto.
+function fotoDoDestino(pacote) {
+    const quadro = no('div', { className: 'promo-foto' }, no('span', { className: 'promo-foto-nome', textContent: pacote.dataset.destino }));
+    carregar(`${pasta(pacote)}/capa.jpg`).then(img => { img.alt = ''; quadro.prepend(img); }, () => quadro.classList.add('sem-foto'));
+    return quadro;
+}
 {
     const cartoes = PROMOS.filter(p => p.slugs.every(porSlug)).map(promo => {
         const lista = promo.slugs.map(porSlug), desc = DESCONTO[lista.length];
-        const cheio = lista.reduce((t, p) => t + precoDe(p), 0);
-        const card = no('article', { className: 'promo' },
-            no('span', { className: 'promo-selo', textContent: `${desc * 100}% off` }),
-            no('div', { className: 'promo-fotos' }, ...lista.map(p => no('img', { src: `${pasta(p)}/capa.jpg`, alt: `${p.dataset.destino}`, loading: 'lazy' }))),
+        const cheio = lista.reduce((t, p) => t + precoDe(p), 0), promocional = Math.round(cheio * (1 - desc));
+        return no('article', { className: 'promo' },
+            no('div', { className: 'promo-fotos', style: `--n:${lista.length}` }, no('span', { className: 'promo-selo', textContent: `${desc * 100}% off` }), ...lista.map(fotoDoDestino)),
             no('div', { className: 'promo-corpo' },
                 no('h3', { textContent: promo.nome }),
-                no('p', { className: 'promo-lugares', textContent: lista.map(p => p.dataset.destino).join(' + ') }),
-                no('p', { className: 'promo-preco' }, no('s', { textContent: reais(cheio) }), ' por',
-                    no('strong', { textContent: reais(Math.round(cheio * (1 - desc))) }),
-                    no('small', { textContent: 'por pessoa, somando os destinos. Datas a combinar.' })),
+                no('ul', { className: 'promo-destinos', ariaLabel: 'Destinos incluídos' }, ...lista.map(p => no('li', { textContent: p.dataset.destino }))),
+                no('p', { className: 'promo-preco' },
+                    no('span', {}, 'De ', no('s', { textContent: reais(cheio) })),
+                    no('strong', { textContent: reais(promocional) }),
+                    no('small', { textContent: `por pessoa. Você economiza ${reais(cheio - promocional)}.` })),
+                no('ul', { className: 'promo-condicoes' },
+                    no('li', { textContent: `Combo do plano ${promo.plano}: ${lista.length} destinos` }),
+                    no('li', { textContent: 'Preço por pessoa, em quarto duplo' }),
+                    no('li', { textContent: 'Datas a combinar, sujeito a vagas' })),
                 no('button', { type: 'button', className: 'btn btn-laranja', textContent: 'Quero esta promoção', onclick: () => abrirPromo(promo) })));
-        return card;
     });
     if (cartoes.length) {
         document.querySelector('.list-promocoes').replaceChildren(...cartoes);
         document.getElementById('promocoes').hidden = false;
     }
 }
+
+// Rede de segurança para qualquer <img> do site: se uma foto falhar, some o texto alternativo solto e aparece o degradê da marca.
+const falhou = img => { img.alt = ''; img.classList.add('falhou'); };
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG') falhou(e.target); }, true);
+document.querySelectorAll('img').forEach(i => { if (i.complete && i.currentSrc && !i.naturalWidth) falhou(i); });
 
 // Entrada suave: os blocos aparecem ao rolar. Só roda com JS e se a pessoa não pediu menos movimento.
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {

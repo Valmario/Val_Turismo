@@ -21,13 +21,19 @@ with sync_playwright() as p:
 
     # busca e ordem
     pg.fill('#busca', 'jericoacoara')
-    assert pg.locator('.pacote:not([hidden])').count() == 1
+    assert pg.locator('.pacote:not([hidden])').count() == 1 and pg.locator('#paginacao').is_hidden()
     pg.fill('#busca', 'xyz')
     assert not pg.locator('#sem-resultado').is_hidden()
     pg.fill('#busca', '')
     pg.select_option('#ordem', 'menor')
-    precos = [int(t.replace('R$', '').replace('.', '')) for t in pg.locator('.list-pacotes .pacote-preco').all_inner_texts()]
+    # paginação: 12 pacotes, 6 por página; a ordem vale para todas as páginas
+    precos = []
+    for pagina in (1, 2):
+        if pagina == 2: pg.click('#paginacao button[aria-label="Página 2"]')
+        assert pg.locator('.pacote:not([hidden])').count() == 6 and pg.get_attribute('#paginacao [aria-current=page]', 'aria-label') == f'Página {pagina}'
+        precos += [int(t.replace('R$', '').replace('.', '')) for t in pg.locator('.pacote:not([hidden]) .pacote-preco').all_inner_texts()]
     assert precos == sorted(precos), precos
+    assert 'Mostrando 7 a 12 de 12' in pg.inner_text('#paginacao-info') and pg.locator('#paginacao .pag-seta >> nth=1').is_disabled()
     pg.select_option('#ordem', 'padrao')
 
     # serviços: pedido de orçamento (sem o servidor no ar, vira um resumo)
