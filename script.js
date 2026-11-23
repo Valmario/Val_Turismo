@@ -22,7 +22,7 @@ const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowe
 const precoDe = p => Number(p.querySelector('.pacote-preco').textContent.replace(/\D/g, ''));
 let regiao = 'todos';
 
-const POR_PAGINA = 6;
+const POR_PAGINA = 4;
 let pagina = 1;
 
 // Filtra, ordena e mostra só os pacotes da página atual. Mudar filtro, busca ou ordem volta para a página 1.

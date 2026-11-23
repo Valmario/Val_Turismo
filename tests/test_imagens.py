@@ -23,8 +23,8 @@ with sync_playwright() as p:
 
         # 1) capas dos 12 pacotes (nas duas páginas), em 16:9
         vistos = 0
-        for pagina in (1, 2):
-            if pagina == 2: pg.click('#paginacao button[aria-label="Página 2"]'); pg.wait_for_timeout(400); rolar(pg)
+        for pagina in (1, 2, 3):
+            if pagina > 1: pg.click(f'#paginacao button[aria-label="Página {pagina}"]'); pg.wait_for_timeout(400); rolar(pg)
             for card in pg.locator('.pacote:not([hidden])').all():
                 img = card.locator('.pacote-capa img')
                 assert img.count() == 1 and img.evaluate(JS_CARREGOU), card.get_attribute('data-slug')
