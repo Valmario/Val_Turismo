@@ -693,3 +693,6 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
     lista.addEventListener('scroll', marcar, { passive: true });
     marcar();
 }
+
+// Redes sociais fictícias: o link não leva a lugar nenhum.
+document.querySelectorAll('a[data-ficticio]').forEach(a => a.addEventListener('click', e => e.preventDefault()));

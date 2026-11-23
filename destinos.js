@@ -145,3 +145,5 @@ async function pagina() {
 }
 
 (async () => { try { await ($('#catalogo') ? catalogo() : pagina()); } catch (e) { const a = $('#destino-aviso'); if (a) a.textContent = 'Não foi possível carregar o destino.'; console.error(e); } })();
+
+document.querySelectorAll('a[data-ficticio]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
