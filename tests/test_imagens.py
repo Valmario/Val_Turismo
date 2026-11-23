@@ -36,6 +36,8 @@ with sync_playwright() as p:
         promo = pg.locator('.promo-foto img'); assert promo.count() == 7 and all(promo.nth(i).evaluate(JS_CARREGOU) for i in range(7))
         assert pg.locator('.promo-fotos').first.evaluate("e => Math.abs(e.clientWidth / e.clientHeight - 16 / 9) < .03")
         dest = pg.locator('.destaque img'); assert dest.count() == 4 and all(dest.nth(i).evaluate(JS_CARREGOU) for i in range(4))
+        dep = pg.locator('.depoimento-foto'); assert dep.count() == 8 and all(dep.nth(i).evaluate(JS_CARREGOU) for i in range(8))
+        assert dep.first.evaluate("e => Math.abs(e.clientWidth - e.clientHeight) < 1")  # foto redonda, sem distorção
         # 3) galerias: abre cada pacote e confere que todas as fotos existentes carregaram
         for slug in pg.evaluate("[...document.querySelectorAll('.pacote')].map(p => p.dataset.slug)"):
             esperadas = int(pg.get_attribute(f'.pacote[data-slug={slug}]', 'data-fotos'))

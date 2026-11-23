@@ -80,7 +80,7 @@ https://valturismo.netlify.app
 - Telefone, endereço, preços e datas de saída são fictícios.
 
 ## Página inicial
-Menu (Quem Somos, Serviços, Destinos, Pacotes, Planos, Contato), banner com fotos e **busca de viagens** (destino + região), destinos em destaque, **pacotes promocionais** (combos com 10% ou 20%, com os preços do catálogo), Quem Somos, Serviços, **diferenciais**, catálogo de pacotes, planos, **depoimentos de exemplo**, faixa de **orçamento**, contato e rodapé institucional. Cores: azul-marinho, azul, laranja e branco; entrada suave ao rolar (desligada com "reduzir movimento").
+Menu (Quem Somos, Serviços, Destinos, Pacotes, Planos, Contato), banner com fotos e **busca de viagens** (destino + região), destinos em destaque, **pacotes promocionais** (combos com 10% ou 20%, com os preços do catálogo), Quem Somos, Serviços, **diferenciais**, catálogo de pacotes, planos, **depoimentos de exemplo** (8 pessoas fictícias, fotos ilustrativas em `images/depoimentos/`), faixa de **orçamento**, contato e rodapé institucional. Cores: azul-marinho, azul, laranja e branco; entrada suave ao rolar (desligada com "reduzir movimento").
 
 ## Pacotes: paginação e fotos
 O catálogo mostra 4 pacotes por página (filtro, busca e ordem valem para todas as páginas e voltam à página 1). Capas e cards promocionais usam fotos 16:9 com `object-fit: cover`; se uma foto falhar, aparece o degradê da marca (com o nome do destino nas promoções), nunca o texto alternativo solto. `data-fotos` em cada pacote diz quantas fotos numeradas existem, para a galeria não pedir arquivos que não há. Teste: `python3 -I tests/test_imagens.py [index.html ou preview.html]`.

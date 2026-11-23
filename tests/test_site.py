@@ -89,7 +89,7 @@ with sync_playwright() as p:
     assert [a.inner_text() for a in pg.locator('.list-items a').all()] == ['Quem Somos', 'Serviços', 'Destinos', 'Pacotes', 'Planos', 'Contato']
     for alvo in ('destaques', 'pacotes', 'contato', 'depoimentos', 'diferenciais', 'promocoes'):
         assert pg.locator('#' + alvo).count() == 1, alvo
-    assert pg.locator('.diferencial').count() == 6 and pg.locator('#depoimentos figure').count() == 3
+    assert pg.locator('.diferencial').count() == 6 and pg.locator('#depoimentos .depoimento').count() == 8
     pg.fill('#busca-hero [name=destino]', 'gramado'); pg.select_option('#busca-hero [name=regiao]', 'brasil'); pg.click('#busca-hero button')
     pg.wait_for_timeout(300)
     assert pg.locator('.pacote:visible').count() == 1 and pg.input_value('#busca') == 'gramado'
