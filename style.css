@@ -1757,37 +1757,132 @@ button.btn{
 
 /* ===== Diferenciais ===== */
 .list-diferenciais{
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center; /* a última linha (2 cards) fica centralizada */
+    gap: 16px;
 }
 
 .diferencial{
-    padding: 20px;
+    box-sizing: border-box;
+    flex: 0 0 calc((100% - 32px) / 3);
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 18px;
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: 14px;
     background: var(--surface);
+    transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
 }
 
 .diferencial-icone{
+    flex: none;
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    height: 44px;
     border-radius: 12px;
     background: color-mix(in srgb, var(--azul) 14%, transparent);
     color: var(--azul);
-    margin-bottom: 12px;
+    transition: background-color .2s ease, color .2s ease;
 }
 
 .diferencial h3{
-    font-size: 17px;
-    margin-bottom: 6px;
+    font-size: 16px;
+    line-height: 1.3;
+    margin: 2px 0 4px;
 }
 
 .diferencial p{
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.45;
+    margin: 0;
+}
+
+@media (hover: hover){
+    .diferencial:hover{
+        transform: translateY(-3px);
+        border-color: var(--accent);
+        box-shadow: 0 10px 24px rgba(10, 23, 49, .14);
+    }
+
+    .diferencial:hover .diferencial-icone{
+        background: var(--accent);
+        color: #fff;
+    }
+}
+
+/* entrada em sequência dentro de cada linha de 3 */
+.diferencial.revela:nth-child(3n+2){ transition-delay: .08s; }
+.diferencial.revela:nth-child(3n){ transition-delay: .16s; }
+
+/* faixa de transição para os pacotes */
+.viagem-faixa{
+    position: relative;
+    margin-top: 28px;
+    min-height: 300px;
+    display: flex;
+    align-items: flex-end;
+    border-radius: 18px;
+    overflow: hidden;
+    color: #fff;
+    background: var(--navy);
+}
+
+.viagem-faixa img{
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.viagem-faixa::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(10, 23, 49, .85) 0%, rgba(18, 42, 87, .45) 55%, rgba(18, 42, 87, .05) 100%);
+}
+
+.viagem-texto{
+    position: relative;
+    z-index: 1;
+    max-width: 520px;
+    padding: 32px;
+}
+
+.viagem-texto h3{
+    font-size: 30px;
+    line-height: 1.15;
+    margin: 0 0 8px;
+}
+
+.viagem-texto p{
+    font-size: 17px;
+    margin: 0 0 18px;
+}
+
+.viagem-texto .btn{
+    height: 48px;
+    line-height: 48px;
+    margin: 0;
+}
+
+@media (max-width: 900px){
+    .diferencial{ flex-basis: calc((100% - 16px) / 2); }
+}
+
+@media (max-width: 600px){
+    .list-diferenciais{ gap: 10px; }
+    .diferencial{ flex-basis: 100%; padding: 12px 14px; gap: 12px; }
+    .diferencial-icone{ width: 40px; height: 40px; }
+    .diferencial h3{ font-size: 15px; }
+    .diferencial p{ font-size: 13.5px; }
+    .viagem-faixa{ min-height: 260px; margin-top: 20px; }
+    .viagem-texto{ padding: 22px 18px; }
+    .viagem-texto h3{ font-size: 24px; }
+    .viagem-texto p{ font-size: 15px; margin-bottom: 14px; }
 }
 
 /* ===== Depoimentos (agora uma seção própria) ===== */
