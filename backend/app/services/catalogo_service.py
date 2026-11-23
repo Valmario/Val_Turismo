@@ -1,14 +1,16 @@
+import json
 import re
-import sqlite3
 import unicodedata
-from datetime import timedelta
+from datetime import date, timedelta
 
-from ..db import conexao, transacao
-from ..errors import Conflito, ErroValidacao, NaoEncontrado
-from ..validators import Validador, data_iso, hoje
+from ..db import conexao
+from ..errors import NaoEncontrado
+from ..validators import hoje
 
-SELECT_PACOTE = '''SELECT p.slug, p.nome, p.descricao, p.dias, p.noites, p.transporte, p.perfil, p.preco_centavos, p.ativo,
-                          d.slug AS destino_slug, d.nome AS destino, d.uf, d.regiao
+LISTAS = ('categorias', 'passeios', 'nao_inclui', 'formas_pagamento')
+SELECT_PACOTE = '''SELECT p.id, p.slug, p.nome, p.descricao, p.dias, p.noites, p.transporte, p.perfil, p.preco_centavos, p.preco_casal_centavos,
+                          p.hospedagem, p.alimentacao, p.categorias, p.passeios, p.nao_inclui, p.formas_pagamento, p.condicoes, p.ativo,
+                          d.slug AS destino_slug, d.nome AS destino, d.uf, d.regiao, d.pais, d.fotos
                    FROM pacotes p JOIN destinos d ON d.id = p.destino_id'''
 
 
@@ -16,103 +18,60 @@ def _sem_acento(t):
     return unicodedata.normalize('NFD', t).encode('ascii', 'ignore').decode().lower()
 
 
-def _pacote(linha):
+def _saidas(pacote_id, dias, desde):
+    """Saídas a partir de `desde`, com a data de retorno (saída + dias - 1)."""
+    return [dict(r) | {'retorno': (date.fromisoformat(r['data']) + timedelta(days=dias - 1)).isoformat()} for r in conexao().execute(
+        'SELECT id, data, vagas_total, vagas_disponiveis FROM saidas WHERE pacote_id = ? AND data >= ? ORDER BY data', (pacote_id, desde.isoformat()))]
+
+
+def _pacote(linha, admin=False):
     d = dict(linha)
+    pid = d.pop('id')
+    for k in LISTAS:
+        d[k] = json.loads(d[k])
+    d['categorias'] = ['nacional' if d['pais'] == 'Brasil' else 'internacional'] + d['categorias']  # o escopo vem do país do destino
     d['preco'] = d['preco_centavos'] // 100
+    d['preco_casal'] = d['preco_casal_centavos'] // 100 if d['preco_casal_centavos'] else None
+    d['ativo'] = bool(d['ativo'])
+    d['capa'] = f"images/destinos/{d['destino_slug']}/capa.jpg" if d['fotos'] else None  # a galeria é a do destino
+    d['galeria'] = [f"images/destinos/{d['destino_slug']}/{n}.jpg" for n in range(1, d['fotos'] + 1)]
+    futuras = _saidas(pid, d['dias'], hoje() + timedelta(days=7))  # a reserva exige 7 dias de antecedência
+    d['saidas'] = [x for x in futuras if x['vagas_disponiveis'] > 0]
+    d['proxima_saida'] = d['saidas'][0] if d['saidas'] else None
+    d['vagas'] = sum(x['vagas_disponiveis'] for x in d['saidas'])
+    d['esgotado'] = bool(futuras) and not d['saidas']
+    if admin:
+        d['saidas_admin'] = _saidas(pid, d['dias'], hoje())
     return d
 
 
-def listar_pacotes(regiao=None, busca=None, ordem=None):
-    linhas = conexao().execute(SELECT_PACOTE + ' WHERE p.ativo = 1 ORDER BY p.id').fetchall()
-    pacotes = [_pacote(r) for r in linhas if not regiao or r['regiao'] == regiao]
+def listar_pacotes(regiao=None, busca=None, ordem=None, categoria=None, com_inativos=False):
+    linhas = conexao().execute(SELECT_PACOTE + ('' if com_inativos else ' WHERE p.ativo = 1') + ' ORDER BY p.id').fetchall()
+    pacotes = [_pacote(r, admin=com_inativos) for r in linhas if not regiao or r['regiao'] == regiao]
+    if categoria:
+        pacotes = [p for p in pacotes if categoria in p['categorias']]
     if busca:
         termo = _sem_acento(busca)
-        pacotes = [p for p in pacotes if termo in _sem_acento(f"{p['nome']} {p['destino']} {p['uf']}")]
+        pacotes = [p for p in pacotes if termo in _sem_acento(f"{p['nome']} {p['destino']} {p['uf'] or p['pais']}")]
     if ordem in ('menor', 'maior'):
         pacotes.sort(key=lambda p: p['preco_centavos'], reverse=ordem == 'maior')
     return pacotes
 
 
-def obter_pacote(slug, so_ativos=True):
+def obter_pacote(slug, so_ativos=True, admin=False):
     linha = conexao().execute(SELECT_PACOTE + ' WHERE p.slug = ?' + (' AND p.ativo = 1' if so_ativos else ''), (slug,)).fetchone()
     if not linha:
         raise NaoEncontrado('Pacote não encontrado.')
-    return _pacote(linha)
+    return _pacote(linha, admin)
 
 
 def saidas_disponiveis(slug):
-    obter_pacote(slug)
-    linhas = conexao().execute(
-        '''SELECT s.id, s.data, s.vagas_disponiveis FROM saidas s JOIN pacotes p ON p.id = s.pacote_id
-           WHERE p.slug = ? AND s.data >= ? AND s.vagas_disponiveis > 0 ORDER BY s.data''',
-        (slug, (hoje() + timedelta(days=7)).isoformat())).fetchall()
-    return [dict(r) for r in linhas]
+    return obter_pacote(slug)['saidas']
 
 
 def listar_planos():
     return [dict(r) for r in conexao().execute('SELECT nome, lema, perfil FROM planos ORDER BY id')]
 
 
-# ---- administração (somente admin) ----
 def _slug(texto):
     return re.sub(r'[^a-z0-9]+', '-', _sem_acento(texto)).strip('-')
-
-
-def criar_pacote(dados):
-    v = Validador(dados)
-    destino = v.texto('destino_slug', 2, 60)
-    nome, descricao = v.texto('nome', 3, 80), v.texto('descricao', 10, 400)
-    dias, noites = v.inteiro('dias', 1, 30), v.inteiro('noites', 0, 29)
-    transporte = v.escolha('transporte', ('aviao', 'translado', 'local'))
-    perfil = v.escolha('perfil', ('praia', 'estrada'))
-    preco = v.inteiro('preco', 100, 100000)
-    v.concluir()
-    with transacao() as con:
-        d = con.execute('SELECT id FROM destinos WHERE slug = ?', (destino,)).fetchone()
-        if not d:
-            raise ErroValidacao('Destino inexistente.', {'destino_slug': 'Destino não encontrado.'})
-        slug = _slug(nome)
-        if con.execute('SELECT 1 FROM pacotes WHERE slug = ?', (slug,)).fetchone():
-            raise Conflito('Já existe um pacote com este nome.', {'nome': 'Nome já usado.'})
-        con.execute('INSERT INTO pacotes (destino_id, slug, nome, descricao, dias, noites, transporte, perfil, preco_centavos) VALUES (?,?,?,?,?,?,?,?,?)',
-                    (d['id'], slug, nome, descricao, dias, noites, transporte, perfil, preco * 100))
-    return obter_pacote(slug)
-
-
-def atualizar_pacote(slug, dados):
-    obter_pacote(slug, so_ativos=False)
-    v = Validador(dados)
-    campos = {}
-    if 'preco' in dados:
-        campos['preco_centavos'] = (v.inteiro('preco', 100, 100000) or 0) * 100
-    if 'ativo' in dados:
-        campos['ativo'] = 1 if v.escolha('ativo', (True, False)) else 0
-    if 'descricao' in dados:
-        campos['descricao'] = v.texto('descricao', 10, 400)
-    v.concluir()
-    if not campos:
-        raise ErroValidacao('Nada para atualizar.', {'corpo': 'Envie preco, ativo ou descricao.'})
-    with transacao() as con:  # os nomes das colunas vêm só do código acima, nunca do cliente
-        con.execute(f"UPDATE pacotes SET {', '.join(k + ' = ?' for k in campos)} WHERE slug = ?", (*campos.values(), slug))
-    return obter_pacote(slug, so_ativos=False)
-
-
-def criar_saida(dados):
-    v = Validador(dados)
-    slug = v.texto('pacote', 2, 80)
-    vagas = v.inteiro('vagas', 1, 200)
-    d = data_iso(dados.get('data'))
-    if d is None:
-        v.erro('data', 'Use o formato AAAA-MM-DD.')
-    elif d <= hoje():
-        v.erro('data', 'A data precisa ser futura.')
-    v.concluir()
-    pacote = obter_pacote(slug, so_ativos=False)
-    with transacao() as con:
-        try:
-            pid = con.execute('SELECT id FROM pacotes WHERE slug = ?', (slug,)).fetchone()['id']
-            sid = con.execute('INSERT INTO saidas (pacote_id, data, vagas_total, vagas_disponiveis) VALUES (?,?,?,?)',
-                              (pid, d.isoformat(), vagas, vagas)).lastrowid
-        except sqlite3.IntegrityError:
-            raise Conflito('Já existe uma saída nesta data.', {'data': 'Data já cadastrada.'})
-    return {'id': sid, 'pacote': pacote['slug'], 'data': d.isoformat(), 'vagas_disponiveis': vagas}

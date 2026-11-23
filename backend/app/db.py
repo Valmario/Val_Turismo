@@ -44,21 +44,28 @@ def iniciar(app):
         antiga = [r['name'] for r in con.execute('PRAGMA table_info(orcamentos)')]
         if antiga and 'resposta' not in antiga:
             con.execute('ALTER TABLE orcamentos RENAME TO orcamentos_v1')
-        # migração: `destinos` ganhou campos e a região 'exterior'; o CHECK antigo não dá para alterar, então a tabela é refeita
-        velha = [r['name'] for r in con.execute('PRAGMA table_info(destinos)')]
-        refazer = bool(velha) and 'pais' not in velha
+        # migração: `destinos` e `pacotes` ganharam campos e valores permitidos. O CHECK antigo não dá para alterar, então a tabela é refeita.
+        colunas = lambda t: [r['name'] for r in con.execute(f'PRAGMA table_info({t})')]
+        refazer = [t for t, nova in (('destinos', 'pais'), ('pacotes', 'hospedagem')) if colunas(t) and nova not in colunas(t)]
         if refazer:
             con.execute('PRAGMA foreign_keys = OFF')
-            con.execute('PRAGMA legacy_alter_table = ON')  # o RENAME não pode reescrever as chaves estrangeiras de pacotes e orcamentos
-            con.execute('ALTER TABLE destinos RENAME TO destinos_v1')
+            con.execute('PRAGMA legacy_alter_table = ON')  # o RENAME não pode reescrever as chaves estrangeiras de quem aponta para a tabela
+            for t in refazer:
+                con.execute(f'ALTER TABLE {t} RENAME TO {t}_v1')
         con.executescript(SCHEMA.read_text(encoding='utf-8'))
         if refazer:
-            con.execute('INSERT INTO destinos (id, slug, nome, uf, regiao) SELECT id, slug, nome, uf, regiao FROM destinos_v1')
-            con.execute('DROP TABLE destinos_v1')
+            if 'destinos' in refazer:
+                con.execute('INSERT INTO destinos (id, slug, nome, uf, regiao) SELECT id, slug, nome, uf, regiao FROM destinos_v1')
+            if 'pacotes' in refazer:
+                con.execute('''INSERT INTO pacotes (id, destino_id, slug, nome, descricao, dias, noites, transporte, perfil, preco_centavos, ativo)
+                               SELECT id, destino_id, slug, nome, descricao, dias, noites, transporte, perfil, preco_centavos, ativo FROM pacotes_v1''')
+            for t in refazer:
+                con.execute(f'DROP TABLE {t}_v1')
             con.execute('PRAGMA legacy_alter_table = OFF')
             con.execute('PRAGMA foreign_keys = ON')
-            from .seed import completar_destinos
+            from .seed import completar_destinos, completar_pacotes
             completar_destinos(con)
+            completar_pacotes(con)
             con.commit()
         if antiga and 'resposta' not in antiga:
             con.execute('''INSERT INTO orcamentos (id, servico, destino_id, pessoas, data_desejada, nome, telefone, mensagem, status, criado_em)

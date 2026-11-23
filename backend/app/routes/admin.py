@@ -1,27 +1,53 @@
 from flask import Blueprint, jsonify
 
 from ..security import corpo_json, exigir_usuario, papel_requerido
-from ..services import auth_service, catalogo_service as cat, destino_service as dest
+from ..services import auth_service, destino_service as dest, pacote_service as pac
 
 bp = Blueprint('admin', __name__, url_prefix='/api/admin')
+
+
+@bp.get('/pacotes')
+@papel_requerido('admin')
+def listar_pacotes():
+    return jsonify(pac.listar())
 
 
 @bp.post('/pacotes')
 @papel_requerido('admin')
 def criar_pacote():
-    return jsonify(cat.criar_pacote(corpo_json())), 201
+    return jsonify(pac.criar(corpo_json())), 201
 
 
 @bp.patch('/pacotes/<slug>')
 @papel_requerido('admin')
 def atualizar_pacote(slug):
-    return jsonify(cat.atualizar_pacote(slug, corpo_json()))
+    return jsonify(pac.atualizar(slug, corpo_json()))
+
+
+@bp.delete('/pacotes/<slug>')
+@papel_requerido('admin')
+def excluir_pacote(slug):
+    pac.excluir(slug)
+    return jsonify({'mensagem': 'Pacote excluído.'})
 
 
 @bp.post('/saidas')
 @papel_requerido('admin')
 def criar_saida():
-    return jsonify(cat.criar_saida(corpo_json())), 201
+    return jsonify(pac.criar_saida(corpo_json())), 201
+
+
+@bp.patch('/saidas/<int:sid>')
+@papel_requerido('admin')
+def atualizar_saida(sid):
+    return jsonify(pac.atualizar_saida(sid, corpo_json()))
+
+
+@bp.delete('/saidas/<int:sid>')
+@papel_requerido('admin')
+def excluir_saida(sid):
+    pac.excluir_saida(sid)
+    return jsonify({'mensagem': 'Saída excluída.'})
 
 
 @bp.patch('/usuarios/<int:uid>/papel')

@@ -69,7 +69,7 @@ erDiagram
 - **usuarios**: login, `senha_hash`, `papel` (cliente, atendente, admin), `ativo`.
 - **clientes**: dados de contato de um usuário cliente (telefone, cidade).
 - **destinos**: catálogo completo (país, UF/estado, cidade, descrição, categorias, pontos turísticos, atrações, passeios, melhor época, latitude/longitude, quantidade de fotos e `publicado`). As listas ficam em colunas JSON. A tabela foi refeita para aceitar destinos fora do Brasil (`regiao = 'exterior'`); `db.py` migra bancos antigos e preenche o catálogo dos 12 destinos de demonstração.
-- **pacotes**: ligados a um destino; duração, transporte (avião, translado, local), `perfil` (praia ou estrada) e preço.
+- **pacotes**: ligados a um destino; duração, transporte (avião, ônibus, translado, local), `perfil` (praia ou estrada), preço por pessoa e para casal (`preco_casal_centavos`), hospedagem, alimentação, listas em JSON (`categorias`, `passeios`, `nao_inclui`, `formas_pagamento`) e `condicoes`. Nacional/internacional é derivado do destino; o retorno da saída é saída + dias − 1.
 - **saidas**: datas oferecidas pela agência, com `vagas_total` e `vagas_disponiveis`.
 - **planos**: Pé na Areia (só praias), Pé na Estrada (só serra e natureza) e Xodó (todos). `perfil` NULL significa "todos".
 - **reservas / reserva_itens**: reserva com pessoas, desconto e total; cada item guarda o **preço do momento** (mudar o preço depois não altera reservas antigas). Um pacote avulso tem 1 item; um combo de plano tem 2 ou 3.
@@ -101,7 +101,7 @@ Valores em **centavos inteiros**. Integridade garantida no banco: chaves estrang
 | Criar reserva, pagar, cancelar | não | só as suas | não cria; vê e cancela todas | idem atendente |
 | Ver reservas | não | só as suas | todas | todas |
 | Mudar status, resolver boleto, listar clientes | não | não | sim | sim |
-| Criar/editar pacotes e saídas, mudar papéis | não | não | não | sim |
+| Criar/editar/excluir pacotes e saídas, mudar papéis | não | não | não | sim |
 
 Reserva ou pagamento de outro cliente responde **404** (e não 403), para não revelar que existe.
 
@@ -118,7 +118,7 @@ Todas as respostas são JSON. Erros seguem sempre `{"erro": {"codigo", "mensagem
 | GET `/api/destinos/<slug>` | público (admin vê rascunhos) | Destino completo, galeria e pacotes relacionados |
 | GET · POST `/api/admin/destinos` · PATCH · DELETE `/api/admin/destinos/<slug>` | admin | Listar (com rascunhos), cadastrar (nasce como rascunho), editar, publicar (`publicado`) e excluir (bloqueado se houver pacotes ou pedidos ligados) |
 | GET `/api/planos` | público | Lista |
-| GET `/api/pacotes?regiao=&q=&ordem=` | público | Lista com filtro, busca e ordem (`menor`, `maior`) |
+| GET `/api/pacotes?regiao=&q=&ordem=&categoria=` | público | Lista com filtro, busca, categoria e ordem (`menor`, `maior`) |
 | GET `/api/pacotes/<slug>` · `/saidas` | público | Detalhe e saídas com vagas |
 | POST `/api/reservas` | cliente | Cria reserva (`pessoas`, `itens`, `plano` opcional) |
 | GET `/api/reservas?status=` · `/<id>` | logado | Lista e detalhe (cliente: só as suas) |
@@ -133,7 +133,8 @@ Todas as respostas são JSON. Erros seguem sempre `{"erro": {"codigo", "mensagem
 | PATCH `/api/orcamentos/<id>` | equipe | Muda status, resposta e valor estimado |
 | POST `/api/orcamentos/<id>/reserva` | equipe | Gera a reserva do pacote do destino para um cliente (`cliente_email`) e fecha o pedido |
 | GET `/api/clientes` | equipe | Lista de clientes |
-| POST `/api/admin/pacotes` · PATCH `/<slug>` | admin | Cria e edita pacotes |
+| GET · POST `/api/admin/pacotes` · PATCH · DELETE `/<slug>` | admin | Lista (com inativos), cria, edita e exclui pacotes (409 se há reservas) |
+| POST `/api/admin/saidas` · PATCH · DELETE `/<id>` | admin | Gerencia datas e vagas das saídas |
 | POST `/api/admin/saidas` | admin | Cria saída |
 | PATCH `/api/admin/usuarios/<id>/papel` | admin | Muda o papel (nunca o próprio) |
 

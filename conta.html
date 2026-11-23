@@ -92,6 +92,12 @@
                     <p id="destinos-aviso" role="status"></p>
                     <div id="lista-destinos-adm" aria-live="polite"></div>
                 </section>
+                <section id="pacotes-area" hidden>
+                    <h3>Pacotes (administração)</h3>
+                    <p><button type="button" class="btn" id="novo-pacote">Novo pacote</button></p>
+                    <p id="pacotes-aviso" role="status"></p>
+                    <div id="lista-pacotes-adm" aria-live="polite"></div>
+                </section>
             </div>
         </div>
     </section>
@@ -119,6 +125,36 @@
             <label><input type="checkbox" name="publicado"> Publicado (visível no site)</label>
             <button type="submit" class="btn">Salvar</button>
             <button type="button" class="btn-borda" id="cancelar-destino">Cancelar</button>
+            <p class="reserva-resumo" role="alert"></p>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-pacote" aria-labelledby="dlg-pacote-titulo">
+        <form id="form-pacote" class="reserva" novalidate>
+            <h3 id="dlg-pacote-titulo">Novo pacote</h3>
+            <label class="campo">Nome <input name="nome" maxlength="80" required></label>
+            <label class="campo">Destino <select name="destino_slug" required></select></label>
+            <label class="campo">Descrição (mín. 10 caracteres) <textarea name="descricao" rows="3" maxlength="400" required></textarea></label>
+            <label class="campo">Dias <input name="dias" type="number" min="1" max="30" required></label>
+            <label class="campo">Noites <input name="noites" type="number" min="0" max="29" required></label>
+            <label class="campo">Transporte <select name="transporte"><option value="aviao">Aéreo</option><option value="onibus">Ônibus</option><option value="translado">Translado</option><option value="local">Transporte local</option></select></label>
+            <label class="campo">Perfil <select name="perfil"><option value="praia">Praia</option><option value="estrada">Estrada</option></select></label>
+            <label class="campo">Valor por pessoa (R$) <input name="preco" type="number" min="100" max="100000" required></label>
+            <label class="campo">Valor para casal (R$, opcional) <input name="preco_casal" type="number" min="100" max="200000"></label>
+            <fieldset class="campo"><legend>Categorias (nacional ou internacional vem do destino)</legend>
+                <label><input type="checkbox" name="categorias" value="familiar"> Familiar</label> <label><input type="checkbox" name="categorias" value="romantico"> Romântico</label> <label><input type="checkbox" name="categorias" value="excursao"> Excursão</label> <label><input type="checkbox" name="categorias" value="promocional"> Promocional</label>
+            </fieldset>
+            <label class="campo">Hospedagem <input name="hospedagem" maxlength="200"></label>
+            <label class="campo">Alimentação <input name="alimentacao" maxlength="200"></label>
+            <label class="campo">Passeios inclusos (um por linha) <textarea name="passeios" rows="3"></textarea></label>
+            <label class="campo">Serviços não inclusos (um por linha) <textarea name="nao_inclui" rows="3"></textarea></label>
+            <fieldset class="campo"><legend>Formas de pagamento</legend>
+                <label><input type="checkbox" name="formas_pagamento" value="pix"> Pix</label> <label><input type="checkbox" name="formas_pagamento" value="cartao"> Cartão</label> <label><input type="checkbox" name="formas_pagamento" value="boleto"> Boleto</label>
+            </fieldset>
+            <label class="campo">Condições comerciais <textarea name="condicoes" rows="3" maxlength="500"></textarea></label>
+            <label><input type="checkbox" name="ativo" checked> Ativo (visível no site)</label>
+            <button type="submit" class="btn">Salvar</button>
+            <button type="button" class="btn-borda" id="cancelar-pacote">Cancelar</button>
             <p class="reserva-resumo" role="alert"></p>
         </form>
     </dialog>

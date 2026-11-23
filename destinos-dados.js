@@ -1,4 +1,4 @@
-// Gerado por backend/exportar_destinos.py. Dados demonstrativos: não edite à mão.
+// Gerado por backend/exportar_dados.py. Dados demonstrativos: não edite à mão.
 window.DESTINOS_DEMO = [
  {
   "slug": "jericoacoara",

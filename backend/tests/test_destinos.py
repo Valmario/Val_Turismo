@@ -78,7 +78,8 @@ def test_migracao_de_banco_antigo_mantem_pacotes_e_preenche_o_catalogo(tmp_path)
     assert app.test_client().get('/api/pacotes/gramado').json['destino'] == 'Gramado'
 
 
-def test_copia_estatica_dos_destinos_esta_em_dia():
+def test_copia_estatica_esta_em_dia():
     from backend.app.config import RAIZ
-    from backend.exportar_destinos import conteudo
-    assert (RAIZ / 'destinos-dados.js').read_text(encoding='utf-8') == conteudo(), 'rode: python -m backend.exportar_destinos'
+    from backend.exportar_dados import conteudos
+    for nome, texto in conteudos().items():
+        assert (RAIZ / nome).read_text(encoding='utf-8') == texto, 'rode: python -m backend.exportar_dados'

@@ -5,6 +5,7 @@
   O número completo e o CVV nunca são gravados, só os 4 últimos dígitos.
 - boleto: fica pendente até a equipe marcar como compensado.
 """
+import json
 import re
 import secrets
 from datetime import date
@@ -38,6 +39,10 @@ def pagar(usuario, reserva_id, dados):
     reserva = reserva_service.obter(usuario, reserva_id)
     if reserva['status'] != 'pendente':
         raise Conflito(f"Esta reserva está {reserva['status']} e não aceita pagamento.")
+    for i in reserva['itens']:  # cada pacote define as formas de pagamento que aceita
+        formas = json.loads(conexao().execute('SELECT formas_pagamento FROM pacotes WHERE slug = ?', (i['pacote'],)).fetchone()['formas_pagamento'])
+        if metodo not in formas:
+            raise ErroValidacao('Forma de pagamento indisponível.', {'metodo': f"O pacote {i['nome']} não aceita {metodo}. Aceita: {', '.join(formas)}."})
     final, status = None, 'aprovado'
     if metodo == 'cartao':
         final = _cartao(dados.get('cartao'))

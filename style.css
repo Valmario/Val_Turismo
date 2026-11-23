@@ -2919,3 +2919,43 @@ img.falhou{
         gap: 8px;
     }
 }
+
+/* ===== Módulo de pacotes: selos de categoria, próxima saída e valor para casal ===== */
+.pacote-corpo .pacote-selos{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.pacote-selos span{
+    padding: 2px 9px;
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--azul) 14%, transparent);
+    color: var(--azul);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.pacote-selos .selo-promocional{
+    background: var(--laranja);
+    color: #1a1a1a;
+}
+
+.pacote-corpo .pacote-saida{
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.pacote-corpo .pacote-esgotado{
+    font-weight: 700;
+    color: var(--laranja-btn);
+}
+
+.pacote-casal{
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+}

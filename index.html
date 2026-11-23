@@ -25,6 +25,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./style.css">
+    <script src="./pacotes-dados.js" defer></script>
     <script src="./script.js" defer></script>
 </head>
 <body>
@@ -240,6 +241,15 @@
 
         <div class="busca">
             <input type="search" id="busca" placeholder="Buscar destino" aria-label="Buscar destino">
+            <select id="categoria" aria-label="Filtrar por categoria">
+                <option value="">Todas as categorias</option>
+                <option value="nacional">Nacionais</option>
+                <option value="internacional">Internacionais</option>
+                <option value="familiar">Familiares</option>
+                <option value="romantico">Românticos</option>
+                <option value="excursao">Excursões</option>
+                <option value="promocional">Promocionais</option>
+            </select>
             <select id="ordem" aria-label="Ordenar pacotes">
                 <option value="padrao">Ordem da agência</option>
                 <option value="menor">Menor preço</option>

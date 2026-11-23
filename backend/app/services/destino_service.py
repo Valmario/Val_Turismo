@@ -70,15 +70,15 @@ def obter(slug, com_rascunhos=False):
 
 
 # ---- administração (somente admin) ----
-def _lista(v, campo, maximo=10, escolhas=None):
+def _lista(v, campo, maximo=10, escolhas=None, minimo=1):
     bruto = v.dados.get(campo)
     itens = bruto.splitlines() if isinstance(bruto, str) else bruto  # a tela envia um item por linha
     if not isinstance(itens, list) or not all(isinstance(i, str) for i in itens):
         v.erro(campo, 'Envie uma lista de textos.')
         return None
     itens = [i.strip() for i in itens if i.strip()]
-    if not 1 <= len(itens) <= maximo or any(not 2 <= len(i) <= 80 for i in itens):
-        v.erro(campo, f'Informe de 1 a {maximo} itens, com 2 a 80 caracteres cada.')
+    if not minimo <= len(itens) <= maximo or any(not 2 <= len(i) <= 80 for i in itens):
+        v.erro(campo, f'Informe de {minimo} a {maximo} itens, com 2 a 80 caracteres cada.')
     elif escolhas and not set(itens) <= set(escolhas):
         v.erro(campo, 'Categoria inválida. Opções: ' + ', '.join(escolhas) + '.')
     else:

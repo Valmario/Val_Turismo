@@ -12,12 +12,13 @@ botaoTema.addEventListener('click', () => {
 
 // Filtro por região, busca por nome e ordem por preço.
 const filtros = document.querySelectorAll('.filtro');
-const pacotes = document.querySelectorAll('.pacote');
+const pacotes = [...document.querySelectorAll('.pacote')]; // lista viva: hidratar() acrescenta e tira cards conforme o banco
 const busca = document.getElementById('busca');
 const ordem = document.getElementById('ordem');
 const lista = document.querySelector('.list-pacotes');
 const semResultado = document.getElementById('sem-resultado');
-const original = [...pacotes];
+const categoria = document.getElementById('categoria');
+const no = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
 const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const precoDe = p => Number(p.querySelector('.pacote-preco').textContent.replace(/\D/g, ''));
 let regiao = 'todos';
@@ -29,10 +30,10 @@ let pagina = 1;
 function desenhar() {
     const termo = semAcento(busca.value.trim());
     const sinal = ordem.value === 'menor' ? 1 : ordem.value === 'maior' ? -1 : 0;
-    const ordenados = sinal ? [...original].sort((a, b) => sinal * (precoDe(a) - precoDe(b))) : original;
+    const ordenados = sinal ? [...pacotes].sort((a, b) => sinal * (precoDe(a) - precoDe(b))) : pacotes;
     const achados = ordenados.filter(p => {
         const texto = semAcento(`${p.querySelector('h3').textContent} ${p.dataset.destino} ${p.querySelector('.pacote-local').textContent}`);
-        return (regiao === 'todos' || p.dataset.regiao === regiao) && texto.includes(termo);
+        return (regiao === 'todos' || p.dataset.regiao === regiao) && (!categoria.value || (p.dataset.categorias || '').split(' ').includes(categoria.value)) && texto.includes(termo);
     });
     const total = Math.ceil(achados.length / POR_PAGINA);
     pagina = Math.min(Math.max(pagina, 1), Math.max(total, 1));
@@ -66,6 +67,7 @@ filtros.forEach(filtro => filtro.addEventListener('click', () => {
 }));
 busca.addEventListener('input', aplicar);
 ordem.addEventListener('change', aplicar);
+categoria.addEventListener('change', aplicar);
 desenhar();
 
 // Fotos dos destinos: images/destinos/<slug>/capa.jpg e 1.jpg até 5.jpg.
@@ -82,29 +84,34 @@ const carregar = src => new Promise((ok, falha) => {
     img.onerror = falha;
     img.src = src;
 });
-const pasta = pacote => `./images/destinos/${pacote.dataset.slug}`;
+const pasta = pacote => `./images/destinos/${pacote.dataset.destinoSlug || pacote.dataset.slug}`; // a galeria do pacote é a do destino
 
 const comCapa = [];
 
-pacotes.forEach(pacote => {
-    // Sem foto de capa, fica o degradê com a sigla do estado.
-    comCapa.push(carregar(`${pasta(pacote)}/capa.jpg`).then(img => {
-        img.alt = '';
-        pacote.querySelector('.pacote-capa').prepend(img);
-        return pacote;
-    }, () => null));
-
-    const ver = document.createElement('button');
-    ver.type = 'button';
-    ver.className = 'btn btn-sec';
-    ver.textContent = 'Ver fotos';
-    pacote.querySelector('a.btn').before(ver);
-
-    pacote.addEventListener('click', e => {
-        if (e.target.closest('a')) e.preventDefault(); // "Quero este pacote" abre a janela com as opções de viagem
-        abrir(pacote);
-    });
-});
+// Liga um card: capa, botão "Ver fotos" e clique. Pode rodar de novo no mesmo card (depois de hidratar) sem duplicar nada.
+function iniciarCard(pacote) {
+    if (!pacote.dataset.ligado) {
+        pacote.dataset.ligado = '1';
+        // Sem foto de capa, fica o degradê com a sigla do estado.
+        comCapa.push(carregar(`${pasta(pacote)}/capa.jpg`).then(img => {
+            img.alt = '';
+            pacote.querySelector('.pacote-capa').prepend(img);
+            return pacote;
+        }, () => null));
+        pacote.addEventListener('click', e => {
+            if (e.target.closest('a')) e.preventDefault(); // "Quero este pacote" abre a janela com as opções de viagem
+            abrir(pacote);
+        });
+    }
+    if (!pacote.querySelector('.btn-sec')) {
+        const ver = document.createElement('button');
+        ver.type = 'button';
+        ver.className = 'btn btn-sec';
+        ver.textContent = 'Ver fotos';
+        pacote.querySelector('a.btn').before(ver);
+    }
+}
+pacotes.forEach(iniciarCard);
 
 async function abrir(pacote) {
     const nome = pacote.dataset.destino; // o texto alternativo das fotos usa o lugar, não o nome do pacote
@@ -154,10 +161,13 @@ const MAX_PESSOAS = 10;
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dataBR = iso => new Date(`${iso}T12:00`).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
 const reais = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+const dataCurta = d => new Date(`${d}T12:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+const retornoDe = (saida, dias) => { const d = new Date(`${saida}T12:00`); d.setDate(d.getDate() + dias - 1); return iso(d); }; // retorno = saída + dias - 1
 
 function montarReserva(pacote) {
     const preco = Number(pacote.querySelector('.pacote-preco').textContent.replace(/\D/g, ''));
     const nome = pacote.querySelector('h3').textContent;
+    const casal = Number(pacote.dataset.casal) || 0, dias = Number(pacote.dataset.dias) || 0; // casal: valor total para 2 pessoas
     const hoje = new Date();
     const saidas = [];
     const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 7);
@@ -182,7 +192,7 @@ function montarReserva(pacote) {
         <fieldset>
             <legend>Quando você quer ir?</legend>
             <label><input type="radio" name="modo" value="saida" checked> Saídas da agência</label>
-            <select name="saida" aria-label="Saídas da agência">${saidas.map(s => `<option value="${s}">${dataBR(s)}</option>`).join('')}</select>
+            <select name="saida" aria-label="Saídas da agência">${saidas.map(s => `<option value="${s}">${dataBR(s)}${dias ? ` até ${dataCurta(retornoDe(s, dias))}` : ''}</option>`).join('')}</select>
             <label><input type="radio" name="modo" value="outra"> Escolher outra data</label>
             <input type="date" name="outra" aria-label="Data desejada" min="${iso(minimo)}" max="${iso(limite)}" disabled>
             <small>Datas fora das saídas da agência ficam sujeitas a confirmação.</small>
@@ -194,9 +204,10 @@ function montarReserva(pacote) {
     const saida = form.elements.saida, outra = form.elements.outra, saida_ = form.querySelector('output');
     const modo = () => form.elements.modo.value;
     const pessoas = () => Number(saida_.textContent);
+    const valorTotal = () => pessoas() === 2 && casal ? casal : preco * pessoas(); // duas pessoas pagam o valor para casal, se houver
     const total = () => {
-        form.querySelector('.reserva-total strong').textContent = reais(preco * pessoas());
-        form.querySelector('.reserva-total small').textContent = `${pessoas()} ${pessoas() === 1 ? 'pessoa' : 'pessoas'}`;
+        form.querySelector('.reserva-total strong').textContent = reais(valorTotal());
+        form.querySelector('.reserva-total small').textContent = `${pessoas()} ${pessoas() === 1 ? 'pessoa' : 'pessoas'}${pessoas() === 2 && casal ? ', valor para casal' : ''}`;
     };
     form.querySelector('.menos').addEventListener('click', () => { saida_.textContent = Math.max(1, pessoas() - 1); total(); });
     form.querySelector('.mais').addEventListener('click', () => { saida_.textContent = Math.min(MAX_PESSOAS, pessoas() + 1); total(); });
@@ -212,7 +223,7 @@ function montarReserva(pacote) {
             return;
         }
         const texto = `Olá! Sou ${form.elements.nome.value.trim()} (${form.elements.contato.value.trim()}). Quero o pacote ${nome} (${pacote.dataset.destino}) para ${pessoas()} ${pessoas() === 1 ? 'pessoa' : 'pessoas'}, ` +
-            `${modo() === 'saida' ? 'saída' : 'data desejada'} ${dataBR(data)}. Total estimado: ${reais(preco * pessoas())}.`;
+            `${modo() === 'saida' ? 'saída' : 'data desejada'} ${dataBR(data)}. Total estimado: ${reais(valorTotal())}.`;
         if (WHATSAPP) { window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener'); return; }
         resumo.textContent = `${texto} Envie este resumo à agência para confirmar.`;
         navigator.clipboard?.writeText(texto).catch(() => {}); // copiar é só um bônus; pode ser negado
@@ -224,11 +235,79 @@ function montarReserva(pacote) {
         const lista = r && r.ok ? await r.json() : [];
         if (!lista.length) return;
         form.dataset.api = '1';
-        saida.replaceChildren(...lista.map(x => new Option(`${dataBR(x.data)} (${x.vagas_disponiveis} vagas)`, x.id)));
+        saida.replaceChildren(...lista.map(x => new Option(`${dataBR(x.data)} até ${dataCurta(x.retorno)} (${x.vagas_disponiveis} vagas)`, x.id)));
         form.querySelectorAll('[name=nome], [name=contato]').forEach(i => { i.required = false; i.closest('label').hidden = true; }); // a conta já tem esses dados
     });
     return form;
 }
+
+// Hidratação: a página nasce com os 12 cards em HTML. Aqui eles são completados com os dados do banco (preço, valor para casal, categorias,
+// próxima saída e vagas, o que está incluso, condições). Cards novos criados pelo admin entram, pacotes desativados ou excluídos saem.
+// Sem servidor, usa a cópia pacotes-dados.js (sem datas e vagas, que só a API conhece).
+const TRANSPORTE = { aviao: 'avião', onibus: 'ônibus', translado: 'translado' };
+const ROTULO_CATEGORIA = { nacional: 'Nacional', internacional: 'Internacional', familiar: 'Familiar', romantico: 'Romântico', excursao: 'Excursão', promocional: 'Promocional' };
+const ROTULO_FORMA = { pix: 'Pix', cartao: 'Cartão', boleto: 'Boleto' };
+
+function corpoPacote(p) {
+    const info = (texto, classe = '') => no('p', { className: `pacote-info ${classe}`.trim(), textContent: texto });
+    const s = p.proxima_saida;
+    return [
+        no('p', { className: 'pacote-selos' }, ...p.categorias.map(c => no('span', { className: `selo-${c}`, textContent: ROTULO_CATEGORIA[c] || c }))),
+        no('h3', { textContent: p.nome }),
+        no('p', { className: 'pacote-local', textContent: `${p.destino} · ${p.uf || p.pais}` }),
+        no('p', { textContent: p.descricao }),
+        info(`${p.dias} dias · ${p.noites} noites`),
+        ...(p.transporte !== 'local' ? [info(`Saída de Fortaleza · ${TRANSPORTE[p.transporte]}`)] : []),
+        ...(s ? [info(`Próxima saída: ${dataCurta(s.data)} a ${dataCurta(s.retorno)} · ${s.vagas_disponiveis} ${s.vagas_disponiveis === 1 ? 'vaga' : 'vagas'}`, 'pacote-saida')]
+            : p.esgotado ? [info('Esgotado nas próximas saídas', 'pacote-esgotado')] : []),
+        no('p', {}, 'a partir de ', no('strong', { className: 'pacote-preco', textContent: reais(p.preco) }), ' por pessoa',
+            ...(p.preco_casal ? [no('br'), no('small', { className: 'pacote-casal', textContent: `Casal: ${reais(p.preco_casal)}` })] : [])),
+        no('button', { type: 'button', className: 'btn btn-sec', textContent: 'Ver fotos' }),
+        no('a', { href: '#planos', className: 'btn', textContent: 'Quero este pacote' })
+    ];
+}
+
+// O que está incluso, o que não está, formas de pagamento e condições: aparece só na janela de detalhes (mesmo estilo do guia da cidade).
+function detalhesPacote(p) {
+    const lista = itens => no('ul', {}, ...itens.map(i => no('li', { textContent: i })));
+    const incluso = [`Transporte: ${{ aviao: 'avião', onibus: 'ônibus', translado: 'translado', local: 'transporte local' }[p.transporte]}`,
+        ...(p.hospedagem ? [`Hospedagem: ${p.hospedagem}`] : []), ...(p.alimentacao ? [`Alimentação: ${p.alimentacao}`] : []), ...p.passeios.map(x => `Passeio: ${x}`)];
+    return no('div', { className: 'guia guia-pacote' }, no('h4', { textContent: 'O que está incluso' }), lista(incluso),
+        ...(p.nao_inclui.length ? [no('h4', { textContent: 'Não incluso' }), lista(p.nao_inclui)] : []),
+        no('h4', { textContent: 'Formas de pagamento' }), no('p', { textContent: p.formas_pagamento.map(f => ROTULO_FORMA[f] || f).join(', ') }),
+        ...(p.condicoes ? [no('h4', { textContent: 'Condições comerciais' }), no('p', { textContent: p.condicoes })] : []));
+}
+
+function hidratar(dados) {
+    const slugs = new Set(dados.map(p => p.slug));
+    pacotes.filter(c => !slugs.has(c.dataset.slug)).forEach(c => { pacotes.splice(pacotes.indexOf(c), 1); c.remove(); });
+    for (const p of dados) {
+        let card = pacotes.find(c => c.dataset.slug === p.slug);
+        if (!card) {
+            card = no('article', { className: 'pacote' }, no('div', { className: 'pacote-capa', textContent: p.uf || 'INT' }), no('div', { className: 'pacote-corpo' }));
+            card.querySelector('.pacote-capa').setAttribute('aria-hidden', 'true');
+            pacotes.push(card);
+        }
+        Object.assign(card.dataset, { regiao: p.regiao, slug: p.slug, perfil: p.perfil, destino: p.destino, destinoSlug: p.destino_slug, fotos: p.fotos,
+            dias: p.dias, categorias: p.categorias.join(' '), casal: p.preco_casal || '' });
+        const corpo = card.querySelector('.pacote-corpo');
+        corpo.replaceChildren(...corpoPacote(p));
+        card.querySelector('.guia-pacote')?.remove();
+        const guia = card.querySelector('.guia'); // o guia da cidade; o bloco do pacote vem antes dele
+        if (guia) guia.before(detalhesPacote(p)); else corpo.after(detalhesPacote(p));
+        iniciarCard(card);
+    }
+}
+
+hidratar(window.PACOTES_DEMO || []);
+desenhar();
+apiOnline.then(async ok => {
+    const r = ok ? await fetch('/api/pacotes').catch(() => null) : null;
+    if (!r || !r.ok) return;
+    hidratar(await r.json());
+    desenhar();
+    preencherDestinos(); preencherSugestoes();
+});
 
 // Fecha ao clicar no fundo ou no ×. ESC já é nativo.
 detalhe.addEventListener('click', e => {
@@ -343,9 +422,12 @@ const okOrc = orcamento.querySelector('.orc-ok');
 const qtdOrc = formOrc.querySelector('output');
 const NOMES_SERVICO = { hospedagem: 'Hospedagem', roteiro: 'Roteiro personalizado' };
 const CAMPO_DA_API = { data_desejada: 'data' };  // nome do campo no back-end -> nome no formulário
-const no = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
 let servicoOrc = 'hospedagem';
-formOrc.destino.append(...[...pacotes].map(p => new Option(`${p.dataset.destino} (${p.querySelector('.pacote-local').textContent.split(' · ')[1]})`, p.dataset.slug)));
+function preencherDestinos() { // roda de novo depois que a API traz pacotes novos
+    const tem = new Set([...formOrc.destino.options].map(o => o.value));
+    formOrc.destino.append(...pacotes.filter(p => !tem.has(p.dataset.slug)).map(p => new Option(`${p.dataset.destino} (${p.querySelector('.pacote-local').textContent.split(' · ')[1]})`, p.dataset.slug)));
+}
+preencherDestinos();
 formOrc.querySelector('.menos').addEventListener('click', () => { qtdOrc.textContent = Math.max(1, qtdOrc.textContent - 1); });
 formOrc.querySelector('.mais').addEventListener('click', () => { qtdOrc.textContent = Math.min(MAX_PESSOAS, Number(qtdOrc.textContent) + 1); });
 formOrc.data.min = iso(new Date());
@@ -522,7 +604,12 @@ pontos.forEach((b, i) => b.addEventListener('click', () => { clearInterval(giro)
 
 // Busca no banner: preenche a busca e o filtro de região dos pacotes e leva até a lista.
 const formBuscaHero = document.getElementById('busca-hero');
-document.getElementById('lista-destinos').append(...[...new Set([...pacotes].map(p => p.dataset.destino))].map(d => new Option(d)));
+const listaDestinos = document.getElementById('lista-destinos');
+function preencherSugestoes() {
+    const tem = new Set([...listaDestinos.options].map(o => o.value));
+    listaDestinos.append(...[...new Set(pacotes.map(p => p.dataset.destino))].filter(d => !tem.has(d)).map(d => new Option(d)));
+}
+preencherSugestoes();
 formBuscaHero.addEventListener('submit', e => {
     e.preventDefault();
     busca.value = formBuscaHero.destino.value;

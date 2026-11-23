@@ -41,17 +41,25 @@ CREATE TABLE IF NOT EXISTS destinos (
 );
 
 CREATE TABLE IF NOT EXISTS pacotes (
-    id               INTEGER PRIMARY KEY,
-    destino_id       INTEGER NOT NULL REFERENCES destinos(id),
-    slug             TEXT    NOT NULL UNIQUE,
-    nome             TEXT    NOT NULL,
-    descricao        TEXT    NOT NULL,
-    dias             INTEGER NOT NULL CHECK (dias > 0),
-    noites           INTEGER NOT NULL CHECK (noites >= 0),
-    transporte       TEXT    NOT NULL CHECK (transporte IN ('aviao', 'translado', 'local')),
-    perfil           TEXT    NOT NULL CHECK (perfil IN ('praia', 'estrada')),
-    preco_centavos   INTEGER NOT NULL CHECK (preco_centavos > 0),
-    ativo            INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
+    id                    INTEGER PRIMARY KEY,
+    destino_id            INTEGER NOT NULL REFERENCES destinos(id),
+    slug                  TEXT    NOT NULL UNIQUE,
+    nome                  TEXT    NOT NULL,
+    descricao             TEXT    NOT NULL,
+    dias                  INTEGER NOT NULL CHECK (dias > 0),
+    noites                INTEGER NOT NULL CHECK (noites >= 0),
+    transporte            TEXT    NOT NULL CHECK (transporte IN ('aviao', 'onibus', 'translado', 'local')),
+    perfil                TEXT    NOT NULL CHECK (perfil IN ('praia', 'estrada')),
+    preco_centavos        INTEGER NOT NULL CHECK (preco_centavos > 0),        -- por pessoa
+    preco_casal_centavos  INTEGER CHECK (preco_casal_centavos IS NULL OR preco_casal_centavos > 0),  -- total para 2 pessoas
+    hospedagem            TEXT    NOT NULL DEFAULT '',
+    alimentacao           TEXT    NOT NULL DEFAULT '',
+    categorias            TEXT    NOT NULL DEFAULT '[]',   -- familiar, romantico, excursao, promocional (nacional/internacional vêm do destino)
+    passeios              TEXT    NOT NULL DEFAULT '[]',   -- passeios inclusos
+    nao_inclui            TEXT    NOT NULL DEFAULT '[]',   -- serviços não inclusos
+    formas_pagamento      TEXT    NOT NULL DEFAULT '["pix","cartao","boleto"]',
+    condicoes             TEXT    NOT NULL DEFAULT '',
+    ativo                 INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
 );
 
 -- Saídas = datas oferecidas pela agência, com controle de vagas.

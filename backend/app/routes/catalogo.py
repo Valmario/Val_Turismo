@@ -25,7 +25,8 @@ def destino(slug):
 
 @bp.get('/pacotes')
 def pacotes():
-    return jsonify(cat.listar_pacotes(request.args.get('regiao'), request.args.get('q'), request.args.get('ordem')))
+    a = request.args
+    return jsonify(cat.listar_pacotes(a.get('regiao'), a.get('q'), a.get('ordem'), a.get('categoria')))
 
 
 @bp.get('/pacotes/<slug>')

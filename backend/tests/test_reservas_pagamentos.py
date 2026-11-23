@@ -12,7 +12,7 @@ def reservar(c, **extra):
 def test_reserva_simples_calcula_total_e_baixa_vagas(como):
     c = como('davi')
     r, s = reservar(c)
-    assert r.status_code == 201 and r.json['valor_total_centavos'] == 2490 * 100 * 2 and r.json['status'] == 'pendente'
+    assert r.status_code == 201 and r.json['valor_total_centavos'] == 4580 * 100 and r.json['status'] == 'pendente'  # 2 pessoas pagam o valor para casal
     assert primeira_saida(c)['vagas_disponiveis'] == s['vagas_disponiveis'] - 2
 
 

@@ -279,6 +279,81 @@ async function listarDestinosAdm() {
     $('#lista-destinos-adm').replaceChildren(...lista.map(cartaoDestino));
 }
 
+// ---- pacotes (só admin): cadastrar, editar preços/condições, ativar e gerir saídas (datas e vagas) ----
+const fp = $('#form-pacote'), dlgp = $('#dlg-pacote');
+let editandoP = null;
+const REAIS_CAMPOS = ['nome', 'descricao', 'dias', 'noites', 'transporte', 'perfil', 'preco', 'hospedagem', 'alimentacao', 'condicoes'];
+
+async function abrirPacote(p) {
+    editandoP = p ? p.slug : null;
+    fp.reset();
+    $('#dlg-pacote-titulo').textContent = p ? `Editar: ${p.nome}` : 'Novo pacote';
+    if (!fp.destino_slug.options.length) fp.destino_slug.append(...(await api('/admin/destinos')).map(d => new Option(d.nome, d.slug)));
+    if (p) {
+        for (const k of REAIS_CAMPOS) fp[k].value = p[k];
+        fp.destino_slug.value = p.destino_slug;
+        fp.preco_casal.value = p.preco_casal || '';
+        for (const k of ['passeios', 'nao_inclui']) fp[k].value = p[k].join('\n');
+        for (const k of ['categorias', 'formas_pagamento']) fp.querySelectorAll(`[name=${k}]`).forEach(c => { c.checked = p[k].includes(c.value); });
+        fp.ativo.checked = p.ativo;
+    } else fp.querySelectorAll('[name=formas_pagamento]').forEach(c => { c.checked = true; });
+    resumo(fp).textContent = '';
+    dlgp.showModal();
+}
+
+fp.addEventListener('submit', async e => {
+    e.preventDefault();
+    const marcados = k => [...fp.querySelectorAll(`[name=${k}]:checked`)].map(c => c.value);
+    const corpo = { destino_slug: fp.destino_slug.value, passeios: fp.passeios.value, nao_inclui: fp.nao_inclui.value, categorias: marcados('categorias'),
+        formas_pagamento: marcados('formas_pagamento'), ativo: fp.ativo.checked, preco_casal: fp.preco_casal.value === '' ? null : Number(fp.preco_casal.value) };
+    for (const k of REAIS_CAMPOS) corpo[k] = ['dias', 'noites', 'preco'].includes(k) ? (fp[k].value === '' ? null : Number(fp[k].value)) : fp[k].value;
+    try {
+        await api(editandoP ? `/admin/pacotes/${editandoP}` : '/admin/pacotes', { metodo: editandoP ? 'PATCH' : 'POST', corpo });
+        dlgp.close();
+        await listarPacotesAdm();
+    } catch (err) { resumo(fp).textContent = msgCampos(err); }
+});
+$('#cancelar-pacote').addEventListener('click', () => dlgp.close());
+$('#novo-pacote').addEventListener('click', () => abrirPacote(null));
+
+function linhaSaida(s, tentar) {
+    const data = el('input', { type: 'date', value: s.data, ariaLabel: 'Data de saída' });
+    const vagas = el('input', { type: 'number', min: 1, max: 200, value: s.vagas_total, ariaLabel: 'Total de vagas' });
+    const botao = (t, fn) => el('button', { type: 'button', className: 'btn-borda', textContent: t, onclick: fn });
+    return el('div', { className: 'orc-edicao saida-adm' }, data, vagas,
+        el('span', { textContent: `${s.vagas_total - s.vagas_disponiveis} reservada(s) · volta ${dataBR(s.retorno)}` }),
+        botao('Salvar', () => tentar(() => api(`/admin/saidas/${s.id}`, { metodo: 'PATCH', corpo: { data: data.value, vagas: Number(vagas.value) } }))),
+        botao('Excluir', () => { if (confirm(`Excluir a saída de ${dataBR(s.data)}?`)) tentar(() => api(`/admin/saidas/${s.id}`, { metodo: 'DELETE' })); }));
+}
+
+function cartaoPacote(p) {
+    const caixa = el('article', { className: 'conta-reserva', id: `adm-${p.slug}` });
+    const estado = el('span', { className: `estado ${p.ativo ? '' : 'pendente'}`, textContent: p.ativo ? 'Ativo' : 'Inativo' });
+    caixa.append(el('p', {}, el('strong', { textContent: `${p.nome} ` }), estado),
+        el('p', { textContent: `${p.destino} · ${p.dias}d/${p.noites}n · ${reais(p.preco * 100)} por pessoa${p.preco_casal ? ` · casal ${reais(p.preco_casal * 100)}` : ''} · ${p.categorias.join(', ')} · ${p.vagas} vaga(s)` }));
+    const botao = (texto, fn) => el('button', { type: 'button', className: 'btn-borda', textContent: texto, onclick: fn });
+    const tentar = async fn => { try { await fn(); await listarPacotesAdm(); } catch (err) { $('#pacotes-aviso').textContent = msgCampos(err); } };
+    caixa.append(el('div', { className: 'orc-edicao' },
+        botao('Editar', () => abrirPacote(p)),
+        botao(p.ativo ? 'Desativar' : 'Ativar', () => tentar(() => api(`/admin/pacotes/${p.slug}`, { metodo: 'PATCH', corpo: { ativo: !p.ativo } }))),
+        botao('Excluir', () => { if (confirm(`Excluir o pacote "${p.nome}"? Isso não pode ser desfeito.`)) tentar(() => api(`/admin/pacotes/${p.slug}`, { metodo: 'DELETE' })); })));
+    const nova = el('input', { type: 'date', ariaLabel: 'Nova data de saída' });
+    const novas = el('input', { type: 'number', min: 1, max: 200, value: 8, ariaLabel: 'Vagas da nova saída' });
+    caixa.append(el('details', { open: p.saidas_admin.length <= 3 }, el('summary', { textContent: `Saídas (${p.saidas_admin.length})` }),
+        ...p.saidas_admin.map(s => linhaSaida(s, tentar)),
+        el('div', { className: 'orc-edicao saida-adm' }, nova, novas,
+            botao('Adicionar saída', () => tentar(() => api('/admin/saidas', { metodo: 'POST', corpo: { pacote: p.slug, data: nova.value, vagas: Number(novas.value) } }))))));
+    return caixa;
+}
+
+async function listarPacotesAdm() {
+    $('#pacotes-aviso').textContent = '';
+    const abertos = new Set([...document.querySelectorAll('#lista-pacotes-adm details[open]')].map(d => d.parentElement.id));
+    const lista = await api('/admin/pacotes');
+    $('#lista-pacotes-adm').replaceChildren(...lista.map(cartaoPacote));
+    abertos.forEach(id => { const d = document.getElementById(id)?.querySelector('details'); if (d) d.open = true; });
+}
+
 let usuario = null;
 async function iniciar() {
     try { usuario = await api('/auth/eu'); } catch (e) {
@@ -298,7 +373,8 @@ async function iniciar() {
     $('#orcamentos-area').hidden = usuario.papel === 'cliente';
     if (usuario.papel !== 'cliente') await Promise.all([listarOrcamentos(), resumoOrcamentos()]);
     $('#destinos-area').hidden = usuario.papel !== 'admin';
-    if (usuario.papel === 'admin') await listarDestinosAdm();
+    $('#pacotes-area').hidden = usuario.papel !== 'admin';
+    if (usuario.papel === 'admin') await Promise.all([listarDestinosAdm(), listarPacotesAdm()]);
 }
 
 iniciar();

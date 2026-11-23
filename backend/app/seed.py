@@ -5,6 +5,7 @@ from datetime import timedelta
 from werkzeug.security import generate_password_hash
 
 from .destinos_data import DESTINOS
+from .pacotes_data import CONDICOES_PADRAO, EXTRAS, NAO_INCLUI_PADRAO, casal
 from .seed_data import PACOTES, PERFIL_DO_PLANO, PLANOS, perfil_do_pacote
 from .validators import hoje
 
@@ -26,6 +27,16 @@ def completar_destinos(con):
                      json.dumps(d['atracoes'], ensure_ascii=False), d['epoca'], json.dumps(d['passeios'], ensure_ascii=False), d['lat'], d['lon'], d['fotos'], slug))
 
 
+def completar_pacotes(con):
+    """Preenche hospedagem, alimentação, passeios, valor para casal e condições dos pacotes demonstrativos que ainda não têm."""
+    for p in PACOTES:
+        categorias, hospedagem, alimentacao, passeios = EXTRAS[p['slug']]
+        con.execute('''UPDATE pacotes SET categorias = ?, hospedagem = ?, alimentacao = ?, passeios = ?, nao_inclui = ?, condicoes = ?,
+                       preco_casal_centavos = ? WHERE slug = ? AND length(hospedagem) = 0''',
+                    (json.dumps(categorias), hospedagem, alimentacao, json.dumps(passeios, ensure_ascii=False),
+                     json.dumps(NAO_INCLUI_PADRAO, ensure_ascii=False), CONDICOES_PADRAO, casal(p['preco']) * 100, p['slug']))
+
+
 def popular(con):
     for p in PACOTES:
         con.execute('INSERT OR IGNORE INTO destinos (slug, nome, uf, regiao) VALUES (?,?,?,?)', (p['slug'], p['destino'], p['uf'], p['regiao']))
@@ -40,6 +51,7 @@ def popular(con):
         for k in range(6):  # 6 saídas, uma sexta a cada 14 dias (igual ao front-end)
             con.execute('INSERT INTO saidas (pacote_id, data, vagas_total, vagas_disponiveis) VALUES (?,?,?,?)',
                         (pid, (primeira + timedelta(days=14 * k)).isoformat(), vagas, vagas))
+    completar_pacotes(con)
     for pl in PLANOS:
         con.execute('INSERT INTO planos (nome, lema, perfil) VALUES (?,?,?)', (pl['nome'], pl['lema'], PERFIL_DO_PLANO[pl['nome']]))
     for nome, email, senha, papel, tel, cidade in USUARIOS_DEMO:

@@ -26,7 +26,7 @@ def _validar_item(con, item, indice, pessoas, combo, perfil_plano):
     if not isinstance(item, dict):
         raise ErroValidacao('Item inválido.', {campo: 'Envie um objeto com "pacote".'})
     v.concluir()
-    pacote = con.execute('SELECT id, preco_centavos, perfil FROM pacotes WHERE slug = ? AND ativo = 1', (slug,)).fetchone()
+    pacote = con.execute('SELECT id, preco_centavos, preco_casal_centavos, perfil FROM pacotes WHERE slug = ? AND ativo = 1', (slug,)).fetchone()
     if not pacote:
         raise ErroValidacao('Pacote inexistente.', {campo: f'Pacote "{slug}" não encontrado.'})
     if perfil_plano and pacote['perfil'] != perfil_plano:  # Pé na Areia só praias, Pé na Estrada só serra e natureza
@@ -45,7 +45,10 @@ def _validar_item(con, item, indice, pessoas, combo, perfil_plano):
             raise ErroValidacao('Data inválida.', {campo: f'Use AAAA-MM-DD entre {minimo} e {maximo}.'})
     elif not combo:
         raise ErroValidacao('Informe a data.', {campo: 'Informe saida_id ou data_desejada.'})  # combos têm datas a combinar
-    return {'pacote_id': pacote['id'], 'preco': pacote['preco_centavos'], 'saida_id': saida_id, 'data_desejada': data_desejada}
+    preco = pacote['preco_centavos']
+    if pessoas == 2 and not combo and pacote['preco_casal_centavos']:
+        preco = pacote['preco_casal_centavos'] // 2  # casal: o valor para casal vale como dois preços iguais (centavos sempre pares)
+    return {'pacote_id': pacote['id'], 'preco': preco, 'saida_id': saida_id, 'data_desejada': data_desejada}
 
 
 def criar(usuario, dados):
