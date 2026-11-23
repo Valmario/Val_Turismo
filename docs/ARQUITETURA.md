@@ -135,7 +135,6 @@ Todas as respostas são JSON. Erros seguem sempre `{"erro": {"codigo", "mensagem
 | GET `/api/clientes` | equipe | Lista de clientes |
 | GET · POST `/api/admin/pacotes` · PATCH · DELETE `/<slug>` | admin | Lista (com inativos), cria, edita e exclui pacotes (409 se há reservas) |
 | POST `/api/admin/saidas` · PATCH · DELETE `/<id>` | admin | Gerencia datas e vagas das saídas |
-| POST `/api/admin/saidas` | admin | Cria saída |
 | PATCH `/api/admin/usuarios/<id>/papel` | admin | Muda o papel (nunca o próprio) |
 
 Códigos: 400 corpo inválido, 401 sem login, 403 sem permissão, 404, 409 conflito (vagas, status, pagamento duplicado), 422 validação, 429 muitas tentativas, 500 erro interno (sem detalhes técnicos na resposta).
