@@ -2260,21 +2260,89 @@ img.falhou{
     color: var(--azul);
 }
 
-@media (max-width: 800px){
-    #depoimentos .depoimentos-lista{
-        grid-template-columns: 1fr;
-    }
+/* Celular: carrossel que desliza para o lado, com a foto saindo do topo do card e pontos para navegar */
+.depoimentos-pontos{
+    display: none;
 }
 
-@media (max-width: 480px){
-    #depoimentos .depoimento{
+@media (max-width: 800px){
+    #depoimentos .depoimentos-lista{
+        position: relative;
+        display: flex;
         gap: 14px;
-        padding: 16px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        box-sizing: border-box;
+        width: calc(100% + 32px);  /* sangra até as bordas da tela */
+        padding: 56px 8% 12px;
+        margin: 0 -16px;
+    }
+
+    #depoimentos .depoimentos-lista::-webkit-scrollbar{
+        display: none;
+    }
+
+    #depoimentos .depoimento{
+        position: relative;
+        flex: 0 0 84%;
+        flex-direction: column;
+        scroll-snap-align: center;
+        gap: 0;
+        padding: 64px 20px 22px;
+        text-align: center;
     }
 
     .depoimento-foto{
-        flex-basis: 84px;
-        width: 84px;
-        height: 84px;
+        position: absolute;
+        top: -48px;
+        left: 50%;
+        transform: translateX(-50%);
+        flex: none;
+        width: 96px;
+        height: 96px;
+        border-width: 4px;
+        background: var(--surface);
+    }
+
+    #depoimentos .depoimento figcaption{
+        align-items: center;
+    }
+
+    #depoimentos .depoimento blockquote::before{
+        margin-bottom: 4px;
+    }
+
+    .depoimentos-pontos{
+        display: flex;
+        justify-content: center;
+        gap: 2px;
+        margin-top: 4px;
+    }
+
+    .depoimentos-pontos button{
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    .depoimentos-pontos button::before{
+        content: "";
+        display: block;
+        width: 8px;
+        height: 8px;
+        margin: auto;
+        border-radius: 50%;
+        background: var(--line);
+        transition: width .2s, background-color .2s;
+    }
+
+    .depoimentos-pontos button[aria-current="true"]::before{
+        width: 22px;
+        border-radius: 4px;
+        background: var(--laranja);
     }
 }

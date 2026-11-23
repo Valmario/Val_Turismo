@@ -585,3 +585,18 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
     // pequena espera para os destaques (criados depois que as fotos carregam) entrarem na lista
     setTimeout(() => alvos().forEach(el => { el.classList.add('revela'); observador.observe(el); }), 400);
 }
+
+// Depoimentos no celular: pontos que acompanham o deslize e levam ao card escolhido.
+{
+    const lista = document.querySelector('.depoimentos-lista'), cards = [...lista.children], pontos = document.getElementById('dep-pontos');
+    pontos.replaceChildren(...cards.map((c, i) => no('button', { type: 'button', ariaLabel: `Depoimento ${i + 1} de ${cards.length}`,
+        onclick: () => lista.scrollTo({ left: c.offsetLeft - (lista.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' }) })));
+    const marcar = () => {
+        const centro = lista.scrollLeft + lista.clientWidth / 2;
+        const distancia = c => Math.abs(c.offsetLeft + c.offsetWidth / 2 - centro);
+        const atual = cards.reduce((m, c, i) => distancia(c) < distancia(cards[m]) ? i : m, 0);
+        [...pontos.children].forEach((p, i) => p.setAttribute('aria-current', String(i === atual)));
+    };
+    lista.addEventListener('scroll', marcar, { passive: true });
+    marcar();
+}

@@ -38,6 +38,10 @@ with sync_playwright() as p:
         dest = pg.locator('.destaque img'); assert dest.count() == 4 and all(dest.nth(i).evaluate(JS_CARREGOU) for i in range(4))
         dep = pg.locator('.depoimento-foto'); assert dep.count() == 8 and all(dep.nth(i).evaluate(JS_CARREGOU) for i in range(8))
         assert dep.first.evaluate("e => Math.abs(e.clientWidth - e.clientHeight) < 1")  # foto redonda, sem distorção
+        if largura < 800:  # celular: carrossel com pontos
+            lst = pg.locator('.depoimentos-lista')
+            assert lst.evaluate("e => e.scrollWidth > e.clientWidth + 50") and pg.locator('#dep-pontos button').count() == 8
+            pg.click('#dep-pontos button >> nth=4'); pg.wait_for_function("document.querySelector('#dep-pontos button:nth-child(5)').getAttribute('aria-current') === 'true'")
         # 3) galerias: abre cada pacote e confere que todas as fotos existentes carregaram
         for slug in pg.evaluate("[...document.querySelectorAll('.pacote')].map(p => p.dataset.slug)"):
             esperadas = int(pg.get_attribute(f'.pacote[data-slug={slug}]', 'data-fotos'))
