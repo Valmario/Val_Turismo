@@ -22,10 +22,6 @@ def _pacote(linha):
     return d
 
 
-def listar_destinos():
-    return [dict(r) for r in conexao().execute('SELECT slug, nome, uf, regiao FROM destinos ORDER BY id')]
-
-
 def listar_pacotes(regiao=None, busca=None, ordem=None):
     linhas = conexao().execute(SELECT_PACOTE + ' WHERE p.ativo = 1 ORDER BY p.id').fetchall()
     pacotes = [_pacote(r) for r in linhas if not regiao or r['regiao'] == regiao]

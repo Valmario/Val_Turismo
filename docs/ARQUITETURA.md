@@ -68,7 +68,8 @@ erDiagram
 
 - **usuarios**: login, `senha_hash`, `papel` (cliente, atendente, admin), `ativo`.
 - **clientes**: dados de contato de um usuário cliente (telefone, cidade).
-- **destinos / pacotes**: cidade e UF; pacote com duração, transporte (avião, translado, local), `perfil` (praia ou estrada) e preço.
+- **destinos**: catálogo completo (país, UF/estado, cidade, descrição, categorias, pontos turísticos, atrações, passeios, melhor época, latitude/longitude, quantidade de fotos e `publicado`). As listas ficam em colunas JSON. A tabela foi refeita para aceitar destinos fora do Brasil (`regiao = 'exterior'`); `db.py` migra bancos antigos e preenche o catálogo dos 12 destinos de demonstração.
+- **pacotes**: ligados a um destino; duração, transporte (avião, translado, local), `perfil` (praia ou estrada) e preço.
 - **saidas**: datas oferecidas pela agência, com `vagas_total` e `vagas_disponiveis`.
 - **planos**: Pé na Areia (só praias), Pé na Estrada (só serra e natureza) e Xodó (todos). `perfil` NULL significa "todos".
 - **reservas / reserva_itens**: reserva com pessoas, desconto e total; cada item guarda o **preço do momento** (mudar o preço depois não altera reservas antigas). Um pacote avulso tem 1 item; um combo de plano tem 2 ou 3.
@@ -113,7 +114,10 @@ Todas as respostas são JSON. Erros seguem sempre `{"erro": {"codigo", "mensagem
 | GET `/api/saude` | público | Verifica se o servidor está no ar |
 | POST `/api/auth/cadastro` | público | Cria conta de cliente |
 | POST `/api/auth/login`, `/logout` · GET `/api/auth/eu` | público / logado | Sessão |
-| GET `/api/destinos`, `/api/planos` | público | Listas |
+| GET `/api/destinos?q=&regiao=&pais=&estado=&categoria=` | público | Destinos publicados, com filtros (`regiao`: norte, nordeste, centro-oeste, sudeste, sul, internacional) |
+| GET `/api/destinos/<slug>` | público (admin vê rascunhos) | Destino completo, galeria e pacotes relacionados |
+| GET · POST `/api/admin/destinos` · PATCH · DELETE `/api/admin/destinos/<slug>` | admin | Listar (com rascunhos), cadastrar (nasce como rascunho), editar, publicar (`publicado`) e excluir (bloqueado se houver pacotes ou pedidos ligados) |
+| GET `/api/planos` | público | Lista |
 | GET `/api/pacotes?regiao=&q=&ordem=` | público | Lista com filtro, busca e ordem (`menor`, `maior`) |
 | GET `/api/pacotes/<slug>` · `/saidas` | público | Detalhe e saídas com vagas |
 | POST `/api/reservas` | cliente | Cria reserva (`pessoas`, `itens`, `plano` opcional) |
@@ -141,7 +145,7 @@ Códigos: 400 corpo inválido, 401 sem login, 403 sem permissão, 404, 409 confl
 
 ## Testes
 
-- `backend/tests` (40 testes): catálogo, consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
+- `backend/tests` (48 testes): catálogo, destinos (filtros, rascunho x publicado, administração, migração, cópia estática em dia), consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
 - `tests/test_site.py`: front-end no navegador (busca, ordem, planos, combos, popups, reserva).
 
 Testes de navegador (Playwright, da raiz do projeto): `python3 -I tests/test_site.py` (site sem servidor) e `python3 -I tests/test_servicos_live.py` (sobe o servidor e percorre pedido → resposta da equipe → acompanhamento → reserva).

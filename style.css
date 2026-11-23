@@ -2441,3 +2441,481 @@ img.falhou{
         background: var(--laranja);
     }
 }
+
+/* ===== Módulo de destinos: catálogo (destinos.html) e página do destino (destino.html) ===== */
+.destinos-topo{
+    flex-direction: column;
+    padding-top: 40px;
+}
+
+.destinos-topo h1{
+    display: flex;
+    font-size: 36px;
+    color: var(--accent);
+    margin-bottom: 12px;
+}
+
+.destinos-topo h1::before{
+    content: "";
+    width: 5px;
+    margin-right: 10px;
+    background-color: var(--laranja);
+}
+
+.aviso-demo{
+    box-sizing: border-box;
+    align-self: flex-start;
+    max-width: 100%;
+    margin: 8px 0;
+    padding: 8px 14px;
+    border-left: 4px solid var(--laranja);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--laranja) 10%, transparent);
+    font-size: 14px;
+}
+
+.btn-borda{
+    display: inline-block;
+    box-sizing: border-box;
+    padding: 9px 18px;
+    border: 2px solid var(--accent);
+    border-radius: 30px;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn-borda:hover{
+    background: var(--accent);
+    color: var(--bg);
+}
+
+.destinos-catalogo{
+    flex-direction: column;
+    padding-top: 16px;
+    padding-bottom: 48px;
+}
+
+.destinos-filtros{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.destinos-filtros label{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 160px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.destinos-filtros input,
+.destinos-filtros select{
+    box-sizing: border-box;
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 400;
+}
+
+#destinos-total{
+    margin: 4px 0 14px;
+    font-size: 14px;
+}
+
+.list-destinos{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.destino-card{
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    transition: transform .2s, border-color .2s;
+}
+
+.destino-card:hover,
+.destino-card:focus-within{
+    transform: translateY(-3px);
+    border-color: var(--laranja);
+}
+
+.destino-foto,
+.destino-hero > img,
+.destino-hero > .destino-sem-foto{
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--navy), var(--azul));
+}
+
+.destino-foto img{
+    height: 100%;
+    object-fit: cover;
+}
+
+.destino-sem-foto{
+    display: grid;
+    place-items: center;
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(135deg, var(--navy), var(--azul));
+    color: #fff;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.destino-info{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px 16px;
+    flex: 1;
+}
+
+.destino-info h3{
+    font-size: 19px;
+}
+
+.destino-info h3 a{
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.destino-info h3 a::after{
+    content: "";
+    position: absolute;
+    inset: 0; /* o card inteiro vira o link */
+}
+
+.destino-local{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+}
+
+.destino-local svg{
+    flex: none;
+    color: var(--laranja);
+}
+
+.destino-tags{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.destino-tags span{
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--azul) 14%, transparent);
+    color: var(--azul);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.destino-preco{
+    margin-top: auto;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+#destinos-vazio{
+    padding: 24px 0;
+}
+
+.destino-estado{
+    padding: 40px 16px;
+}
+
+.destino-estado[hidden]{
+    display: none;
+}
+
+.destino-hero{
+    position: relative;
+    max-height: 440px;
+    overflow: hidden;
+    background: var(--navy);
+    color: #fff;
+}
+
+.destino-hero > img{
+    display: block;
+    width: 100%;
+    aspect-ratio: 21 / 8;
+    height: auto;
+    min-height: 260px;
+    object-fit: cover;
+}
+
+.destino-hero > .destino-sem-foto{
+    aspect-ratio: 21 / 8;
+    min-height: 260px;
+    font-size: 0;
+}
+
+.destino-hero::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, rgba(10, 23, 49, .85), rgba(10, 23, 49, .1) 70%);
+}
+
+.destino-hero-texto{
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 24px;
+}
+
+.destino-hero-texto a{
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.destino-hero-texto h1{
+    font-size: 40px;
+    line-height: 1.1;
+}
+
+.destino-hero .destino-tags span{
+    background: rgba(255, 255, 255, .2);
+    color: #fff;
+}
+
+.destino-corpo{
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 24px;
+    padding-bottom: 48px;
+}
+
+.destino-secao{
+    margin-top: 20px;
+}
+
+.destino-secao h2{
+    display: flex;
+    margin-bottom: 12px;
+    font-size: 24px;
+    color: var(--accent);
+}
+
+.destino-secao h2::before{
+    content: "";
+    width: 5px;
+    margin-right: 10px;
+    background-color: var(--laranja);
+}
+
+.destino-secao p{
+    line-height: 1.6;
+}
+
+.destino-duas{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 32px;
+}
+
+.destino-lista li{
+    position: relative;
+    padding: 7px 0 7px 26px;
+    border-bottom: 1px solid var(--line);
+}
+
+.destino-lista li::before{
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 14px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--laranja);
+}
+
+.destino-lista.passeios{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.destino-lista.passeios li{
+    padding: 12px 14px 12px 30px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+}
+
+.destino-lista.passeios li::before{
+    left: 12px;
+    top: 19px;
+}
+
+.destino-epoca{
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--azul) 12%, transparent);
+    font-weight: 700;
+}
+
+.destino-galeria{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+.destino-galeria button{
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    background: var(--navy);
+    cursor: zoom-in;
+}
+
+.destino-galeria img{
+    height: 100%;
+    object-fit: cover;
+    transition: transform .3s;
+}
+
+.destino-galeria button:hover img{
+    transform: scale(1.05);
+}
+
+.destino-local-dl{
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 16px;
+    margin-bottom: 14px;
+}
+
+.destino-local-dl dt{
+    font-weight: 700;
+}
+
+.destino-pacotes{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+}
+
+.destino-pacote{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+}
+
+.destino-pacote:hover{
+    border-color: var(--laranja);
+}
+
+.destino-pacote strong{
+    color: var(--accent);
+    font-size: 17px;
+}
+
+.destino-pacote-preco{
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.destino-pacote-ver{
+    margin-top: 4px;
+    color: var(--laranja-btn);
+    font-weight: 700;
+}
+
+#lightbox{
+    max-width: min(92vw, 1100px);
+    padding: 12px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--surface);
+}
+
+#lightbox img{
+    max-height: 78vh;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+#lightbox .btn-borda{
+    margin-top: 10px;
+}
+
+@media (max-width: 800px){
+    .destino-duas{
+        grid-template-columns: 1fr;
+    }
+
+    .destino-hero-texto h1{
+        font-size: 30px;
+    }
+
+    .destino-hero > img,
+    .destino-hero > .destino-sem-foto{
+        aspect-ratio: 4 / 3;
+    }
+
+    .destinos-filtros button{
+        flex: 1 1 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce){
+    .destino-card,
+    .destino-galeria img{
+        transition: none;
+    }
+
+    .destino-card:hover{
+        transform: none;
+    }
+}
+
+.destaques-mais{
+    margin-top: 20px;
+}
+
+@media (max-width: 600px){
+    .destino-galeria{
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+}

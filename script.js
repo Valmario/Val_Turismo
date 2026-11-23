@@ -514,6 +514,12 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 pontos.forEach((b, i) => b.addEventListener('click', () => { clearInterval(giro); mostrarTopo(i); }));
 
 
+// Vindo da página de um destino (index.html?q=Gramado#pacotes): já mostra só os pacotes dele.
+{
+    const q = new URLSearchParams(location.search).get('q');
+    if (q) { busca.value = q; aplicar(); document.getElementById('pacotes').scrollIntoView(); }
+}
+
 // Busca no banner: preenche a busca e o filtro de região dos pacotes e leva até a lista.
 const formBuscaHero = document.getElementById('busca-hero');
 document.getElementById('lista-destinos').append(...[...new Set([...pacotes].map(p => p.dataset.destino))].map(d => new Option(d)));

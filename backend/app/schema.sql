@@ -20,11 +20,24 @@ CREATE TABLE IF NOT EXISTS clientes (
 );
 
 CREATE TABLE IF NOT EXISTS destinos (
-    id      INTEGER PRIMARY KEY,
-    slug    TEXT NOT NULL UNIQUE,
-    nome    TEXT NOT NULL,
-    uf      TEXT NOT NULL CHECK (length(uf) = 2),
-    regiao  TEXT NOT NULL CHECK (regiao IN ('ceara', 'nordeste', 'brasil'))
+    id            INTEGER PRIMARY KEY,
+    slug          TEXT NOT NULL UNIQUE,
+    nome          TEXT NOT NULL,
+    pais          TEXT NOT NULL DEFAULT 'Brasil',
+    uf            TEXT CHECK (uf IS NULL OR length(uf) = 2),   -- só para destinos no Brasil
+    estado        TEXT NOT NULL DEFAULT '',                    -- nome do estado ou província
+    cidade        TEXT NOT NULL DEFAULT '',
+    regiao        TEXT NOT NULL CHECK (regiao IN ('ceara', 'nordeste', 'brasil', 'exterior')),  -- agrupamento dos pacotes
+    descricao     TEXT NOT NULL DEFAULT '',
+    categorias    TEXT NOT NULL DEFAULT '[]',   -- listas guardadas como JSON
+    pontos        TEXT NOT NULL DEFAULT '[]',
+    atracoes      TEXT NOT NULL DEFAULT '[]',
+    melhor_epoca  TEXT NOT NULL DEFAULT '',
+    passeios      TEXT NOT NULL DEFAULT '[]',
+    latitude      REAL CHECK (latitude IS NULL OR latitude BETWEEN -90 AND 90),
+    longitude     REAL CHECK (longitude IS NULL OR longitude BETWEEN -180 AND 180),
+    fotos         INTEGER NOT NULL DEFAULT 0 CHECK (fotos BETWEEN 0 AND 12),  -- imagens numeradas em images/destinos/<slug>/
+    publicado     INTEGER NOT NULL DEFAULT 1 CHECK (publicado IN (0, 1))
 );
 
 CREATE TABLE IF NOT EXISTS pacotes (

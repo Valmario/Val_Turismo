@@ -86,10 +86,43 @@
                     </form>
                     <div id="lista-orcamentos" aria-live="polite"></div>
                 </section>
+                <section id="destinos-area" hidden>
+                    <h3>Destinos (administração)</h3>
+                    <p><button type="button" class="btn" id="novo-destino">Novo destino</button></p>
+                    <p id="destinos-aviso" role="status"></p>
+                    <div id="lista-destinos-adm" aria-live="polite"></div>
+                </section>
             </div>
         </div>
     </section>
     </main>
+    <dialog id="dlg-destino" aria-labelledby="dlg-destino-titulo">
+        <form id="form-destino" class="reserva" novalidate>
+            <h3 id="dlg-destino-titulo">Novo destino</h3>
+            <label class="campo">Nome <input name="nome" maxlength="60" required></label>
+            <label class="campo">País <input name="pais" value="Brasil" maxlength="60" required></label>
+            <label class="campo" data-so="br">Estado (UF) <select name="uf"><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select></label>
+            <label class="campo" data-so="fora" hidden>Estado ou província <input name="estado" maxlength="60"></label>
+            <label class="campo">Cidade <input name="cidade" maxlength="60" required></label>
+            <label class="campo">Descrição (mín. 20 caracteres) <textarea name="descricao" rows="3" maxlength="500" required></textarea></label>
+            <fieldset class="campo"><legend>Categorias</legend>
+                <label><input type="checkbox" name="categorias" value="praias"> Praias</label> <label><input type="checkbox" name="categorias" value="serras"> Serras</label> <label><input type="checkbox" name="categorias" value="natureza"> Natureza</label> <label><input type="checkbox" name="categorias" value="aventura"> Aventura</label> <label><input type="checkbox" name="categorias" value="cultural"> Turismo cultural</label> <label><input type="checkbox" name="categorias" value="romantico"> Viagens românticas</label> <label><input type="checkbox" name="categorias" value="familia"> Viagens em família</label> 
+            </fieldset>
+            <label class="campo">Pontos turísticos (um por linha) <textarea name="pontos" rows="3" required></textarea></label>
+            <label class="campo">Principais atrações (uma por linha) <textarea name="atracoes" rows="3" required></textarea></label>
+            <label class="campo">Sugestões de passeios (um por linha) <textarea name="passeios" rows="3" required></textarea></label>
+            <label class="campo">Melhor época para visitar <input name="melhor_epoca" maxlength="200" required></label>
+            <label class="campo">Latitude <input name="latitude" type="number" step="any" min="-90" max="90" required></label>
+            <label class="campo">Longitude <input name="longitude" type="number" step="any" min="-180" max="180" required></label>
+            <label class="campo">Fotos (quantas imagens 1.jpg, 2.jpg... existem em images/destinos/&lt;endereço&gt;/, além de capa.jpg)
+                <input name="fotos" type="number" min="0" max="12" value="0"></label>
+            <label><input type="checkbox" name="publicado"> Publicado (visível no site)</label>
+            <button type="submit" class="btn">Salvar</button>
+            <button type="button" class="btn-borda" id="cancelar-destino">Cancelar</button>
+            <p class="reserva-resumo" role="alert"></p>
+        </form>
+    </dialog>
+
 
     <footer>
         <div class="flex-container footer">

@@ -1,8 +1,10 @@
 """Dados FICTÍCIOS de demonstração. As senhas abaixo são públicas de propósito e servem só para estudo."""
+import json
 from datetime import timedelta
 
 from werkzeug.security import generate_password_hash
 
+from .destinos_data import DESTINOS
 from .seed_data import PACOTES, PERFIL_DO_PLANO, PLANOS, perfil_do_pacote
 from .validators import hoje
 
@@ -14,9 +16,20 @@ USUARIOS_DEMO = [  # (nome, e-mail, senha, papel, telefone, cidade)
 ]
 
 
+def completar_destinos(con):
+    """Preenche os campos do catálogo (descrição, pontos, coordenadas...) dos destinos demonstrativos que ainda estão vazios."""
+    from .services.destino_service import UFS
+    for slug, d in DESTINOS.items():
+        con.execute('''UPDATE destinos SET pais = 'Brasil', estado = ?, cidade = ?, descricao = ?, categorias = ?, pontos = ?, atracoes = ?,
+                       melhor_epoca = ?, passeios = ?, latitude = ?, longitude = ?, fotos = ? WHERE slug = ? AND length(descricao) = 0''',
+                    (UFS[d['uf']][0], d['cidade'], d['descricao'], json.dumps(d['cats']), json.dumps(d['pontos'], ensure_ascii=False),
+                     json.dumps(d['atracoes'], ensure_ascii=False), d['epoca'], json.dumps(d['passeios'], ensure_ascii=False), d['lat'], d['lon'], d['fotos'], slug))
+
+
 def popular(con):
     for p in PACOTES:
         con.execute('INSERT OR IGNORE INTO destinos (slug, nome, uf, regiao) VALUES (?,?,?,?)', (p['slug'], p['destino'], p['uf'], p['regiao']))
+    completar_destinos(con)
     for n, p in enumerate(PACOTES):
         did = con.execute('SELECT id FROM destinos WHERE slug = ?', (p['slug'],)).fetchone()['id']
         pid = con.execute('INSERT INTO pacotes (destino_id, slug, nome, descricao, dias, noites, transporte, perfil, preco_centavos) VALUES (?,?,?,?,?,?,?,?,?)',

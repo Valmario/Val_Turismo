@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, request
 
-from ..services import catalogo_service as cat
+from ..security import usuario_atual
+from ..services import catalogo_service as cat, destino_service as dest
 
 bp = Blueprint('catalogo', __name__, url_prefix='/api')
 
@@ -12,7 +13,14 @@ def saude():
 
 @bp.get('/destinos')
 def destinos():
-    return jsonify(cat.listar_destinos())
+    a = request.args
+    return jsonify(dest.listar(a.get('q'), a.get('regiao'), a.get('pais'), a.get('estado'), a.get('categoria')))
+
+
+@bp.get('/destinos/<slug>')
+def destino(slug):
+    u = usuario_atual()  # o admin consegue ver um rascunho antes de publicar
+    return jsonify(dest.obter(slug, com_rascunhos=bool(u and u['papel'] == 'admin')))
 
 
 @bp.get('/pacotes')

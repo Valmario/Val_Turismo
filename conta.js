@@ -213,6 +213,72 @@ let atrasoBusca;
 $('#filtros-orc').addEventListener('input', () => { clearTimeout(atrasoBusca); atrasoBusca = setTimeout(() => listarOrcamentos().catch(err => { aviso.textContent = msgErro(err); }), 250); });
 $('#filtros-orc').addEventListener('submit', e => e.preventDefault());
 
+// ---- destinos (só admin): cadastrar, editar, publicar e excluir ----
+const msgCampos = e => e.campos && Object.keys(e.campos).length ? Object.entries(e.campos).map(([k, v]) => `${k}: ${v}`).join(' | ') : e.mensagem;
+const fd = $('#form-destino'), dlg = $('#dlg-destino');
+let editando = null; // endereço (slug) do destino em edição; null = novo
+
+const alternarPais = () => {
+    const br = fd.pais.value.trim() === 'Brasil';
+    fd.querySelector('[data-so=br]').hidden = !br;
+    fd.querySelector('[data-so=fora]').hidden = br;
+};
+fd.pais.addEventListener('input', alternarPais);
+
+function abrirDestino(d) {
+    editando = d ? d.slug : null;
+    fd.reset();
+    $('#dlg-destino-titulo').textContent = d ? `Editar: ${d.nome}` : 'Novo destino';
+    if (d) {
+        for (const k of ['nome', 'pais', 'estado', 'cidade', 'descricao', 'melhor_epoca', 'latitude', 'longitude', 'fotos']) fd[k].value = d[k];
+        if (d.uf) fd.uf.value = d.uf;
+        for (const k of ['pontos', 'atracoes', 'passeios']) fd[k].value = d[k].join('\n');
+        fd.querySelectorAll('[name=categorias]').forEach(c => { c.checked = d.categorias.includes(c.value); });
+        fd.publicado.checked = d.publicado;
+    }
+    resumo(fd).textContent = '';
+    alternarPais();
+    dlg.showModal();
+}
+
+fd.addEventListener('submit', async e => {
+    e.preventDefault();
+    const corpo = { nome: fd.nome.value, pais: fd.pais.value.trim(), cidade: fd.cidade.value, descricao: fd.descricao.value, melhor_epoca: fd.melhor_epoca.value,
+        categorias: [...fd.querySelectorAll('[name=categorias]:checked')].map(c => c.value), pontos: fd.pontos.value, atracoes: fd.atracoes.value, passeios: fd.passeios.value,
+        latitude: fd.latitude.value === '' ? null : Number(fd.latitude.value), longitude: fd.longitude.value === '' ? null : Number(fd.longitude.value),
+        fotos: Number(fd.fotos.value), publicado: fd.publicado.checked };
+    if (corpo.pais === 'Brasil') corpo.uf = fd.uf.value; else corpo.estado = fd.estado.value;
+    try {
+        await api(editando ? `/admin/destinos/${editando}` : '/admin/destinos', { metodo: editando ? 'PATCH' : 'POST', corpo });
+        dlg.close();
+        await listarDestinosAdm();
+    } catch (err) { resumo(fd).textContent = msgCampos(err); }
+});
+$('#cancelar-destino').addEventListener('click', () => dlg.close());
+$('#novo-destino').addEventListener('click', () => abrirDestino(null));
+
+function cartaoDestino(d) {
+    const caixa = el('article', { className: 'conta-reserva' });
+    const estado = el('span', { className: `estado ${d.publicado ? '' : 'pendente'}`, textContent: d.publicado ? 'Publicado' : 'Rascunho' });
+    caixa.append(el('p', {}, el('strong', { textContent: `${d.nome} ` }), estado), el('p', { textContent: `${[d.cidade, d.estado, d.pais].filter(Boolean).join(', ')} · ${d.n_pacotes} pacote(s)` }));
+    const acoes = el('div', { className: 'orc-edicao' });
+    const botao = (texto, fn, classe = 'btn-borda') => el('button', { type: 'button', className: classe, textContent: texto, onclick: fn });
+    const tentar = async fn => { try { await fn(); await listarDestinosAdm(); } catch (err) { $('#destinos-aviso').textContent = msgCampos(err); } };
+    acoes.append(
+        el('a', { className: 'btn-borda', href: `./destino.html?slug=${d.slug}`, textContent: 'Ver página' }),
+        botao('Editar', () => abrirDestino(d)),
+        botao(d.publicado ? 'Despublicar' : 'Publicar', () => tentar(() => api(`/admin/destinos/${d.slug}`, { metodo: 'PATCH', corpo: { publicado: !d.publicado } }))),
+        botao('Excluir', () => { if (confirm(`Excluir o destino "${d.nome}"? Isso não pode ser desfeito.`)) tentar(() => api(`/admin/destinos/${d.slug}`, { metodo: 'DELETE' })); }));
+    caixa.append(acoes);
+    return caixa;
+}
+
+async function listarDestinosAdm() {
+    $('#destinos-aviso').textContent = '';
+    const lista = await api('/admin/destinos');
+    $('#lista-destinos-adm').replaceChildren(...lista.map(cartaoDestino));
+}
+
 let usuario = null;
 async function iniciar() {
     try { usuario = await api('/auth/eu'); } catch (e) {
@@ -231,6 +297,8 @@ async function iniciar() {
     await listar();
     $('#orcamentos-area').hidden = usuario.papel === 'cliente';
     if (usuario.papel !== 'cliente') await Promise.all([listarOrcamentos(), resumoOrcamentos()]);
+    $('#destinos-area').hidden = usuario.papel !== 'admin';
+    if (usuario.papel === 'admin') await listarDestinosAdm();
 }
 
 iniciar();
