@@ -2966,3 +2966,5 @@ footer .footer-col .redes li{ margin:0; }
 footer .footer-col .redes a{ display:inline-block; padding:5px 10px; border:1px solid currentColor; border-radius:999px; font-weight:600; font-size:13px; opacity:.9; }
 footer .footer-col .redes a:hover, footer .footer-col .redes a:focus-visible{ opacity:1; text-decoration:none; background:rgba(255,255,255,.12); }
 .redes-nota{ font-size:12px; opacity:.75; }
+footer .footer-col .redes a{ display:inline-flex; align-items:center; gap:6px; }
+.redes svg{ flex:none; }
