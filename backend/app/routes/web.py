@@ -9,7 +9,7 @@ from flask import Blueprint, abort, send_from_directory
 from ..config import RAIZ
 
 bp = Blueprint('web', __name__)
-ARQUIVOS = {'index.html', 'style.css', 'script.js', 'conta.html', 'conta.js', 'destinos.html', 'destino.html', 'destinos.js', 'destinos-dados.js', 'pacotes-dados.js'}
+ARQUIVOS = {'index.html', 'style.css', 'script.js', 'conta.html', 'conta.js', 'destinos.html', 'destino.html', 'destinos.js', 'destinos-dados.js', 'pacotes-dados.js', 'simulador.html', 'simulador.js'}
 PASTAS = {'images'}
 
 

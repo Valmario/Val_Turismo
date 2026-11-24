@@ -2968,3 +2968,44 @@ footer .footer-col .redes a:hover, footer .footer-col .redes a:focus-visible{ op
 .redes-nota{ font-size:12px; opacity:.75; }
 footer .footer-col .redes a{ display:inline-flex; align-items:center; gap:6px; }
 .redes svg{ flex:none; }
+
+/* Simulador de viagens */
+.sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.sim{ flex-direction:column; padding-bottom:48px; }
+.sim-form{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; align-items:end; margin-bottom:24px; padding:18px; border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:var(--shadow); }
+.sim-form label, .sim-idades label{ display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:700; }
+.sim-form input, .sim-form select, .destinos-filtros .sim-check{ font:inherit; }
+.sim-form input:not([type=checkbox]), .sim-form select{ box-sizing:border-box; width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text); font-weight:400; }
+.sim-idades{ grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:12px; border:1px dashed var(--line); border-radius:10px; padding:10px 14px; }
+.sim-idades label{ flex:0 0 130px; }
+.sim-acoes{ grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:10px; }
+.sim-erro{ grid-column:1 / -1; margin:0; color:#b42318; font-weight:700; }
+.sim-erro:empty{ display:none; }
+.destinos-filtros label.sim-check{ flex-direction:row; align-items:center; gap:8px; flex:0 1 auto; padding-bottom:10px; }
+.destinos-filtros .sim-check input{ width:auto; }
+#sim-titulo{ font-size:26px; color:var(--accent); margin:8px 0; }
+.sim-lista{ margin-bottom:24px; }
+.sim-sinais{ list-style:none; display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:4px 0; }
+.sim-sinais li{ padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+.sim-ok{ background:color-mix(in srgb,#16a34a 16%,transparent); color:#166534; }
+.sim-atencao{ background:color-mix(in srgb,var(--laranja) 18%,transparent); color:#9a3412; }
+:root[data-tema="escuro"] .sim-ok{ color:#86efac; }
+:root[data-tema="escuro"] .sim-atencao{ color:#fdba74; }
+.sim-valor{ font-size:15px; margin:6px 0; }
+.sim-valor strong{ font-size:22px; color:var(--accent); }
+.sim-card details{ margin:6px 0 12px; }
+.sim-card summary{ cursor:pointer; font-weight:700; color:var(--accent); }
+.sim-card .destino-info{ gap:6px; }
+.sim-tabela{ width:100%; border-collapse:collapse; margin:8px 0; font-size:14px; }
+.sim-tabela th, .sim-tabela td{ padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
+.sim-tabela td:last-child{ text-align:right; white-space:nowrap; font-weight:700; }
+.sim-tabela td:nth-child(2){ font-size:12px; opacity:.75; }
+.sim-tabela tfoot th, .sim-tabela tfoot td{ font-size:16px; border-bottom:0; border-top:2px solid var(--accent); }
+.sim-obs{ font-size:12px; opacity:.8; }
+.sim-livre{ margin-top:12px; padding:18px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+.sim-livre .btn-borda{ margin-top:8px; }
+@media (max-width:600px){ .sim-form{ padding:14px; } .sim-acoes button{ flex:1 1 100%; } }
+.sim-card .destino-info h3 a::after{ content:none; }
+.sim-card:hover{ transform:none; }
+.sim-acoes{ align-items:center; }
+@media (max-width:640px){ .list-items .menu-extra{ display:none; } } /* no celular o menu já está cheio: o Simulador fica no rodapé e na seção de pacotes */

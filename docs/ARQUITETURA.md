@@ -119,6 +119,8 @@ Todas as respostas são JSON. Erros seguem sempre `{"erro": {"codigo", "mensagem
 | GET · POST `/api/admin/destinos` · PATCH · DELETE `/api/admin/destinos/<slug>` | admin | Listar (com rascunhos), cadastrar (nasce como rascunho), editar, publicar (`publicado`) e excluir (bloqueado se houver pacotes ou pedidos ligados) |
 | GET `/api/planos` | público | Lista |
 | GET `/api/pacotes?regiao=&q=&ordem=&categoria=` | público | Lista com filtro, busca, categoria e ordem (`menor`, `maior`) |
+| POST `/api/simulacao` | público | Pesquisa pacotes compatíveis com a viagem e devolve a estimativa demonstrativa por item (não grava nada) |
+| POST `/api/simulacao/orcamento` | público (limite por IP) | Cria o pedido de orçamento (serviço `roteiro`) com o resumo da simulação, recalculada no servidor |
 | GET `/api/pacotes/<slug>` · `/saidas` | público | Detalhe e saídas com vagas |
 | POST `/api/reservas` | cliente | Cria reserva (`pessoas`, `itens`, `plano` opcional) |
 | GET `/api/reservas?status=` · `/<id>` | logado | Lista e detalhe (cliente: só as suas) |
