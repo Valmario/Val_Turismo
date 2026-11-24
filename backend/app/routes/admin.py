@@ -1,7 +1,7 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, abort, jsonify
 
 from ..security import corpo_json, exigir_usuario, papel_requerido
-from ..services import auth_service, destino_service as dest, pacote_service as pac
+from ..services import auth_service, destino_service as dest, pacote_service as pac, servico_service as srv
 
 bp = Blueprint('admin', __name__, url_prefix='/api/admin')
 
@@ -80,3 +80,34 @@ def atualizar_destino(slug):
 def excluir_destino(slug):
     dest.excluir(slug)
     return jsonify({'mensagem': 'Destino excluído.'})
+
+
+def _tipo(tipo):
+    if tipo not in srv.CAMPOS:
+        abort(404)
+    return tipo
+
+
+@bp.get('/servicos/<tipo>')
+@papel_requerido('admin')
+def listar_servicos(tipo):
+    return jsonify(srv.listar(_tipo(tipo)))
+
+
+@bp.post('/servicos/<tipo>')
+@papel_requerido('admin')
+def criar_servico(tipo):
+    return jsonify(srv.criar(_tipo(tipo), corpo_json())), 201
+
+
+@bp.patch('/servicos/<tipo>/<int:sid>')
+@papel_requerido('admin')
+def atualizar_servico(tipo, sid):
+    return jsonify(srv.atualizar(_tipo(tipo), sid, corpo_json()))
+
+
+@bp.delete('/servicos/<tipo>/<int:sid>')
+@papel_requerido('admin')
+def excluir_servico(tipo, sid):
+    srv.excluir(_tipo(tipo), sid)
+    return jsonify({'mensagem': 'Registro excluído.'})

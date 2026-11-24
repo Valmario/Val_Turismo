@@ -3009,3 +3009,22 @@ footer .footer-col .redes a{ display:inline-flex; align-items:center; gap:6px; }
 .sim-card:hover{ transform:none; }
 .sim-acoes{ align-items:center; }
 @media (max-width:640px){ .list-items .menu-extra{ display:none; } } /* no celular o menu já está cheio: o Simulador fica no rodapé e na seção de pacotes */
+
+/* Serviços: passagens, hospedagens e veículos */
+.filtros [role=tab][aria-selected="true"]{ background-color:var(--btn-bg); border-color:var(--btn-bg); color:var(--btn-text); }
+.serv-res{ display:flex; flex-direction:column; gap:12px; }
+.serv-bloco h3{ margin:12px 0 8px; font-size:20px; color:var(--accent); }
+.serv-lista{ display:flex; flex-direction:column; gap:8px; }
+.serv-item{ display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); cursor:pointer; }
+.serv-item:has(input:checked){ border-color:var(--laranja); box-shadow:0 0 0 2px color-mix(in srgb,var(--laranja) 35%,transparent); }
+.serv-item-corpo{ flex:1; display:flex; flex-direction:column; gap:2px; }
+.serv-item small{ opacity:.8; }
+.serv-preco{ font-weight:700; color:var(--accent); white-space:nowrap; }
+.serv-barra{ position:sticky; bottom:8px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:8px 0; padding:12px 16px; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:var(--shadow); }
+.serv-total{ margin:4px 0; font-weight:700; }
+.serv-estrelas{ margin:0; color:var(--laranja); letter-spacing:2px; }
+.serv-fotos{ display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:6px; margin-top:8px; }
+.serv-fotos img{ width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:8px; }
+.sim-tabela .btn-borda{ padding:4px 12px; font-size:13px; }
+@media (max-width:600px){ .serv-item{ flex-wrap:wrap; } .serv-preco{ white-space:normal; } }
+.sim-tabela td .btn-borda{ display:block; margin:4px 0 0 auto; }

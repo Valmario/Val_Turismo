@@ -119,6 +119,10 @@ Todas as respostas são JSON. Erros seguem sempre `{"erro": {"codigo", "mensagem
 | GET · POST `/api/admin/destinos` · PATCH · DELETE `/api/admin/destinos/<slug>` | admin | Listar (com rascunhos), cadastrar (nasce como rascunho), editar, publicar (`publicado`) e excluir (bloqueado se houver pacotes ou pedidos ligados) |
 | GET `/api/planos` | público | Lista |
 | GET `/api/pacotes?regiao=&q=&ordem=&categoria=` | público | Lista com filtro, busca, categoria e ordem (`menor`, `maior`) |
+| GET `/api/servicos/opcoes` | público | Cidades de voo, destinos com hotel e locais de retirada de veículos |
+| POST `/api/servicos/voos/busca` · `/hoteis/busca` · `/veiculos/busca` | público | Buscas nos dados demonstrativos; os totais são calculados no servidor |
+| POST `/api/servicos/orcamento` | público (limite por IP) | Cotação de um voo, quarto ou veículo escolhido, vira pedido de orçamento |
+| GET · POST `/api/admin/servicos/<tipo>` · PATCH · DELETE `/<id>` | admin | Gerencia `voos`, `hoteis` e `veiculos` |
 | POST `/api/simulacao` | público | Pesquisa pacotes compatíveis com a viagem e devolve a estimativa demonstrativa por item (não grava nada) |
 | POST `/api/simulacao/orcamento` | público (limite por IP) | Cria o pedido de orçamento (serviço `roteiro`) com o resumo da simulação, recalculada no servidor |
 | GET `/api/pacotes/<slug>` · `/saidas` | público | Detalhe e saídas com vagas |

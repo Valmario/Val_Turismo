@@ -2,7 +2,7 @@ from flask import Blueprint, jsonify, request
 
 from ..security import usuario_atual
 from ..security import corpo_json
-from ..services import catalogo_service as cat, destino_service as dest, simulador_service as sim
+from ..services import catalogo_service as cat, destino_service as dest, simulador_service as sim, servico_busca_service as sb
 
 bp = Blueprint('catalogo', __name__, url_prefix='/api')
 
@@ -53,3 +53,28 @@ def simulacao():
 @bp.post('/simulacao/orcamento')  # público, com o mesmo limite por IP dos demais pedidos de orçamento
 def simulacao_orcamento():
     return jsonify(sim.solicitar(corpo_json())), 201
+
+
+@bp.get('/servicos/opcoes')
+def servicos_opcoes():
+    return jsonify(sb.opcoes())
+
+
+@bp.post('/servicos/voos/busca')
+def buscar_voos():
+    return jsonify(sb.buscar_voos(corpo_json()))
+
+
+@bp.post('/servicos/hoteis/busca')
+def buscar_hoteis():
+    return jsonify(sb.buscar_hoteis(corpo_json()))
+
+
+@bp.post('/servicos/veiculos/busca')
+def buscar_veiculos():
+    return jsonify(sb.buscar_veiculos(corpo_json()))
+
+
+@bp.post('/servicos/orcamento')  # público, com o limite por IP dos pedidos de orçamento
+def servicos_orcamento():
+    return jsonify(sb.solicitar(corpo_json())), 201

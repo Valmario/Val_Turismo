@@ -52,6 +52,7 @@ def iniciar(app):
             con.execute('PRAGMA legacy_alter_table = ON')  # o RENAME não pode reescrever as chaves estrangeiras de quem aponta para a tabela
             for t in refazer:
                 con.execute(f'ALTER TABLE {t} RENAME TO {t}_v1')
+        servicos_novos = not colunas('voos')  # banco antigo: as tabelas de serviços nascem agora e recebem os dados demonstrativos
         con.executescript(SCHEMA.read_text(encoding='utf-8'))
         if refazer:
             if 'destinos' in refazer:
@@ -76,5 +77,9 @@ def iniciar(app):
         if app.config['SEED_DEMO'] and not con.execute('SELECT 1 FROM usuarios LIMIT 1').fetchone():
             from .seed import popular
             popular(con)
+        elif app.config['SEED_DEMO'] and servicos_novos:
+            from .seed import completar_servicos
+            completar_servicos(con)
+            con.commit()
         fechar()
     app.teardown_appcontext(fechar)

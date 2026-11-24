@@ -37,6 +37,20 @@ def completar_pacotes(con):
                      json.dumps(NAO_INCLUI_PADRAO, ensure_ascii=False), CONDICOES_PADRAO, casal(p['preco']) * 100, p['slug']))
 
 
+def completar_servicos(con):
+    """Voos, hotéis e veículos demonstrativos; só entram se a tabela está vazia."""
+    from . import servicos_data as sd
+    if not con.execute('SELECT 1 FROM voos').fetchone():
+        con.executemany('INSERT INTO voos (companhia, numero, origem, destino, partida, chegada, escalas, escalas_info, bagagem, preco_centavos) VALUES (?,?,?,?,?,?,?,?,?,?)', sd.voos())
+    if not con.execute('SELECT 1 FROM hoteis').fetchone():
+        from .services.catalogo_service import _slug
+        for dest, nome, *resto in sd.hoteis():
+            con.execute('INSERT INTO hoteis (destino_id, slug, nome, localizacao, categoria, comodidades, quartos, avaliacoes) VALUES ((SELECT id FROM destinos WHERE slug = ?),?,?,?,?,?,?,?)',
+                        (dest, _slug(nome), nome, *resto))
+    if not con.execute('SELECT 1 FROM veiculos').fetchone():
+        con.executemany('INSERT INTO veiculos (categoria, modelo, cidade, locais, passageiros, malas, cambio, diaria_centavos, condicoes) VALUES (?,?,?,?,?,?,?,?,?)', sd.veiculos())
+
+
 def popular(con):
     for p in PACOTES:
         con.execute('INSERT OR IGNORE INTO destinos (slug, nome, uf, regiao) VALUES (?,?,?,?)', (p['slug'], p['destino'], p['uf'], p['regiao']))
@@ -52,6 +66,7 @@ def popular(con):
             con.execute('INSERT INTO saidas (pacote_id, data, vagas_total, vagas_disponiveis) VALUES (?,?,?,?)',
                         (pid, (primeira + timedelta(days=14 * k)).isoformat(), vagas, vagas))
     completar_pacotes(con)
+    completar_servicos(con)
     for pl in PLANOS:
         con.execute('INSERT INTO planos (nome, lema, perfil) VALUES (?,?,?)', (pl['nome'], pl['lema'], PERFIL_DO_PLANO[pl['nome']]))
     for nome, email, senha, papel, tel, cidade in USUARIOS_DEMO:

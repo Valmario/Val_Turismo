@@ -92,6 +92,12 @@
                     <p id="destinos-aviso" role="status"></p>
                     <div id="lista-destinos-adm" aria-live="polite"></div>
                 </section>
+                <section id="servicos-adm" hidden>
+                    <h3>Serviços (administração)</h3>
+                    <p>Passagens, hospedagens e veículos demonstrativos que aparecem em <a href="./servicos.html">Serviços</a>.</p>
+                    <p id="servicos-aviso" role="status"></p>
+                    <div id="lista-servicos-adm"></div>
+                </section>
                 <section id="pacotes-area" hidden>
                     <h3>Pacotes (administração)</h3>
                     <p><button type="button" class="btn" id="novo-pacote">Novo pacote</button></p>
@@ -125,6 +131,16 @@
             <label><input type="checkbox" name="publicado"> Publicado (visível no site)</label>
             <button type="submit" class="btn">Salvar</button>
             <button type="button" class="btn-borda" id="cancelar-destino">Cancelar</button>
+            <p class="reserva-resumo" role="alert"></p>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-serv" aria-labelledby="dlg-serv-titulo">
+        <form id="form-serv" class="reserva" novalidate>
+            <h3 id="dlg-serv-titulo">Serviço</h3>
+            <div id="campos-serv"></div>
+            <button type="submit" class="btn">Salvar</button>
+            <button type="button" class="btn-borda" id="cancelar-serv">Cancelar</button>
             <p class="reserva-resumo" role="alert"></p>
         </form>
     </dialog>

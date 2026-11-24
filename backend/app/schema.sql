@@ -148,3 +148,46 @@ CREATE INDEX IF NOT EXISTS idx_limites ON limites_envio(rota, ip, quando);
 CREATE INDEX IF NOT EXISTS idx_reservas_cliente ON reservas(cliente_id);
 CREATE INDEX IF NOT EXISTS idx_pagamentos_reserva ON pagamentos(reserva_id);
 CREATE INDEX IF NOT EXISTS idx_saidas_pacote ON saidas(pacote_id, data);
+
+-- Serviços avulsos (todos com dados locais e fictícios, sem integração comercial)
+CREATE TABLE IF NOT EXISTS voos (
+    id              INTEGER PRIMARY KEY,
+    companhia       TEXT    NOT NULL,
+    numero          TEXT    NOT NULL,
+    origem          TEXT    NOT NULL,
+    destino         TEXT    NOT NULL,
+    partida         TEXT    NOT NULL,
+    chegada         TEXT    NOT NULL,
+    escalas         INTEGER NOT NULL DEFAULT 0 CHECK (escalas BETWEEN 0 AND 2),
+    escalas_info    TEXT    NOT NULL DEFAULT '',
+    bagagem         TEXT    NOT NULL DEFAULT '',
+    preco_centavos  INTEGER NOT NULL CHECK (preco_centavos > 0),
+    ativo           INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
+);
+
+CREATE TABLE IF NOT EXISTS hoteis (
+    id           INTEGER PRIMARY KEY,
+    destino_id   INTEGER NOT NULL REFERENCES destinos(id),
+    slug         TEXT    NOT NULL UNIQUE,
+    nome         TEXT    NOT NULL,
+    localizacao  TEXT    NOT NULL,
+    categoria    INTEGER NOT NULL CHECK (categoria BETWEEN 1 AND 5),
+    comodidades  TEXT    NOT NULL DEFAULT '[]',
+    quartos      TEXT    NOT NULL DEFAULT '[]',
+    avaliacoes   TEXT    NOT NULL DEFAULT '[]',
+    ativo        INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
+);
+
+CREATE TABLE IF NOT EXISTS veiculos (
+    id              INTEGER PRIMARY KEY,
+    categoria       TEXT    NOT NULL CHECK (categoria IN ('economico', 'compacto', 'sedan', 'suv', 'minivan', 'executivo')),
+    modelo          TEXT    NOT NULL,
+    cidade          TEXT    NOT NULL,
+    locais          TEXT    NOT NULL DEFAULT '[]',
+    passageiros     INTEGER NOT NULL CHECK (passageiros BETWEEN 1 AND 9),
+    malas           INTEGER NOT NULL CHECK (malas BETWEEN 0 AND 8),
+    cambio          TEXT    NOT NULL CHECK (cambio IN ('manual', 'automatico')),
+    diaria_centavos INTEGER NOT NULL CHECK (diaria_centavos > 0),
+    condicoes       TEXT    NOT NULL DEFAULT '',
+    ativo           INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
+);
