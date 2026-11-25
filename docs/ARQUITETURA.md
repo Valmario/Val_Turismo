@@ -139,6 +139,13 @@ Todas as respostas são JSON. Erros seguem sempre `{"erro": {"codigo", "mensagem
 | PATCH `/api/orcamentos/<id>` | equipe | Muda status, resposta e valor estimado |
 | POST `/api/orcamentos/<id>/reserva` | equipe | Gera a reserva do pacote do destino para um cliente (`cliente_email`) e fecha o pedido |
 | GET `/api/clientes` | equipe | Lista de clientes |
+| POST `/api/auth/recuperar` · `/api/auth/redefinir` | público | Código de recuperação (hash, 30 min, uso único, 5 tentativas) e nova senha |
+| GET `/api/cliente/painel` · GET/PATCH `/api/cliente/perfil` · POST `/api/cliente/senha` | cliente | Painel e dados do próprio cliente |
+| GET `/api/cliente/roteiro/<reserva>/<pacote>` | cliente | Roteiro da viagem (404 se a reserva não é dele) |
+| POST `/api/cliente/orcamentos/vincular` · `/api/cliente/solicitacoes` | cliente | Vincula pedido (nº + telefone); abre solicitação |
+| GET `/api/solicitacoes` · PATCH `/<id>` | equipe | Fila de atendimento: status e resposta |
+| PATCH `/api/clientes/<usuario_id>` | admin | Ativa/desativa conta de cliente |
+| GET · POST · PATCH · DELETE `/api/admin/servicos/roteiro` (`?pacote=slug`) e `/documentos` | admin | Roteiro dos pacotes e documentos das reservas |
 | GET · POST `/api/admin/pacotes` · PATCH · DELETE `/<slug>` | admin | Lista (com inativos), cria, edita e exclui pacotes (409 se há reservas) |
 | POST `/api/admin/saidas` · PATCH · DELETE `/<id>` | admin | Gerencia datas e vagas das saídas |
 | PATCH `/api/admin/usuarios/<id>/papel` | admin | Muda o papel (nunca o próprio) |
@@ -149,9 +156,13 @@ Códigos: 400 corpo inválido, 401 sem login, 403 sem permissão, 404, 409 confl
 
 `validators.Validador` junta **todos** os erros de uma vez (ex.: nome, e-mail e senha inválidos voltam juntos). Os serviços revalidam regras que dependem do banco (pacote existe, saída é do pacote, vagas). Erros inesperados vão para o log e o cliente recebe só uma mensagem genérica. O servidor serve arquivos do front-end por **lista permitida** (`routes/web.py`), para não expor `backend/`, o banco ou o `.git`, e normaliza o caminho para bloquear `../`.
 
+## Área do cliente: tabelas e regras
+
+`clientes` ganhou data de nascimento, endereço e contato de emergência; `orcamentos.cliente_id` liga pedidos feitos logado; novas tabelas `recuperacoes_senha`, `solicitacoes`, `roteiro_itens` (dia 0 = informações) e `documentos`. Bancos antigos recebem as colunas por `ALTER TABLE` e o roteiro de demonstração é semeado na migração. Atalho documentado: sessões abertas não são encerradas após redefinir a senha.
+
 ## Testes
 
-- `backend/tests` (48 testes): catálogo, destinos (filtros, rascunho x publicado, administração, migração, cópia estática em dia), consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
+- `backend/tests` (89 testes): catálogo, destinos (filtros, rascunho x publicado, administração, migração, cópia estática em dia), consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
 - `tests/test_site.py`: front-end no navegador (busca, ordem, planos, combos, popups, reserva).
 
 Testes de navegador (Playwright, da raiz do projeto): `python3 -I tests/test_site.py` (site sem servidor) e `python3 -I tests/test_servicos_live.py` (sobe o servidor e percorre pedido → resposta da equipe → acompanhamento → reserva).
@@ -161,5 +172,5 @@ Testes de navegador (Playwright, da raiz do projeto): `python3 -I tests/test_sit
 - SQLite e servidor de desenvolvimento do Flask: para produção, trocar por PostgreSQL e Gunicorn atrás de HTTPS.
 - Bloqueio de login em memória (zera ao reiniciar e não vale entre processos).
 - `SECRET_KEY` padrão embutida: defina `VAL_SECRET_KEY` fora do estudo.
-- Sem e-mail de confirmação, recuperação de senha, nem migrações de esquema (apague o banco para recriar).
+- Sem envio de e-mail (o código de recuperação aparece na tela em modo demonstração) e sem migrações de esquema (apague o banco para recriar).
 - Pagamento simulado: não use dados reais de cartão.

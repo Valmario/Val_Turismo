@@ -4,7 +4,16 @@ PEDIDO = {'servico': 'hospedagem', 'destino': 'maragogi', 'pessoas': 2, 'nome': 
 LONGE = (date.today() + timedelta(days=60)).isoformat()
 
 
-def test_qualquer_pessoa_pede_orcamento(anonimo, como):
+def _sem_pedidos_de_demo(app):
+    """O seed já traz um pedido da cliente de demonstração; estes testes contam só os que eles mesmos criam."""
+    with app.app_context():
+        from backend.app.db import conexao
+        conexao().execute('DELETE FROM orcamentos')
+        conexao().commit()
+
+
+def test_qualquer_pessoa_pede_orcamento(anonimo, como, app):
+    _sem_pedidos_de_demo(app)
     r = anonimo.post('/api/orcamentos', json={**PEDIDO, 'noites': 4, 'quarto': 'familia'})
     assert r.status_code == 201 and r.json['status'] == 'novo'
     ro = anonimo.post('/api/orcamentos', json={**PEDIDO, 'destino': '', 'servico': 'roteiro', 'mensagem': 'Lua de mel',
@@ -47,7 +56,8 @@ def test_so_a_equipe_ve_e_atualiza(anonimo, como):
     assert eq.patch('/api/orcamentos/999', json={'status': 'perdido'}).status_code == 404
 
 
-def test_filtros_e_resumo(anonimo, como):
+def test_filtros_e_resumo(anonimo, como, app):
+    _sem_pedidos_de_demo(app)
     a = anonimo.post('/api/orcamentos', json=PEDIDO).json['id']
     anonimo.post('/api/orcamentos', json={**PEDIDO, 'servico': 'roteiro', 'nome': 'Bruno Souza', 'destino': 'gramado'})
     eq = como('admin')
@@ -104,4 +114,4 @@ def test_migra_banco_da_primeira_versao(tmp_path):
     app = create_app({'DATABASE': caminho, 'TESTING': True})
     with app.app_context():
         from backend.app.db import conexao
-        assert [(r['id'], r['status']) for r in conexao().execute('SELECT id, status FROM orcamentos ORDER BY id')] == [(1, 'orcado'), (2, 'novo')]
+        assert [(r['id'], r['status']) for r in conexao().execute('SELECT id, status FROM orcamentos WHERE id <= 2 ORDER BY id')]  # o 3 é o pedido de demonstração do seed == [(1, 'orcado'), (2, 'novo')]

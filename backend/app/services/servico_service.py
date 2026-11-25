@@ -105,22 +105,52 @@ def _veiculo(d):
     return c
 
 
+def _roteiro(d):
+    v = Validador(d)
+    c = {'dia': v.inteiro('dia', 0, 30), 'tipo': v.escolha('tipo', ('atividade', 'passeio', 'ponto', 'refeicao', 'traslado', 'info')),
+         'titulo': v.texto('titulo', 2, 80), 'local': v.texto('local', 2, 80, obrigatorio=False) or '', 'endereco': v.texto('endereco', 3, 160, obrigatorio=False) or '',
+         'descricao': v.texto('descricao', 2, 400, obrigatorio=False) or ''}
+    hora = d.get('horario') or ''
+    if hora and not HORA.match(str(hora)):
+        v.erro('horario', 'Use o formato HH:MM, por exemplo 09:30, ou deixe em branco.')
+    c['horario'] = hora
+    pacote = v.texto('pacote_slug', 2, 80)
+    v.concluir()
+    c['pacote_slug'] = pacote
+    return c
+
+
+def _documento(d):
+    v = Validador(d)
+    c = {'reserva': v.inteiro('reserva', 1, 10**9), 'titulo': v.texto('titulo', 3, 80), 'conteudo': v.texto('conteudo', 5, 1000)}
+    v.concluir()
+    c['reserva_id'] = c.pop('reserva')
+    return c
+
+
 # campos que o cliente pode enviar, na ordem da tela
 CAMPOS = {'voos': ('companhia', 'numero', 'origem', 'destino', 'partida', 'chegada', 'escalas', 'escalas_info', 'bagagem', 'preco', 'ativo'),
           'hoteis': ('nome', 'destino_slug', 'localizacao', 'categoria', 'comodidades', 'quartos', 'avaliacoes', 'ativo'),
-          'veiculos': ('categoria', 'modelo', 'cidade', 'locais', 'passageiros', 'malas', 'cambio', 'diaria', 'condicoes', 'ativo')}
-VALIDAR = {'voos': _voo, 'hoteis': _hotel, 'veiculos': _veiculo}
-JSONS = {'voos': (), 'hoteis': ('comodidades', 'quartos', 'avaliacoes'), 'veiculos': ('locais',)}
-ORDEM = {'voos': 'origem, destino, partida', 'hoteis': 'h.destino_id, h.nome', 'veiculos': 'cidade, diaria_centavos'}
+          'veiculos': ('categoria', 'modelo', 'cidade', 'locais', 'passageiros', 'malas', 'cambio', 'diaria', 'condicoes', 'ativo'),
+          'roteiro': ('pacote_slug', 'dia', 'horario', 'tipo', 'titulo', 'local', 'endereco', 'descricao'),
+          'documentos': ('reserva', 'titulo', 'conteudo')}
+VALIDAR = {'voos': _voo, 'hoteis': _hotel, 'veiculos': _veiculo, 'roteiro': _roteiro, 'documentos': _documento}
+JSONS = {'voos': (), 'hoteis': ('comodidades', 'quartos', 'avaliacoes'), 'veiculos': ('locais',), 'roteiro': (), 'documentos': ()}
+ORDEM = {'voos': 'origem, destino, partida', 'hoteis': 'h.destino_id, h.nome', 'veiculos': 'cidade, diaria_centavos', 'roteiro': 'i.pacote_id, i.dia, i.horario, i.id', 'documentos': 'o.id DESC'}
 SELECT = {'voos': 'SELECT * FROM voos', 'veiculos': 'SELECT * FROM veiculos',
-          'hoteis': 'SELECT h.*, d.slug AS destino_slug, d.nome AS destino, d.cidade, d.fotos FROM hoteis h JOIN destinos d ON d.id = h.destino_id'}
+          'hoteis': 'SELECT h.*, d.slug AS destino_slug, d.nome AS destino, d.cidade, d.fotos FROM hoteis h JOIN destinos d ON d.id = h.destino_id',
+          'roteiro': 'SELECT i.*, p.slug AS pacote_slug, p.nome AS pacote FROM roteiro_itens i JOIN pacotes p ON p.id = i.pacote_id',
+          'documentos': 'SELECT o.*, o.reserva_id AS reserva FROM documentos o'}
+PREF = {'hoteis': 'h.', 'roteiro': 'i.', 'documentos': 'o.'}
+TABELA = {'roteiro': 'roteiro_itens'}
 
 
 def _saida(tipo, linha):
     r = dict(linha)
     for k in JSONS[tipo]:
         r[k] = json.loads(r[k])
-    r['ativo'] = bool(r['ativo'])
+    if 'ativo' in r:
+        r['ativo'] = bool(r['ativo'])
     if 'preco_centavos' in r:
         r['preco'] = r.pop('preco_centavos') // 100
     if 'diaria_centavos' in r:
@@ -136,14 +166,18 @@ def _saida(tipo, linha):
     return r
 
 
-def listar(tipo, so_ativos=False):
-    linhas = conexao().execute(SELECT[tipo] + (' WHERE ativo = 1' if so_ativos and tipo != 'hoteis' else ' WHERE h.ativo = 1' if so_ativos else '') + f' ORDER BY {ORDEM[tipo]}').fetchall()
+def listar(tipo, so_ativos=False, pacote=None):
+    filtro, args = '', ()
+    if so_ativos and tipo in ('voos', 'hoteis', 'veiculos'):
+        filtro = f" WHERE {PREF.get(tipo, '')}ativo = 1"
+    if pacote and tipo == 'roteiro':
+        filtro, args = ' WHERE p.slug = ?', (pacote,)
+    linhas = conexao().execute(SELECT[tipo] + filtro + f' ORDER BY {ORDEM[tipo]}', args).fetchall()
     return [_saida(tipo, l) for l in linhas]
 
 
 def obter(tipo, sid):
-    pref = 'h.' if tipo == 'hoteis' else ''
-    linha = conexao().execute(SELECT[tipo] + f' WHERE {pref}id = ?', (sid,)).fetchone()
+    linha = conexao().execute(SELECT[tipo] + f" WHERE {PREF.get(tipo, '')}id = ?", (sid,)).fetchone()
     if not linha:
         raise NaoEncontrado('Registro não encontrado.')
     return _saida(tipo, linha)
@@ -164,7 +198,15 @@ def _gravar(con, tipo, c, sid=None):
             c['slug'] = _slug(c['nome'])
             if not c['slug']:
                 raise ErroValidacao('Há campos inválidos.', {'nome': 'Use letras no nome.'})
+    if tipo == 'roteiro':
+        p = con.execute('SELECT id FROM pacotes WHERE slug = ?', (c.pop('pacote_slug'),)).fetchone()
+        if not p:
+            raise ErroValidacao('Pacote inexistente.', {'pacote_slug': 'Pacote não encontrado.'})
+        c['pacote_id'] = p['id']
+    if tipo == 'documentos' and not con.execute('SELECT 1 FROM reservas WHERE id = ?', (c['reserva_id'],)).fetchone():
+        raise ErroValidacao('Reserva inexistente.', {'reserva': 'Reserva não encontrada.'})
     cols = list(c)
+    tipo = TABELA.get(tipo, tipo)
     if sid is None:
         return con.execute(f"INSERT INTO {tipo} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", list(c.values())).lastrowid
     con.execute(f"UPDATE {tipo} SET {', '.join(k + ' = ?' for k in cols)} WHERE id = ?", (*c.values(), sid))  # nomes de coluna vêm só do validador
@@ -196,4 +238,4 @@ def atualizar(tipo, sid, dados):
 def excluir(tipo, sid):
     obter(tipo, sid)
     with transacao() as con:
-        con.execute(f'DELETE FROM {tipo} WHERE id = ?', (sid,))
+        con.execute(f'DELETE FROM {TABELA.get(tipo, tipo)} WHERE id = ?', (sid,))

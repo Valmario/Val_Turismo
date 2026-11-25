@@ -16,7 +16,11 @@ CREATE TABLE IF NOT EXISTS clientes (
     id          INTEGER PRIMARY KEY,
     usuario_id  INTEGER NOT NULL UNIQUE REFERENCES usuarios(id) ON DELETE CASCADE,
     telefone    TEXT    NOT NULL,
-    cidade      TEXT
+    cidade      TEXT,
+    data_nascimento     TEXT,
+    endereco            TEXT,
+    emergencia_nome     TEXT,
+    emergencia_telefone TEXT
 );
 
 CREATE TABLE IF NOT EXISTS destinos (
@@ -133,6 +137,7 @@ CREATE TABLE IF NOT EXISTS orcamentos (
     resposta                TEXT,
     valor_estimado_centavos INTEGER CHECK (valor_estimado_centavos > 0),
     reserva_id              INTEGER REFERENCES reservas(id),
+    cliente_id              INTEGER REFERENCES clientes(id),   -- preenchido quando o pedido é feito com o cliente logado
     criado_em               TEXT    NOT NULL DEFAULT (datetime('now')),
     atualizado_em           TEXT    NOT NULL DEFAULT (datetime('now'))
 );
@@ -190,4 +195,49 @@ CREATE TABLE IF NOT EXISTS veiculos (
     diaria_centavos INTEGER NOT NULL CHECK (diaria_centavos > 0),
     condicoes       TEXT    NOT NULL DEFAULT '',
     ativo           INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
+);
+
+-- Área do cliente
+-- Recuperação de senha: só o hash do código fica guardado; vale 30 minutos, uma vez, com no máximo 5 tentativas.
+CREATE TABLE IF NOT EXISTS recuperacoes_senha (
+    id           INTEGER PRIMARY KEY,
+    usuario_id   INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    codigo_hash  TEXT    NOT NULL,
+    expira_em    REAL    NOT NULL,
+    tentativas   INTEGER NOT NULL DEFAULT 0,
+    usado        INTEGER NOT NULL DEFAULT 0 CHECK (usado IN (0, 1))
+);
+
+CREATE TABLE IF NOT EXISTS solicitacoes (
+    id             INTEGER PRIMARY KEY,
+    cliente_id     INTEGER NOT NULL REFERENCES clientes(id),
+    reserva_id     INTEGER REFERENCES reservas(id),
+    assunto        TEXT    NOT NULL CHECK (assunto IN ('duvida', 'alteracao', 'cancelamento', 'pagamento', 'outro')),
+    mensagem       TEXT    NOT NULL,
+    status         TEXT    NOT NULL DEFAULT 'aberta' CHECK (status IN ('aberta', 'em_andamento', 'resolvida')),
+    resposta       TEXT,
+    criado_em      TEXT    NOT NULL DEFAULT (datetime('now')),
+    atualizado_em  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Programação de cada pacote ("Meu roteiro"). dia 0 = informações importantes. Tudo demonstrativo, editável pelo admin.
+CREATE TABLE IF NOT EXISTS roteiro_itens (
+    id         INTEGER PRIMARY KEY,
+    pacote_id  INTEGER NOT NULL REFERENCES pacotes(id) ON DELETE CASCADE,
+    dia        INTEGER NOT NULL CHECK (dia BETWEEN 0 AND 30),
+    horario    TEXT    NOT NULL DEFAULT '',
+    tipo       TEXT    NOT NULL CHECK (tipo IN ('atividade', 'passeio', 'ponto', 'refeicao', 'traslado', 'info')),
+    titulo     TEXT    NOT NULL,
+    local      TEXT    NOT NULL DEFAULT '',
+    endereco   TEXT    NOT NULL DEFAULT '',
+    descricao  TEXT    NOT NULL DEFAULT ''
+);
+
+-- Documentos fictícios anexados pela equipe a uma reserva.
+CREATE TABLE IF NOT EXISTS documentos (
+    id          INTEGER PRIMARY KEY,
+    reserva_id  INTEGER NOT NULL REFERENCES reservas(id) ON DELETE CASCADE,
+    titulo      TEXT    NOT NULL,
+    conteudo    TEXT    NOT NULL,
+    criado_em   TEXT    NOT NULL DEFAULT (datetime('now'))
 );

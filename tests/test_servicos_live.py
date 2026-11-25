@@ -14,6 +14,7 @@ try:
     for _ in range(50):
         try: urllib.request.urlopen(B + '/api/saude'); break
         except OSError: time.sleep(.2)
+    import sqlite3; _c = sqlite3.connect(banco); _c.execute('DELETE FROM orcamentos'); _c.commit(); _c.close()  # sem o pedido de demonstração da cliente
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         pg = b.new_page(viewport={'width': 1100, 'height': 900}); erros = []

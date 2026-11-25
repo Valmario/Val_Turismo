@@ -1,4 +1,4 @@
-from flask import Blueprint, abort, jsonify
+from flask import Blueprint, abort, jsonify, request
 
 from ..security import corpo_json, exigir_usuario, papel_requerido
 from ..services import auth_service, destino_service as dest, pacote_service as pac, servico_service as srv
@@ -91,7 +91,7 @@ def _tipo(tipo):
 @bp.get('/servicos/<tipo>')
 @papel_requerido('admin')
 def listar_servicos(tipo):
-    return jsonify(srv.listar(_tipo(tipo)))
+    return jsonify(srv.listar(_tipo(tipo), pacote=request.args.get('pacote')))
 
 
 @bp.post('/servicos/<tipo>')

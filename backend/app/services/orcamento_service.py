@@ -11,7 +11,7 @@ from . import reserva_service
 
 STATUS = ('novo', 'em_contato', 'orcado', 'fechado', 'perdido')
 JANELA = 600
-LIMITES = {'criar': 5, 'consulta': 20}  # por IP, a cada 10 minutos
+LIMITES = {'criar': 5, 'consulta': 20, 'solicitar': 10, 'recuperar': 5, 'redefinir': 10}  # por IP, a cada 10 minutos
 # shortcut: o IP vem de remote_addr; atrás de proxy reverso configure ProxyFix, senão todos parecem o mesmo IP.
 
 
@@ -23,6 +23,14 @@ def _limitar(rota):
         if n >= LIMITES[rota]:
             raise MuitasTentativas('Muitas tentativas em pouco tempo. Tente de novo em alguns minutos.')
         con.execute('INSERT INTO limites_envio (rota, ip, quando) VALUES (?,?,?)', (rota, ip, agora))
+
+
+def _cliente_logado(con):
+    """Se quem pede está logado como cliente, o pedido já nasce ligado à conta (aparece em "Meus orçamentos")."""
+    from ..security import usuario_atual
+    u = usuario_atual()
+    c = u and u['papel'] == 'cliente' and con.execute('SELECT id FROM clientes WHERE usuario_id = ?', (u['id'],)).fetchone()
+    return c['id'] if c else None
 
 
 def criar(dados):
@@ -56,9 +64,9 @@ def criar(dados):
             if not d:
                 raise ErroValidacao('Destino inexistente.', {'destino': 'Destino não encontrado.'})
             destino_id = d['id']
-        oid = con.execute('''INSERT INTO orcamentos (servico, destino_id, pessoas, data_desejada, noites, quarto, viajantes, ritmo, nome, telefone, mensagem)
-                             VALUES (?,?,?,?,?,?,?,?,?,?,?)''',
-                          (servico, destino_id, pessoas, data, noites, quarto, viajantes, ritmo, nome, telefone, mensagem)).lastrowid
+        oid = con.execute('''INSERT INTO orcamentos (servico, destino_id, pessoas, data_desejada, noites, quarto, viajantes, ritmo, nome, telefone, mensagem, cliente_id)
+                             VALUES (?,?,?,?,?,?,?,?,?,?,?,?)''',
+                          (servico, destino_id, pessoas, data, noites, quarto, viajantes, ritmo, nome, telefone, mensagem, _cliente_logado(con))).lastrowid
     return {'id': oid, 'status': 'novo'}
 
 

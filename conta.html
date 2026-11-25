@@ -69,6 +69,7 @@
             <div id="conta-area" hidden>
                 <p>Olá, <strong id="conta-nome"></strong> <small id="conta-papel"></small>
                     <button type="button" class="btn btn-sec" id="sair">Sair</button></p>
+                <p id="link-cliente" hidden><a class="btn" href="./cliente.html">Abrir minha área do cliente</a></p>
                 <h3 id="titulo-reservas">Minhas reservas</h3>
                 <div id="lista-reservas"></div>
                 <section id="orcamentos-area" hidden>
@@ -85,6 +86,21 @@
                         <label>Até <input type="date" name="ate"></label>
                     </form>
                     <div id="lista-orcamentos" aria-live="polite"></div>
+                </section>
+                <section id="sol-area" hidden>
+                    <h3>Solicitações de atendimento</h3>
+                    <form id="filtro-sol" class="orc-filtros" role="search" aria-label="Filtrar solicitações">
+                        <label>Status
+                            <select name="status"><option value="">Todas</option><option value="aberta">Abertas</option><option value="em_andamento">Em andamento</option><option value="resolvida">Resolvidas</option></select></label>
+                    </form>
+                    <p id="sol-aviso" role="status"></p>
+                    <div id="lista-sol" aria-live="polite"></div>
+                </section>
+                <section id="clientes-area" hidden>
+                    <h3>Clientes (administração)</h3>
+                    <p>Desative uma conta para impedir o acesso à área do cliente. Os registros ficam guardados.</p>
+                    <p id="clientes-aviso" role="status"></p>
+                    <div id="lista-clientes" aria-live="polite"></div>
                 </section>
                 <section id="destinos-area" hidden>
                     <h3>Destinos (administração)</h3>

@@ -3028,3 +3028,99 @@ footer .footer-col .redes a{ display:inline-flex; align-items:center; gap:6px; }
 .sim-tabela .btn-borda{ padding:4px 12px; font-size:13px; }
 @media (max-width:600px){ .serv-item{ flex-wrap:wrap; } .serv-preco{ white-space:normal; } }
 .sim-tabela td .btn-borda{ display:block; margin:4px 0 0 auto; }
+
+/* ---- Área do cliente ---- */
+.cli-caixa{
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 0 60px;
+}
+
+.cli-abas{
+    gap: 8px;
+}
+
+.cli-abas .filtro{
+    padding: 6px 14px;
+    font-size: 14px;
+}
+
+.cli-caixa .btn{
+    width: auto;
+    padding: 0 24px;
+}
+
+.cli-caixa .conta-reserva{
+    overflow-wrap: anywhere;
+}
+
+.cli-vazio{
+    padding: 16px 0;
+    color: var(--muted, inherit);
+}
+
+.cli-texto{
+    max-width: 100%;
+    max-height: 50vh;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: inherit;
+}
+
+.rot-topo{
+    display: grid;
+    grid-template-columns: minmax(0, 320px) 1fr;
+    gap: 20px;
+    margin: 16px 0;
+    align-items: start;
+}
+
+.rot-topo img{
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.rot-secao{
+    margin: 16px 0;
+}
+
+.rot-lista{
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+    display: grid;
+    gap: 8px;
+}
+
+.rot-item{
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--laranja-btn);
+    border-radius: 8px;
+    background: var(--surface);
+    overflow-wrap: anywhere;
+}
+
+.rot-desc{
+    margin-top: 4px;
+    font-size: 14px;
+}
+
+.conta-reserva .estado.rot-tipo{
+    font-size: 12px;
+    padding: 0 8px;
+}
+
+.conta-reserva .estado.resolvida, .conta-reserva .estado.aprovado{
+    background: #15803d;
+}
+
+@media (max-width: 640px){
+    .rot-topo{
+        grid-template-columns: 1fr;
+    }
+}

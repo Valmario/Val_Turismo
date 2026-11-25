@@ -32,3 +32,14 @@ def eu():
 
 def _usuario(uid):
     return dict(conexao().execute('SELECT id, nome, email, papel FROM usuarios WHERE id = ?', (uid,)).fetchone())
+
+
+@bp.post('/recuperar')
+def recuperar():
+    return jsonify(auth_service.recuperar_senha(corpo_json()))
+
+
+@bp.post('/redefinir')
+def redefinir():
+    auth_service.redefinir_senha(corpo_json())
+    return jsonify({'mensagem': 'Senha redefinida. Agora é só entrar.'})

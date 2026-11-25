@@ -343,15 +343,31 @@ function cartaoPacote(p) {
         ...p.saidas_admin.map(s => linhaSaida(s, tentar)),
         el('div', { className: 'orc-edicao saida-adm' }, nova, novas,
             botao('Adicionar saída', () => tentar(() => api('/admin/saidas', { metodo: 'POST', corpo: { pacote: p.slug, data: nova.value, vagas: Number(novas.value) } }))))));
+    caixa.append(blocoRoteiro(p, botao));
     return caixa;
+}
+
+// Roteiro do pacote: carrega só quando o bloco é aberto (são dezenas de itens por pacote).
+function blocoRoteiro(p, botao) {
+    const d = el('details', {}, el('summary', { textContent: 'Roteiro (programação diária e informações)' }));
+    const corpo = el('div', {});
+    const carregar = async () => {
+        const itens = await api(`/admin/servicos/roteiro?pacote=${p.slug}`);
+        corpo.replaceChildren(el('p', {}, botao('Novo item', () => abrirServico('roteiro', null, { pacote_slug: p.slug }))), ...itens.map(i => el('p', { className: 'rot-adm' }, SERV.roteiro.resumo(i) + ' ',
+            botao('Editar', () => abrirServico('roteiro', i)),
+            botao('Excluir', async () => { if (!confirm('Excluir este item do roteiro?')) return; try { await api(`/admin/servicos/roteiro/${i.id}`, { metodo: 'DELETE' }); await listarPacotesAdm(); } catch (err) { $('#pacotes-aviso').textContent = msgCampos(err); } }))));
+    };
+    d.addEventListener('toggle', () => { if (d.open) carregar().catch(err => { corpo.textContent = msgCampos(err); }); });
+    d.append(corpo);
+    return d;
 }
 
 async function listarPacotesAdm() {
     $('#pacotes-aviso').textContent = '';
-    const abertos = new Set([...document.querySelectorAll('#lista-pacotes-adm details[open]')].map(d => d.parentElement.id));
+    const abertos = [...document.querySelectorAll('#lista-pacotes-adm details')].map((d, i) => [d.parentElement.id, [...d.parentElement.querySelectorAll(':scope > details')].indexOf(d), d.open]).filter(x => x[2]);
     const lista = await api('/admin/pacotes');
     $('#lista-pacotes-adm').replaceChildren(...lista.map(cartaoPacote));
-    abertos.forEach(id => { const d = document.getElementById(id)?.querySelector('details'); if (d) d.open = true; });
+    abertos.forEach(([id, n]) => { const d = document.getElementById(id)?.querySelectorAll(':scope > details')[n]; if (d) d.open = true; });
 }
 
 // ---- serviços (só admin): voos, hotéis e veículos demonstrativos, com um só formulário montado a partir desta descrição ----
@@ -371,24 +387,33 @@ const SERV = {
             T('passageiros', 'Passageiros', { tipo: 'number', min: 1, max: 9 }), T('malas', 'Malas', { tipo: 'number', min: 0, max: 8 }),
             T('cambio', 'Câmbio', { tipo: 'select', opcoes: ['manual', 'automatico'] }), T('diaria', 'Diária (R$)', { tipo: 'number', min: 30, max: 3000 }),
             T('condicoes', 'Condições de locação', { tipo: 'area' }), T('ativo', 'Ativo (aparece na busca)', { tipo: 'check' })],
-        resumo: x => `${x.categoria} · ${x.modelo} · ${x.cidade} · ${x.passageiros} lugares · ${reais(x.diaria * 100)}/diária` } };
+        resumo: x => `${x.categoria} · ${x.modelo} · ${x.cidade} · ${x.passageiros} lugares · ${reais(x.diaria * 100)}/diária` },
+    // Roteiro aparece dentro de cada pacote (fora da lista geral); dia 0 = informações importantes.
+    roteiro: { titulo: 'Roteiro', singular: 'item do roteiro', fora: true, campos: [T('pacote_slug', 'Pacote', { tipo: 'pacote' }), T('dia', 'Dia (0 = informações importantes)', { tipo: 'number', min: 0, max: 30, padrao: 1 }),
+            T('horario', 'Horário (HH:MM, opcional)', { tipo: 'time', opcional: true }), T('tipo', 'Tipo', { tipo: 'select', opcoes: ['atividade', 'passeio', 'ponto', 'refeicao', 'traslado', 'info'] }),
+            T('titulo', 'Título'), T('local', 'Local', { opcional: true }), T('endereco', 'Endereço (fictício)', { opcional: true }), T('descricao', 'Descrição', { tipo: 'area', opcional: true })],
+        resumo: x => `Dia ${x.dia}${x.horario ? ' ' + x.horario : ''} · ${x.titulo}${x.local ? ' · ' + x.local : ''}` },
+    // Documento de texto anexado a uma reserva: aparece só para o dono da reserva.
+    documentos: { titulo: 'Documentos dos clientes', singular: 'documento', campos: [T('reserva', 'Número da reserva', { tipo: 'number', min: 1, max: 1000000 }), T('titulo', 'Título'), T('conteudo', 'Conteúdo (texto)', { tipo: 'area' })],
+        resumo: x => `Reserva #${x.reserva} · ${x.titulo}` } };
 const fs = $('#form-serv'), dlgs = $('#dlg-serv');
 let servAtual = null; // { tipo, id }
 
 const paraTexto = (v) => Array.isArray(v) ? v.map(i => typeof i === 'object' ? Object.values(i).join(' | ') : i).join('\n') : v ?? '';
-async function abrirServico(tipo, x) {
+async function abrirServico(tipo, x, pre = {}) {
     servAtual = { tipo, id: x?.id }; servAberto = tipo;
     const cfg = SERV[tipo], caixa = $('#campos-serv');
     $('#dlg-serv-titulo').textContent = x ? `Editar ${cfg.singular}` : `Novo ${cfg.singular}`;
     const destinos = cfg.campos.some(c => c.tipo === 'destino') ? await api('/admin/destinos') : [];
+    const pacotes = cfg.campos.some(c => c.tipo === 'pacote') ? await api('/admin/pacotes') : [];
     caixa.replaceChildren(...cfg.campos.map(c => {
         let campo;
         if (c.tipo === 'check') campo = el('input', { type: 'checkbox', name: c.n, checked: x ? x[c.n] : true });
         else if (c.tipo === 'area') campo = el('textarea', { name: c.n, rows: 3, value: x ? paraTexto(x[c.n]) : '' });
-        else if (c.tipo === 'select' || c.tipo === 'destino') {
-            campo = el('select', { name: c.n }); campo.append(...(c.tipo === 'destino' ? destinos.map(d => new Option(d.nome, d.slug)) : c.opcoes.map(o => new Option(o, o))));
-            if (x) campo.value = x[c.n];
-        } else campo = el('input', { type: c.tipo, name: c.n, value: x ? x[c.n] ?? '' : c.n === 'escalas' ? 0 : '', ...(c.min !== undefined && { min: c.min, max: c.max }) });
+        else if (['select', 'destino', 'pacote'].includes(c.tipo)) {
+            campo = el('select', { name: c.n }); campo.append(...(c.tipo === 'destino' ? destinos.map(d => new Option(d.nome, d.slug)) : c.tipo === 'pacote' ? pacotes.map(p => new Option(p.nome, p.slug)) : c.opcoes.map(o => new Option(o, o))));
+            if (x || pre[c.n]) campo.value = x ? x[c.n] : pre[c.n];
+        } else campo = el('input', { type: c.tipo, name: c.n, value: x ? x[c.n] ?? '' : c.n === 'escalas' ? 0 : c.padrao ?? '', ...(c.min !== undefined && { min: c.min, max: c.max }) });
         return c.tipo === 'check' ? el('label', {}, campo, ' ' + c.rotulo) : el('label', { className: 'campo' }, c.rotulo + ' ', campo);
     }));
     resumo(fs).textContent = '';
@@ -401,7 +426,7 @@ fs.addEventListener('submit', async e => {
     try {
         await api(servAtual.id ? `/admin/servicos/${servAtual.tipo}/${servAtual.id}` : `/admin/servicos/${servAtual.tipo}`, { metodo: servAtual.id ? 'PATCH' : 'POST', corpo });
         dlgs.close();
-        await listarServicosAdm();
+        await (servAtual.tipo === 'roteiro' ? listarPacotesAdm() : listarServicosAdm());
     } catch (err) { resumo(fs).textContent = msgCampos(err); }
 });
 $('#cancelar-serv').addEventListener('click', () => dlgs.close());
@@ -411,19 +436,52 @@ async function listarServicosAdm() {
     const tentar = async fn => { try { await fn(); await listarServicosAdm(); } catch (err) { $('#servicos-aviso').textContent = msgCampos(err); } };
     const botao = (texto, fn) => el('button', { type: 'button', className: 'btn-borda', textContent: texto, onclick: fn });
     const blocos = [];
-    for (const [tipo, cfg] of Object.entries(SERV)) {
+    for (const [tipo, cfg] of Object.entries(SERV).filter(([, c]) => !c.fora)) {
         const lista = await api(`/admin/servicos/${tipo}`);
         blocos.push(el('details', { id: `adm-serv-${tipo}`, open: tipo === servAberto }, el('summary', { textContent: `${cfg.titulo} (${lista.length})` }),
             el('p', {}, botao(`Novo ${cfg.singular}`, () => abrirServico(tipo, null))),
             ...lista.map(x => el('article', { className: 'conta-reserva' },
-                el('p', {}, el('span', { className: `estado ${x.ativo ? '' : 'pendente'}`, textContent: x.ativo ? 'Ativo' : 'Inativo' }), ' ' + cfg.resumo(x)),
+                el('p', {}, ...('ativo' in x ? [el('span', { className: `estado ${x.ativo ? '' : 'pendente'}`, textContent: x.ativo ? 'Ativo' : 'Inativo' }), ' '] : []), cfg.resumo(x)),
                 el('div', { className: 'orc-edicao' }, botao('Editar', () => { servAberto = tipo; abrirServico(tipo, x); }),
-                    botao(x.ativo ? 'Desativar' : 'Ativar', () => { servAberto = tipo; tentar(() => api(`/admin/servicos/${tipo}/${x.id}`, { metodo: 'PATCH', corpo: { ativo: !x.ativo } })); }),
+                    ...('ativo' in x ? [botao(x.ativo ? 'Desativar' : 'Ativar', () => { servAberto = tipo; tentar(() => api(`/admin/servicos/${tipo}/${x.id}`, { metodo: 'PATCH', corpo: { ativo: !x.ativo } })); })] : []),
                     botao('Excluir', () => { if (confirm(`Excluir este ${cfg.singular}? Isso não pode ser desfeito.`)) { servAberto = tipo; tentar(() => api(`/admin/servicos/${tipo}/${x.id}`, { metodo: 'DELETE' })); } }))))));
     }
     $('#lista-servicos-adm').replaceChildren(...blocos);
 }
 let servAberto = null;
+
+// ---- solicitações de atendimento (equipe) ----
+const ASSUNTOS = { duvida: 'Dúvida', alteracao: 'Alteração', cancelamento: 'Cancelamento', pagamento: 'Pagamento', outro: 'Outro' };
+const STATUS_SOL = { aberta: 'Aberta', em_andamento: 'Em andamento', resolvida: 'Resolvida' };
+async function listarSolicitacoes() {
+    const status = $('#filtro-sol').status.value;
+    const lista = await api(`/solicitacoes${status ? `?status=${status}` : ''}`);
+    $('#lista-sol').replaceChildren(...(lista.length ? lista.map(s => {
+        const f = el('form', { className: 'reserva', noValidate: true });
+        const sel = el('select', { name: 'status' }, ...Object.entries(STATUS_SOL).map(([k, v]) => new Option(v, k, false, k === s.status)));
+        const resp = el('textarea', { name: 'resposta', rows: 2, maxLength: 500, value: s.resposta || '' });
+        f.append(el('label', { className: 'campo' }, 'Status ', sel), el('label', { className: 'campo' }, 'Resposta ao cliente ', resp),
+            el('button', { type: 'submit', className: 'btn' , textContent: 'Salvar resposta' }), el('p', { className: 'reserva-resumo', role: 'alert' }));
+        f.addEventListener('submit', async e => {
+            e.preventDefault();
+            try { await api(`/solicitacoes/${s.id}`, { metodo: 'PATCH', corpo: { status: sel.value, resposta: resp.value } }); await listarSolicitacoes(); }
+            catch (err) { resumo(f).textContent = msgCampos(err); }
+        });
+        return el('article', { className: 'conta-reserva' }, el('p', {}, el('strong', { textContent: `${ASSUNTOS[s.assunto]} #${s.id} ` }), el('span', { className: `estado ${s.status === 'aberta' ? 'pendente' : s.status}`, textContent: STATUS_SOL[s.status] })),
+            el('p', { textContent: `Cliente: ${s.cliente} · ${s.telefone}${s.reserva_id ? ` · reserva #${s.reserva_id}` : ''} · ${dataBR(s.criado_em.slice(0, 10))}` }), el('p', { textContent: s.mensagem }), f);
+    }) : [el('p', { textContent: 'Nenhuma solicitação.' })]));
+}
+$('#filtro-sol').addEventListener('change', () => listarSolicitacoes().catch(err => { $('#sol-aviso').textContent = msgCampos(err); }));
+
+// ---- clientes (admin) ----
+async function listarClientes() {
+    const lista = await api('/clientes');
+    $('#lista-clientes').replaceChildren(...lista.map(c => el('article', { className: 'conta-reserva' },
+        el('p', {}, el('strong', { textContent: `${c.nome} ` }), el('span', { className: `estado ${c.ativo ? '' : 'cancelada'}`, textContent: c.ativo ? 'Ativo' : 'Desativado' })),
+        el('p', { textContent: `${c.email} · ${c.telefone}${c.cidade ? ' · ' + c.cidade : ''} · ${c.reservas} reserva(s)` }),
+        el('button', { type: 'button', className: 'btn-borda', textContent: c.ativo ? 'Desativar conta' : 'Reativar conta', onclick: async () => {
+            try { await api(`/clientes/${c.usuario_id}`, { metodo: 'PATCH', corpo: { ativo: !c.ativo } }); await listarClientes(); } catch (err) { $('#clientes-aviso').textContent = msgCampos(err); } } }))));
+}
 
 let usuario = null;
 async function iniciar() {
@@ -443,9 +501,13 @@ async function iniciar() {
     await listar();
     $('#orcamentos-area').hidden = usuario.papel === 'cliente';
     if (usuario.papel !== 'cliente') await Promise.all([listarOrcamentos(), resumoOrcamentos()]);
+    $('#link-cliente').hidden = usuario.papel !== 'cliente';
+    $('#sol-area').hidden = usuario.papel === 'cliente';
+    if (usuario.papel !== 'cliente') await listarSolicitacoes();
+    $('#clientes-area').hidden = usuario.papel !== 'admin';
     $('#destinos-area').hidden = usuario.papel !== 'admin';
     $('#pacotes-area').hidden = $('#servicos-adm').hidden = usuario.papel !== 'admin';
-    if (usuario.papel === 'admin') await Promise.all([listarDestinosAdm(), listarPacotesAdm(), listarServicosAdm()]);
+    if (usuario.papel === 'admin') await Promise.all([listarDestinosAdm(), listarPacotesAdm(), listarServicosAdm(), listarClientes()]);
 }
 
 iniciar();

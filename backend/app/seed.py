@@ -51,6 +51,47 @@ def completar_servicos(con):
         con.executemany('INSERT INTO veiculos (categoria, modelo, cidade, locais, passageiros, malas, cambio, diaria_centavos, condicoes) VALUES (?,?,?,?,?,?,?,?,?)', sd.veiculos())
 
 
+def completar_roteiros(con):
+    """Programação demonstrativa de cada pacote (a tela "Meu roteiro"), montada com os pontos e passeios do destino. Só entra se a tabela está vazia."""
+    if con.execute('SELECT 1 FROM roteiro_itens').fetchone():
+        return
+    sede = 'Av. Beira Mar, 1500, Meireles, Fortaleza - CE (endereço fictício)'
+    for p in con.execute('''SELECT p.id, p.dias, p.hospedagem, p.condicoes, p.passeios, p.nao_inclui, d.cidade, d.uf, d.pontos, d.melhor_epoca, d.nome AS destino
+                             FROM pacotes p JOIN destinos d ON d.id = p.destino_id''').fetchall():
+        pontos, passeios, nao = json.loads(p['pontos']) or [p['destino']], json.loads(p['passeios']) or ['Passeio pela região'], json.loads(p['nao_inclui'])
+        onde = f"{p['cidade']} - {p['uf'] or ''}".rstrip(' -')
+        end = lambda nome: f'{nome}, {onde} (endereço demonstrativo)'
+        itens = []  # (dia, horario, tipo, titulo, local, endereco, descricao)
+        if p['dias'] == 1:
+            itens += [(1, '06:00', 'traslado', 'Saída de Fortaleza', 'Sede da Val Turismos', sede, 'Apresente-se 30 minutos antes.'),
+                      (1, '09:30', 'passeio', passeios[0], p['cidade'], end(passeios[0]), 'Passeio incluso no pacote.'),
+                      (1, '15:00', 'ponto', pontos[0], p['cidade'], end(pontos[0]), 'Visita com tempo livre para fotos.'),
+                      (1, '19:00', 'traslado', 'Retorno a Fortaleza', p['cidade'], end('Ponto de embarque'), 'Chegada prevista à noite.')]
+        else:
+            itens += [(1, '06:00', 'traslado', 'Saída de Fortaleza', 'Sede da Val Turismos', sede, 'Apresente-se 30 minutos antes.'),
+                      (1, '12:00', 'atividade', 'Chegada e check-in', p['hospedagem'] or 'Hospedagem do pacote', end('Hospedagem'), 'Entrega dos quartos e orientações do guia.'),
+                      (1, '16:00', 'ponto', pontos[0], p['cidade'], end(pontos[0]), 'Primeiro passeio, com tempo livre para fotos.')]
+            for dia in range(2, p['dias']):
+                n = dia - 2
+                itens += [(dia, '08:00', 'refeicao', 'Café da manhã', 'Hospedagem', end('Hospedagem'), ''),
+                          (dia, '09:30', 'passeio', passeios[n % len(passeios)], p['cidade'], end(passeios[n % len(passeios)]), 'Passeio incluso no pacote.'),
+                          (dia, '15:00', 'ponto', pontos[(n + 1) % len(pontos)], p['cidade'], end(pontos[(n + 1) % len(pontos)]), 'Visita guiada.'),
+                          (dia, '19:30', 'atividade', 'Jantar livre e tempo livre', p['cidade'], '', 'Jantar por conta do cliente.')]
+            itens += [(p['dias'], '08:00', 'refeicao', 'Café da manhã', 'Hospedagem', end('Hospedagem'), ''),
+                      (p['dias'], '10:00', 'atividade', 'Check-out', 'Hospedagem', end('Hospedagem'), 'Quartos liberados até as 10h.'),
+                      (p['dias'], '11:00', 'traslado', 'Retorno a Fortaleza', p['cidade'], end('Ponto de embarque'), 'Chegada prevista no fim da tarde.')]
+        itens += [(0, '', 'info', 'Documentos', '', '', 'Leve documento oficial com foto. Menores de 18 anos precisam de autorização e documento.'),
+                  (0, '', 'info', 'Ponto de encontro', '', sede, 'Apresente-se 30 minutos antes do horário de saída.'),
+                  (0, '', 'info', 'Melhor época', '', '', p['melhor_epoca']),
+                  (0, '', 'info', 'O que levar', '', '', 'Roupas confortáveis para o clima, calçado fechado para trilhas, protetor solar, repelente e uma garrafa de água.'),
+                  (0, '', 'info', 'Condições do pacote', '', '', p['condicoes']),
+                  (0, '', 'info', 'Plantão da agência', '', '', 'Telefone demonstrativo (85) 3000-0000, de segunda a sexta, das 8h às 18h.')]
+        if nao:
+            itens.append((0, '', 'info', 'Serviços não inclusos', '', '', ', '.join(nao)))
+        con.executemany('INSERT INTO roteiro_itens (pacote_id, dia, horario, tipo, titulo, local, endereco, descricao) VALUES (?,?,?,?,?,?,?,?)',
+                        [(p['id'], *i) for i in itens if i[6] or i[3]])
+
+
 def popular(con):
     for p in PACOTES:
         con.execute('INSERT OR IGNORE INTO destinos (slug, nome, uf, regiao) VALUES (?,?,?,?)', (p['slug'], p['destino'], p['uf'], p['regiao']))
@@ -67,6 +108,7 @@ def popular(con):
                         (pid, (primeira + timedelta(days=14 * k)).isoformat(), vagas, vagas))
     completar_pacotes(con)
     completar_servicos(con)
+    completar_roteiros(con)
     for pl in PLANOS:
         con.execute('INSERT INTO planos (nome, lema, perfil) VALUES (?,?,?)', (pl['nome'], pl['lema'], PERFIL_DO_PLANO[pl['nome']]))
     for nome, email, senha, papel, tel, cidade in USUARIOS_DEMO:
@@ -83,4 +125,11 @@ def _reservas_demo(con):
     saida = con.execute("SELECT s.id FROM saidas s JOIN pacotes p ON p.id = s.pacote_id WHERE p.slug = 'jericoacoara' ORDER BY s.data LIMIT 1").fetchone()['id']
     r1 = reserva_service.criar(cliente, {'pessoas': 2, 'itens': [{'pacote': 'jericoacoara', 'saida_id': saida}]})
     pagamento_service.pagar(cliente, r1['id'], {'metodo': 'pix'})  # confirmada
+    con.execute("INSERT INTO documentos (reserva_id, titulo, conteudo) VALUES (?,?,?)",
+                (r1['id'], 'Orientações de embarque (demonstração)', 'Documento fictício do projeto de estudo.\nApresente-se no ponto de encontro 30 minutos antes da saída, com documento oficial com foto.'))
+    cid = con.execute('SELECT id FROM clientes WHERE usuario_id = ?', (cliente['id'],)).fetchone()['id']
+    con.execute("INSERT INTO solicitacoes (cliente_id, reserva_id, assunto, mensagem, status, resposta) VALUES (?,?,?,?,?,?)",
+                (cid, r1['id'], 'duvida', 'Posso levar uma mala extra nesta viagem?', 'resolvida', 'Olá! Sim, uma mala extra pequena cabe no bagageiro (resposta demonstrativa).'))
+    con.execute("INSERT INTO orcamentos (servico, pessoas, nome, telefone, mensagem, status, cliente_id) VALUES ('roteiro', 2, ?, ?, 'Roteiro de 4 dias para o casal (pedido demonstrativo).', 'em_contato', ?)",
+                ('Carla Cliente', '85900000003', cid))
     reserva_service.criar(cliente, {'pessoas': 3, 'plano': 'Xodó', 'itens': [{'pacote': 'salvador'}, {'pacote': 'gramado'}]})  # pendente, combo
