@@ -3124,3 +3124,487 @@ footer .footer-col .redes a{ display:inline-flex; align-items:center; gap:6px; }
         grid-template-columns: 1fr;
     }
 }
+
+/* ---- Painel administrativo (admin.html) ---- */
+.adm-body{
+    background: var(--bg);
+}
+
+.adm-entrada{
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+}
+
+.adm-login{
+    width: min(420px, 100%);
+    background: var(--surface);
+}
+
+.adm-logo-login{
+    width: 180px;
+    height: auto;
+    background: var(--navy);
+    padding: 10px 16px;
+    border-radius: 10px;
+}
+
+.adm-app{
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+.adm-lateral{
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--navy);
+    color: #fff;
+    padding: 16px 0;
+}
+
+.adm-logo{
+    display: block;
+    padding: 0 20px 16px;
+}
+
+.adm-logo img{
+    width: 150px;
+    height: auto;
+}
+
+.adm-lateral ul{
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.adm-lateral a{
+    display: block;
+    padding: 11px 20px;
+    color: #dbe4f7;
+    text-decoration: none;
+    border-left: 4px solid transparent;
+}
+
+.adm-lateral a:hover{
+    background: rgba(255, 255, 255, .08);
+}
+
+.adm-lateral a[aria-current="page"]{
+    background: rgba(255, 255, 255, .14);
+    border-left-color: var(--laranja);
+    color: #fff;
+    font-weight: 700;
+}
+
+.adm-principal{
+    min-width: 0;
+    padding: 0 28px 48px;
+}
+
+.adm-topo{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 20px;
+}
+
+.adm-topo h1{
+    margin: 0 auto 0 0;
+    font-size: 26px;
+}
+
+.adm-usuario{
+    margin: 0;
+}
+
+.adm-btn{
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.adm-btn:hover{
+    filter: brightness(1.2);
+}
+
+.adm-btn.pri{
+    background: var(--btn-bg);
+    border-color: var(--btn-bg);
+    color: var(--btn-text);
+}
+
+.adm-btn.perigo{
+    border-color: #b91c1c;
+    color: #b91c1c;
+}
+
+:root[data-tema="escuro"] .adm-btn.perigo{
+    border-color: #f87171;
+    color: #f87171;
+}
+
+.adm-secao h2{
+    margin: 0 0 8px;
+}
+
+.adm-aviso{
+    margin: 8px 0;
+    font-size: 14px;
+}
+
+.adm-barra-ferramentas{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.adm-barra-ferramentas input,
+.adm-barra-ferramentas select{
+    font: inherit;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+}
+
+.adm-barra-ferramentas label{
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+}
+
+.adm-abas{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.adm-rolagem{
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.adm-tabela{
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.adm-tabela th,
+.adm-tabela td{
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+}
+
+.adm-tabela th{
+    background: var(--navy);
+    color: #fff;
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+}
+
+.adm-tabela tbody tr:hover{
+    background: rgba(18, 42, 87, .06);
+}
+
+.adm-acoes-linha{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.adm-acoes-linha .adm-btn{
+    padding: 4px 10px;
+    font-size: 13px;
+}
+
+.adm-selo{
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    background: var(--navy);
+    color: #fff;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.adm-selo.ok{
+    background: #15803d;
+}
+
+.adm-selo.aviso{
+    background: var(--laranja-btn);
+}
+
+.adm-selo.perigo{
+    background: #b91c1c;
+}
+
+.adm-kpis{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin: 12px 0 20px;
+}
+
+.adm-kpi{
+    display: grid;
+    gap: 2px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--laranja);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.adm-kpi strong{
+    font-size: 26px;
+    line-height: 1.1;
+}
+
+.adm-kpi span{
+    font-weight: 700;
+}
+
+.adm-kpi small{
+    opacity: .8;
+}
+
+.adm-grade-cartoes{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 16px;
+}
+
+.adm-cartao{
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.adm-cartao h3{
+    margin: 0 0 8px;
+    font-size: 17px;
+}
+
+.adm-svg svg{
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.adm-barra{
+    fill: var(--accent);
+}
+
+.adm-linha{
+    fill: none;
+    stroke-width: 2.5;
+}
+
+.adm-linha.s0, .adm-ponto.s0, .adm-chave.s0{
+    stroke: var(--accent);
+    fill: var(--accent);
+    background: var(--accent);
+}
+
+.adm-linha.s1, .adm-ponto.s1, .adm-chave.s1{
+    stroke: var(--laranja);
+    fill: var(--laranja);
+    background: var(--laranja);
+}
+
+.adm-linha{
+    fill: none !important;
+}
+
+.adm-chave{
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+
+.adm-eixo, .adm-grade{
+    stroke: var(--line);
+    stroke-width: 1;
+}
+
+.adm-rot{
+    fill: var(--text);
+    font-size: 11px;
+    opacity: .75;
+}
+
+.adm-legenda{
+    margin: 4px 0 0;
+    font-size: 13px;
+}
+
+.adm-hbarra{
+    display: grid;
+    grid-template-columns: minmax(90px, 36%) 1fr auto;
+    gap: 10px;
+    align-items: center;
+    margin: 8px 0;
+    font-size: 14px;
+}
+
+.adm-trilho{
+    background: var(--line);
+    border-radius: 6px;
+    height: 12px;
+    overflow: hidden;
+}
+
+.adm-trilho i{
+    display: block;
+    height: 100%;
+    background: var(--laranja-btn);
+    border-radius: 6px;
+}
+
+.adm-form{
+    border: 0;
+    margin: 0;
+    padding: 22px;
+}
+
+.adm-form h2{
+    margin: 0;
+}
+
+.adm-campos{
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.adm-campos .campo:has(textarea),
+.adm-campos fieldset{
+    grid-column: 1 / -1;
+}
+
+.adm-campos textarea,
+.adm-campos input:not([type="checkbox"]),
+.adm-campos select{
+    width: 100%;
+    font: inherit;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+}
+
+.adm-check{
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.adm-acoes{
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 900px){
+    .adm-app{
+        grid-template-columns: 1fr;
+    }
+
+    .adm-lateral{
+        position: static;
+        height: auto;
+        padding: 10px 0 0;
+    }
+
+    .adm-logo{
+        padding: 0 16px 8px;
+    }
+
+    .adm-lateral ul{
+        display: flex;
+        overflow-x: auto;
+        padding-bottom: 4px;
+    }
+
+    .adm-lateral a{
+        white-space: nowrap;
+        padding: 10px 14px;
+        border-left: 0;
+        border-bottom: 4px solid transparent;
+    }
+
+    .adm-lateral a[aria-current="page"]{
+        border-bottom-color: var(--laranja);
+    }
+
+    .adm-principal{
+        padding: 0 16px 40px;
+    }
+
+    .adm-hbarra{
+        grid-template-columns: 1fr auto;
+    }
+
+    .adm-hbarra .adm-trilho{
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}
+
+@media print{
+    .adm-lateral, .adm-topo .adm-btn, .theme-toggle, .adm-barra-ferramentas{
+        display: none;
+    }
+
+    .adm-app{
+        display: block;
+    }
+}
+
+/* Ajustes do painel: o atributo hidden precisa vencer o display das caixas, e o topo não herda a barra azul do site */
+.adm-entrada[hidden], .adm-app[hidden]{
+    display: none;
+}
+
+.adm-topo{
+    position: static;
+    min-height: 0;
+    background: transparent;
+    color: var(--text);
+    padding: 18px 0;
+}
+
+.adm-topo h1{
+    color: var(--text);
+}

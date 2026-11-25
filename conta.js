@@ -502,6 +502,7 @@ async function iniciar() {
     $('#orcamentos-area').hidden = usuario.papel === 'cliente';
     if (usuario.papel !== 'cliente') await Promise.all([listarOrcamentos(), resumoOrcamentos()]);
     $('#link-cliente').hidden = usuario.papel !== 'cliente';
+    $('#link-painel').hidden = usuario.papel === 'cliente';
     $('#sol-area').hidden = usuario.papel === 'cliente';
     if (usuario.papel !== 'cliente') await listarSolicitacoes();
     $('#clientes-area').hidden = usuario.papel !== 'admin';

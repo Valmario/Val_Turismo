@@ -241,3 +241,33 @@ CREATE TABLE IF NOT EXISTS documentos (
     conteudo    TEXT    NOT NULL,
     criado_em   TEXT    NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Painel administrativo: fornecedores (parceiros fictícios), promoções (cupons) e configurações da agência.
+CREATE TABLE IF NOT EXISTS fornecedores (
+    id          INTEGER PRIMARY KEY,
+    nome        TEXT    NOT NULL UNIQUE,
+    categoria   TEXT    NOT NULL CHECK (categoria IN ('aereo', 'hospedagem', 'veiculos', 'passeios', 'transporte', 'outro')),
+    contato     TEXT    NOT NULL,
+    telefone    TEXT    NOT NULL,
+    email       TEXT    NOT NULL,
+    cidade      TEXT    NOT NULL,
+    observacoes TEXT    NOT NULL DEFAULT '',
+    ativo       INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
+);
+
+CREATE TABLE IF NOT EXISTS promocoes (
+    id                  INTEGER PRIMARY KEY,
+    titulo              TEXT    NOT NULL,
+    codigo              TEXT    NOT NULL UNIQUE,
+    desconto_percentual INTEGER NOT NULL CHECK (desconto_percentual BETWEEN 1 AND 50),
+    inicio              TEXT    NOT NULL,
+    fim                 TEXT    NOT NULL,
+    pacote_id           INTEGER REFERENCES pacotes(id) ON DELETE SET NULL,   -- NULL = vale para todos os pacotes
+    descricao           TEXT    NOT NULL DEFAULT '',
+    ativo               INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
+);
+
+CREATE TABLE IF NOT EXISTS configuracoes (
+    chave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL
+);

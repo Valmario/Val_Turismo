@@ -53,7 +53,7 @@ def test_cliente_nao_acessa_area_da_equipe(como):
 
 def test_atendente_ve_tudo_mas_nao_administra(como):
     c = como('atendente')
-    assert len(c.get('/api/reservas').json) == 2 and c.get('/api/clientes').status_code == 200
+    assert len(c.get('/api/reservas').json) > 2 and c.get('/api/clientes').status_code == 200
     assert c.post('/api/admin/saidas', json={}).status_code == 403
     assert c.patch('/api/admin/usuarios/4/papel', json={'papel': 'admin'}).status_code == 403
 

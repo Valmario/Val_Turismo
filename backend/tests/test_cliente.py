@@ -147,12 +147,13 @@ def test_solicitacao_de_atendimento_do_pedido_a_resposta(como):
     s = cliente.post('/api/cliente/solicitacoes', json={'assunto': 'alteracao', 'reserva': 1, 'mensagem': 'Quero mudar a data da viagem.'})
     assert s.status_code == 201 and s.json['status'] == 'aberta'
     fila = eq.get('/api/solicitacoes?status=aberta').json
-    assert [x['cliente'] for x in fila] == ['Carla Cliente'] and fila[0]['telefone'] == '85900000003'
+    minha = [x for x in fila if x['id'] == s.json['id']]
+    assert [x['cliente'] for x in minha] == ['Carla Cliente'] and minha[0]['telefone'] == '85900000003'
     assert eq.patch(f"/api/solicitacoes/{s.json['id']}", json={'status': 'esquisito'}).status_code == 422
     assert eq.patch('/api/solicitacoes/9999', json={'status': 'resolvida'}).status_code == 404
     assert eq.patch(f"/api/solicitacoes/{s.json['id']}", json={'status': 'em_andamento', 'resposta': 'Vamos verificar as datas.'}).json['status'] == 'em_andamento'
     minha = [x for x in cliente.get('/api/cliente/painel').json['solicitacoes'] if x['id'] == s.json['id']][0]
-    assert minha['resposta'] == 'Vamos verificar as datas.' and minha['status'] == 'em_andamento' and cliente.get('/api/cliente/painel').json['resumo']['solicitacoes_abertas'] == 1
+    assert minha['resposta'] == 'Vamos verificar as datas.' and minha['status'] == 'em_andamento' and cliente.get('/api/cliente/painel').json['resumo']['solicitacoes_abertas'] == 1  # só as dela, não as da fila toda
 
 
 # ---- integração com o painel administrativo ----

@@ -32,7 +32,7 @@ def perfil(usuario):
     return dict(r)
 
 
-def atualizar_perfil(usuario, dados):
+def atualizar_perfil(usuario, dados, exigir_senha=True):
     """Edição parcial: o que não é enviado continua como está. Trocar o e-mail exige a senha atual."""
     atual = perfil(usuario)
     campos = ('nome', 'email', 'telefone', 'cidade', 'data_nascimento', 'endereco', 'emergencia_nome', 'emergencia_telefone')
@@ -51,7 +51,7 @@ def atualizar_perfil(usuario, dados):
     novo['emergencia_telefone'] = v.telefone('emergencia_telefone') if v.dados.get('emergencia_telefone') not in (None, '') else None
     v.concluir()
     trocou_email = novo['email'] != atual['email']
-    if trocou_email:
+    if trocou_email and exigir_senha:  # o admin edita o cadastro sem a senha do cliente
         senha = (dados or {}).get('senha_atual')
         linha = conexao().execute('SELECT senha_hash FROM usuarios WHERE id = ?', (usuario['id'],)).fetchone()
         if not isinstance(senha, str) or not check_password_hash(linha['senha_hash'], senha):

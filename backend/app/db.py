@@ -57,6 +57,7 @@ def iniciar(app):
             if colunas(t) and col not in colunas(t):  # banco antigo: colunas novas da área do cliente
                 con.execute(f'ALTER TABLE {t} ADD COLUMN {col} {ddl}')
         roteiro_novo = not colunas('roteiro_itens')
+        painel_novo = not colunas('fornecedores')  # banco antigo: fornecedores, promoções e movimento fictício do painel
         servicos_novos = not colunas('voos')  # banco antigo: as tabelas de serviços nascem agora e recebem os dados demonstrativos
         con.executescript(SCHEMA.read_text(encoding='utf-8'))
         if refazer:
@@ -82,10 +83,11 @@ def iniciar(app):
         if app.config['SEED_DEMO'] and not con.execute('SELECT 1 FROM usuarios LIMIT 1').fetchone():
             from .seed import popular
             popular(con)
-        elif app.config['SEED_DEMO'] and (servicos_novos or roteiro_novo):
-            from .seed import completar_roteiros, completar_servicos
+        elif app.config['SEED_DEMO'] and (servicos_novos or roteiro_novo or painel_novo):
+            from .seed import completar_painel, completar_roteiros, completar_servicos
             completar_servicos(con)
             completar_roteiros(con)
+            completar_painel(con)
             con.commit()
         fechar()
     app.teardown_appcontext(fechar)

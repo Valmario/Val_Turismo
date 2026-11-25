@@ -1,6 +1,7 @@
 """Dados FICTÍCIOS de demonstração. As senhas abaixo são públicas de propósito e servem só para estudo."""
 import json
-from datetime import timedelta
+import random
+from datetime import datetime, time, timedelta
 
 from werkzeug.security import generate_password_hash
 
@@ -117,6 +118,7 @@ def popular(con):
             con.execute('INSERT INTO clientes (usuario_id, telefone, cidade) VALUES (?,?,?)', (uid, tel, cidade))
     con.commit()
     _reservas_demo(con)
+    completar_painel(con)
 
 
 def _reservas_demo(con):
@@ -133,3 +135,77 @@ def _reservas_demo(con):
     con.execute("INSERT INTO orcamentos (servico, pessoas, nome, telefone, mensagem, status, cliente_id) VALUES ('roteiro', 2, ?, ?, 'Roteiro de 4 dias para o casal (pedido demonstrativo).', 'em_contato', ?)",
                 ('Carla Cliente', '85900000003', cid))
     reserva_service.criar(cliente, {'pessoas': 3, 'plano': 'Xodó', 'itens': [{'pacote': 'salvador'}, {'pacote': 'gramado'}]})  # pendente, combo
+
+
+FORNECEDORES = [  # (nome, categoria, contato, telefone, e-mail, cidade, observações); todos fictícios
+    ('Céu Azul Aéreo (fictício)', 'aereo', 'Marta Nunes', '85930000001', 'comercial@ceuazul.example', 'Fortaleza', 'Voos regionais; tarifa de grupo a partir de 10 pessoas.'),
+    ('Rota Nordeste Linhas (fictícia)', 'aereo', 'Paulo Reis', '81930000002', 'grupos@rotanordeste.example', 'Recife', 'Bagagem extra negociada em alta temporada.'),
+    ('Pousada Brisa do Mar (fictícia)', 'hospedagem', 'Lia Campos', '88930000003', 'reservas@brisadomar.example', 'Jijoca de Jericoacoara', 'Café da manhã incluso; 12 quartos.'),
+    ('Hotel Serra Verde (fictício)', 'hospedagem', 'Otávio Prado', '54930000004', 'contato@serraverde.example', 'Gramado', 'Aquecimento central; aceita pets pequenos.'),
+    ('Dunas Locadora (fictícia)', 'veiculos', 'Sônia Vidal', '85930000005', 'frota@dunaslocadora.example', 'Fortaleza', 'Retirada no aeroporto e na Beira Mar.'),
+    ('Buggy & Cia (fictícia)', 'passeios', 'Nando Silva', '88930000006', 'passeios@buggyecia.example', 'Jijoca de Jericoacoara', 'Guia credenciado; saídas às 9h30 e 16h.'),
+    ('Trans Litoral Turismo (fictícia)', 'transporte', 'Edna Moura', '85930000007', 'fretamento@translitoral.example', 'Fortaleza', 'Ônibus executivo 44 lugares e vans de 15.'),
+    ('Seguro Viagem Demo (fictício)', 'outro', 'Caio Ramos', '11930000008', 'parcerias@segurodemo.example', 'São Paulo', 'Apólice demonstrativa; sem cobertura real.'),
+]
+PROMOCOES = [  # (título, código, desconto, início e fim em dias a partir de hoje, pacote ou None, descrição)
+    ('Verão nos Lençóis', 'VERAO10', 10, -20, 40, 'lencois-maranhenses', 'Dez por cento em saídas de dezembro a fevereiro (demonstrativa).'),
+    ('Semana do Nordeste', 'NORDESTE15', 15, -5, 25, None, 'Quinze por cento em pacotes do Nordeste (demonstrativa).'),
+    ('Lua de mel em Gramado', 'GRAMADO20', 20, 10, 70, 'gramado', 'Casais com saída em julho (demonstrativa).'),
+    ('Black Val', 'BLACKVAL', 25, -90, -60, None, 'Campanha encerrada, mantida para consulta.'),
+    ('Família em viagem', 'FAMILIA10', 10, -30, 60, None, 'Mais 10% para grupos de 4 pessoas ou mais (demonstrativa).'),
+]
+NOMES_DEMO = ['Marina Costa', 'Rafael Lima', 'Júlia Souza', 'Pedro Alves', 'Camila Rocha', 'Lucas Prado', 'Helena Matos', 'Tiago Brandão']
+CIDADES_DEMO = ['Fortaleza', 'Caucaia', 'Maracanaú', 'Eusébio', 'Aquiraz', 'Sobral', 'Juazeiro do Norte', 'Pacatuba']
+
+
+def completar_painel(con):
+    """Fornecedores, promoções e um ano de movimento FICTÍCIO (clientes, reservas, pagamentos, pedidos e atendimentos) para os gráficos do painel."""
+    for f in FORNECEDORES:
+        con.execute('INSERT OR IGNORE INTO fornecedores (nome, categoria, contato, telefone, email, cidade, observacoes) VALUES (?,?,?,?,?,?,?)', f)
+    pacotes = {r['slug']: r['id'] for r in con.execute('SELECT slug, id FROM pacotes')}
+    for titulo, codigo, desc, ini, fim, slug, texto in PROMOCOES:
+        con.execute('INSERT OR IGNORE INTO promocoes (titulo, codigo, desconto_percentual, inicio, fim, pacote_id, descricao) VALUES (?,?,?,?,?,?,?)',
+                    (titulo, codigo, desc, (hoje() + timedelta(days=ini)).isoformat(), (hoje() + timedelta(days=fim)).isoformat(), pacotes.get(slug), texto))
+    if con.execute("SELECT COUNT(*) FROM usuarios WHERE email LIKE '%@demo.valturismo.example'").fetchone()[0]:
+        return  # o movimento fictício só é criado uma vez
+    rnd = random.Random(2026)
+    quando = lambda dias: datetime.combine(hoje() - timedelta(days=dias), time(rnd.randint(8, 19), rnd.randint(0, 59))).strftime('%Y-%m-%d %H:%M:%S')
+    senha = generate_password_hash('Cliente@2026demo')
+    clientes = []
+    for n, nome in enumerate(NOMES_DEMO):
+        email = nome.lower().replace(' ', '.').replace('ú', 'u').replace('é', 'e').replace('ã', 'a') + '@demo.valturismo.example'
+        uid = con.execute('INSERT INTO usuarios (nome, email, senha_hash, criado_em) VALUES (?,?,?,?)', (nome, email, senha, quando(330 - n * 40))).lastrowid
+        clientes.append(con.execute('INSERT INTO clientes (usuario_id, telefone, cidade) VALUES (?,?,?)', (uid, f'8598800000{n}', CIDADES_DEMO[n])).lastrowid)
+    precos = [(r['id'], r['preco_centavos']) for r in con.execute('SELECT id, preco_centavos FROM pacotes ORDER BY id')]
+    pesos = [6 if n < 4 else 3 if n < 10 else 1 for n in range(len(precos))]  # poucos pacotes concentram as vendas
+    for i in range(44):
+        dias = i * 2 if i < 3 else int(330 * (1 - rnd.random() ** 1.6))  # as 3 primeiras são recentes (boletos a compensar); o resto pesa para os meses recentes
+        pid, preco = rnd.choices(precos, pesos)[0]
+        pessoas = rnd.choice([1, 2, 2, 3, 4])
+        status = 'pendente' if dias < 6 else rnd.choices(['concluida', 'confirmada', 'cancelada'], [8, 2, 1] if dias > 45 else [1, 6, 1])[0]
+        criado = quando(dias)
+        rid = con.execute('INSERT INTO reservas (cliente_id, pessoas, valor_total_centavos, status, criado_em) VALUES (?,?,?,?,?)',
+                          (rnd.choice(clientes), pessoas, preco * pessoas, status, criado)).lastrowid
+        con.execute('INSERT INTO reserva_itens (reserva_id, pacote_id, data_desejada, preco_unitario_centavos) VALUES (?,?,?,?)',
+                    (rid, pid, (hoje() - timedelta(days=dias - 30)).isoformat(), preco))
+        pago = {'concluida': 'aprovado', 'confirmada': 'aprovado', 'pendente': 'pendente', 'cancelada': 'estornado'}[status]
+        if pago:
+            con.execute('INSERT INTO pagamentos (reserva_id, metodo, valor_centavos, status, codigo_transacao, criado_em) VALUES (?,?,?,?,?,?)',
+                        (rid, 'boleto' if pago == 'pendente' else rnd.choice(['pix', 'pix', 'cartao']), preco * pessoas, pago, f'SIM-{rnd.getrandbits(48):012X}', criado))
+    destinos = [r['id'] for r in con.execute('SELECT id FROM destinos ORDER BY id')]
+    for _ in range(30):
+        dias = int(330 * (1 - rnd.random() ** 1.5))
+        servico = rnd.choice(['hospedagem', 'roteiro'])
+        status = 'novo' if dias < 10 else rnd.choice(['novo', 'em_contato', 'orcado', 'fechado', 'perdido'])
+        quando_ = quando(dias)
+        con.execute('''INSERT INTO orcamentos (servico, destino_id, pessoas, noites, quarto, viajantes, nome, telefone, status, criado_em, atualizado_em)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?)''',
+                    (servico, rnd.choice(destinos), rnd.randint(1, 5), 3 if servico == 'hospedagem' else None, 'standard' if servico == 'hospedagem' else None,
+                     'casal' if servico == 'roteiro' else None, rnd.choice(NOMES_DEMO), '85988000099', status, quando_, quando_))
+    pedidos = [('duvida', 'Quais documentos preciso levar para Gramado? (demonstração)', 'aberta'), ('pagamento', 'Meu boleto venceu, posso gerar outro? (demonstração)', 'em_andamento'),
+               ('alteracao', 'Quero trocar a data da saída. (demonstração)', 'resolvida'), ('cancelamento', 'Preciso cancelar por motivo pessoal. (demonstração)', 'resolvida'),
+               ('outro', 'Vocês têm pacote para grupos de 20 pessoas? (demonstração)', 'aberta')]
+    for n, (assunto, msg, status) in enumerate(pedidos):
+        con.execute('INSERT INTO solicitacoes (cliente_id, assunto, mensagem, status, resposta, criado_em, atualizado_em) VALUES (?,?,?,?,?,?,?)',
+                    (clientes[n], assunto, msg, status, 'Resposta demonstrativa da equipe.' if status == 'resolvida' else None, quando(n * 3), quando(n * 3)))
+    con.commit()

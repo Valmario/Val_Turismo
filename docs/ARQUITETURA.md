@@ -139,6 +139,12 @@ Todas as respostas são JSON. Erros seguem sempre `{"erro": {"codigo", "mensagem
 | PATCH `/api/orcamentos/<id>` | equipe | Muda status, resposta e valor estimado |
 | POST `/api/orcamentos/<id>/reserva` | equipe | Gera a reserva do pacote do destino para um cliente (`cliente_email`) e fecha o pedido |
 | GET `/api/clientes` | equipe | Lista de clientes |
+| GET `/api/painel/menu` | equipe | Seções e nível de acesso do perfil de quem chama |
+| GET `/api/painel/dashboard` · `/financeiro` · `/relatorios/<tipo>` | equipe / admin | Indicadores, pagamentos e relatórios (JSON; a tela gera o CSV) |
+| GET · POST · PATCH · DELETE `/api/painel/clientes` · `/usuarios` | equipe / admin | Cadastro de clientes e da equipe |
+| POST · DELETE `/api/painel/reservas` · `/orcamentos` · `/solicitacoes` | equipe / admin | Cadastro e exclusão feitos pelo painel |
+| PATCH `/api/painel/financeiro/<id>` · GET · PUT `/api/painel/configuracoes` | admin | Compensar, recusar ou estornar pagamento; dados da agência |
+| `/api/admin/servicos/fornecedores` · `/promocoes` | admin | CRUD genérico (mesmo motor dos serviços) |
 | POST `/api/auth/recuperar` · `/api/auth/redefinir` | público | Código de recuperação (hash, 30 min, uso único, 5 tentativas) e nova senha |
 | GET `/api/cliente/painel` · GET/PATCH `/api/cliente/perfil` · POST `/api/cliente/senha` | cliente | Painel e dados do próprio cliente |
 | GET `/api/cliente/roteiro/<reserva>/<pacote>` | cliente | Roteiro da viagem (404 se a reserva não é dele) |
@@ -160,9 +166,13 @@ Códigos: 400 corpo inválido, 401 sem login, 403 sem permissão, 404, 409 confl
 
 `clientes` ganhou data de nascimento, endereço e contato de emergência; `orcamentos.cliente_id` liga pedidos feitos logado; novas tabelas `recuperacoes_senha`, `solicitacoes`, `roteiro_itens` (dia 0 = informações) e `documentos`. Bancos antigos recebem as colunas por `ALTER TABLE` e o roteiro de demonstração é semeado na migração. Atalho documentado: sessões abertas não são encerradas após redefinir a senha.
 
+## Painel administrativo: tabelas e regras
+
+Novas tabelas `fornecedores`, `promocoes` (cupom, % de desconto 1 a 50, período, pacote opcional) e `configuracoes` (chave/valor com padrões no código). `painel_service.SECOES` é a única fonte das permissões: `/api/painel/menu` entrega ao front só o que o perfil vê e a rota confere de novo. O front usa um motor único de cadastro (`crud` em `admin.js`). Atalhos documentados: promoções e configurações são registros de consulta (o preço da reserva não aplica o cupom e o site público não lê as configurações); relatórios mostram até 200 linhas na tela (o CSV leva todas).
+
 ## Testes
 
-- `backend/tests` (89 testes): catálogo, destinos (filtros, rascunho x publicado, administração, migração, cópia estática em dia), consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
+- `backend/tests` (99 testes): catálogo, destinos (filtros, rascunho x publicado, administração, migração, cópia estática em dia), consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
 - `tests/test_site.py`: front-end no navegador (busca, ordem, planos, combos, popups, reserva).
 
 Testes de navegador (Playwright, da raiz do projeto): `python3 -I tests/test_site.py` (site sem servidor) e `python3 -I tests/test_servicos_live.py` (sobe o servidor e percorre pedido → resposta da equipe → acompanhamento → reserva).

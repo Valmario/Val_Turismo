@@ -33,7 +33,7 @@ def _cliente_logado(con):
     return c['id'] if c else None
 
 
-def criar(dados):
+def criar(dados, limitar=True):
     v = Validador(dados)
     servico = v.escolha('servico', ('hospedagem', 'roteiro'))
     nome, telefone = v.texto('nome', 2, 100), v.telefone()
@@ -56,7 +56,8 @@ def criar(dados):
         if dados.get('ritmo') is not None:
             ritmo = v.escolha('ritmo', ('tranquilo', 'moderado', 'intenso'))
     v.concluir()
-    _limitar('criar')
+    if limitar:  # a equipe cadastrando pedidos pelo painel não entra no limite por IP
+        _limitar('criar')
     with transacao() as con:
         destino_id = None
         if slug:
