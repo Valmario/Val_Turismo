@@ -104,7 +104,7 @@ def _montar(con, linha):
 
 
 _BASE = '''SELECT r.id, r.status, r.pessoas, r.desconto_percentual, r.valor_total_centavos, r.criado_em, r.cliente_id,
-                  u.nome AS cliente, pl.nome AS plano
+                  u.nome AS cliente, pl.nome AS plano, (SELECT id FROM propostas WHERE reserva_id = r.id) AS proposta_id
            FROM reservas r JOIN clientes c ON c.id = r.cliente_id JOIN usuarios u ON u.id = c.usuario_id
            LEFT JOIN planos pl ON pl.id = r.plano_id'''
 

@@ -104,7 +104,7 @@ try:
         a.goto(B + '/admin.html#financeiro'); a.wait_for_selector('#adm-menu a'); a.wait_for_timeout(500); assert a.inner_text('#adm-titulo') == 'Dashboard'  # seção que não é dele cai no dashboard
         ir(a, 'clientes'); assert a.locator('text=Novo cliente').count() == 0 and a.locator('button:has-text("Excluir")').count() == 0
         ir(a, 'reservas'); assert a.locator('text=Nova reserva').count() == 0 and a.locator('button:has-text("Excluir")').count() == 0 and a.locator('button:has-text("Cancelar")').count() > 0
-        ir(a, 'orcamentos'); assert a.locator('text=Novo pedido').count() == 1 and a.locator('button:has-text("Excluir")').count() == 0
+        ir(a, 'orcamentos'); assert a.locator('text=Nova proposta').count() == 1; a.click('.adm-abas button[data-k=solicitacoes]'); a.wait_for_selector('text=Novo pedido'); assert a.locator('text=Novo pedido').count() == 1 and a.locator('button:has-text("Excluir")').count() == 0
         ir(a, 'atendimento'); a.locator('tbody tr').first.get_by_role('button', name='Editar').click(); salvar(a, status='em_andamento', resposta='Resposta do atendente de teste.')
         assert a.evaluate("fetch('/api/painel/financeiro').then(r => r.status)") == 403
         if SHOTS: ir(a, 'dashboard'); a.screenshot(path=f'{SHOTS}/admin-atendente.png', full_page=True)

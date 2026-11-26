@@ -290,6 +290,7 @@ CREATE TABLE IF NOT EXISTS crm_oportunidades (
     destino_id      INTEGER REFERENCES destinos(id) ON DELETE SET NULL,
     orcamento_id    INTEGER REFERENCES orcamentos(id) ON DELETE SET NULL,
     reserva_id      INTEGER REFERENCES reservas(id) ON DELETE SET NULL,
+    proposta_id     INTEGER,   -- proposta comercial ligada (propostas está definida mais abaixo)
     motivo_perda    TEXT,
     responsavel_id  INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
     criado_em       TEXT    NOT NULL DEFAULT (datetime('now')),
@@ -328,3 +329,49 @@ CREATE INDEX IF NOT EXISTS idx_crm_op_cliente ON crm_oportunidades(cliente_id);
 CREATE INDEX IF NOT EXISTS idx_crm_op_etapa ON crm_oportunidades(etapa);
 CREATE INDEX IF NOT EXISTS idx_crm_contatos_cliente ON crm_contatos(cliente_id, criado_em);
 CREATE INDEX IF NOT EXISTS idx_crm_lembretes ON crm_lembretes(feito, vencimento);
+
+-- Propostas comerciais (orçamento personalizado). Fases da venda: solicitação (tabela orcamentos) → orçamento (esta tabela)
+-- → reserva (reservas pendente) → contratação confirmada (reserva confirmada ou concluída, com pagamento aprovado).
+CREATE TABLE IF NOT EXISTS propostas (
+    id                  INTEGER PRIMARY KEY,
+    cliente_id          INTEGER NOT NULL REFERENCES clientes(id),
+    orcamento_id        INTEGER REFERENCES orcamentos(id) ON DELETE SET NULL,   -- a solicitação que deu origem
+    destino_id          INTEGER NOT NULL REFERENCES destinos(id),
+    pacote_id           INTEGER REFERENCES pacotes(id),
+    adultos             INTEGER NOT NULL CHECK (adultos BETWEEN 1 AND 10),
+    criancas            INTEGER NOT NULL DEFAULT 0 CHECK (criancas BETWEEN 0 AND 9),
+    data_ida            TEXT    NOT NULL,
+    data_volta          TEXT    NOT NULL,
+    transporte          TEXT    NOT NULL DEFAULT '',
+    hospedagem          TEXT    NOT NULL DEFAULT '',
+    passeios            TEXT    NOT NULL DEFAULT '[]',
+    desconto_percentual INTEGER NOT NULL DEFAULT 0 CHECK (desconto_percentual BETWEEN 0 AND 50),
+    desconto_motivo     TEXT    NOT NULL DEFAULT '',
+    total_centavos      INTEGER NOT NULL DEFAULT 0 CHECK (total_centavos >= 0),   -- já com o desconto
+    formas_pagamento    TEXT    NOT NULL DEFAULT '["pix"]',
+    validade            TEXT    NOT NULL,
+    condicoes           TEXT    NOT NULL DEFAULT '',
+    status              TEXT    NOT NULL DEFAULT 'em_elaboracao'
+                        CHECK (status IN ('em_elaboracao', 'enviado', 'em_negociacao', 'aprovado', 'recusado', 'expirado')),
+    reserva_id          INTEGER REFERENCES reservas(id) ON DELETE SET NULL,
+    criado_em           TEXT    NOT NULL DEFAULT (datetime('now')),
+    atualizado_em       TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS proposta_itens (
+    id                      INTEGER PRIMARY KEY,
+    proposta_id             INTEGER NOT NULL REFERENCES propostas(id) ON DELETE CASCADE,
+    categoria               TEXT    NOT NULL CHECK (categoria IN ('pacote', 'transporte', 'hospedagem', 'passeio', 'outro')),
+    descricao               TEXT    NOT NULL,
+    quantidade              INTEGER NOT NULL CHECK (quantidade BETWEEN 1 AND 100),
+    valor_unitario_centavos INTEGER NOT NULL CHECK (valor_unitario_centavos >= 0)
+);
+CREATE TABLE IF NOT EXISTS proposta_historico (
+    id          INTEGER PRIMARY KEY,
+    proposta_id INTEGER NOT NULL REFERENCES propostas(id) ON DELETE CASCADE,
+    autor       TEXT    NOT NULL,   -- nome de quem agiu; "Sistema" quando a proposta expira sozinha
+    acao        TEXT    NOT NULL CHECK (acao IN ('criada', 'editada', 'status', 'convertida')),
+    detalhe     TEXT    NOT NULL DEFAULT '',
+    criado_em   TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_propostas_status ON propostas(status, validade);
+CREATE INDEX IF NOT EXISTS idx_propostas_cliente ON propostas(cliente_id);

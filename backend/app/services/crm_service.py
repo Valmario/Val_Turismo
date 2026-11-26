@@ -23,6 +23,8 @@ CLASSES = ('potencial', 'ativo', 'recorrente', 'inativo')
 INATIVO_DIAS = 180   # sem compra, pedido nem contato há tanto tempo = inativo
 PARADA_DIAS = 7      # oportunidade aberta sem movimento há tanto tempo = parada
 DE_RESERVA = {'pendente': 'aguardando_pagamento', 'confirmada': 'venda_confirmada', 'concluida': 'venda_confirmada', 'cancelada': 'oportunidade_perdida'}
+DE_PROPOSTA = {'em_elaboracao': 'atendimento_iniciado', 'enviado': 'orcamento_enviado', 'em_negociacao': 'negociacao', 'aprovado': 'aguardando_pagamento',
+               'recusado': 'oportunidade_perdida', 'expirado': 'oportunidade_perdida'}
 DE_ORCAMENTO = {'novo': 'novo_contato', 'em_contato': 'atendimento_iniciado', 'orcado': 'orcamento_enviado', 'fechado': 'aguardando_pagamento', 'perdido': 'oportunidade_perdida'}
 
 
@@ -50,6 +52,9 @@ def sincronizar(con, op_id):
     if op['reserva_id']:
         r = con.execute('SELECT status, valor_total_centavos FROM reservas WHERE id = ?', (op['reserva_id'],)).fetchone()
         alvo, valor, motivo = DE_RESERVA[r['status']], r['valor_total_centavos'], 'Reserva cancelada'
+    elif op['proposta_id']:
+        pr = con.execute('SELECT status, total_centavos FROM propostas WHERE id = ?', (op['proposta_id'],)).fetchone()
+        alvo, valor, motivo = DE_PROPOSTA[pr['status']], pr['total_centavos'], 'Proposta ' + ('expirada' if pr['status'] == 'expirado' else 'recusada')
     elif op['orcamento_id']:
         o = con.execute('SELECT status, valor_estimado_centavos FROM orcamentos WHERE id = ?', (op['orcamento_id'],)).fetchone()
         alvo, valor, motivo = DE_ORCAMENTO[o['status']], o['valor_estimado_centavos'], 'Pedido marcado como perdido'
@@ -78,6 +83,24 @@ def registrar_orcamento(con, oid):
     op = _criar(con, o['cliente_id'], titulo, DE_ORCAMENTO[o['status']], o['valor_estimado_centavos'] or 0, 'site', o['criado_em'], o['destino_id'], oid, o['reserva_id'])
     if o['reserva_id']:
         sincronizar(con, op)
+
+
+def registrar_proposta(con, pid):
+    """A proposta assume a oportunidade do pedido (ou da reserva) a que está ligada; sem nenhuma, cria uma. A reserva, quando existe, passa a mandar."""
+    p = con.execute('SELECT p.*, d.nome AS destino FROM propostas p JOIN destinos d ON d.id = p.destino_id WHERE p.id = ?', (pid,)).fetchone()
+    op = con.execute('SELECT id FROM crm_oportunidades WHERE proposta_id = ?', (pid,)).fetchone()
+    op = op or (p['orcamento_id'] and con.execute('SELECT id FROM crm_oportunidades WHERE orcamento_id = ?', (p['orcamento_id'],)).fetchone())
+    op = op or (p['reserva_id'] and con.execute('SELECT id FROM crm_oportunidades WHERE reserva_id = ?', (p['reserva_id'],)).fetchone())
+    if op:
+        op = op['id']
+        con.execute('UPDATE crm_oportunidades SET proposta_id = ? WHERE id = ?', (pid, op))
+    else:
+        op = _criar(con, p['cliente_id'], f"Proposta #{pid} · {p['destino']}", DE_PROPOSTA[p['status']], p['total_centavos'], 'outro', p['criado_em'], p['destino_id'], None, None)
+        con.execute('UPDATE crm_oportunidades SET proposta_id = ? WHERE id = ?', (pid, op))
+    if p['reserva_id']:
+        con.execute('DELETE FROM crm_oportunidades WHERE reserva_id = ? AND id != ?', (p['reserva_id'], op))
+        con.execute('UPDATE crm_oportunidades SET reserva_id = ? WHERE id = ?', (p['reserva_id'], op))
+    sincronizar(con, op)
 
 
 def registrar_reserva(con, rid):

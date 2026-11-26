@@ -62,11 +62,13 @@ Para ver o site, abra o `index.html` no navegador.
 
 ![Pacotes no tema escuro](./val-turismo-escuro.png)
 
-Painel administrativo e CRM:
+Painel administrativo, CRM e propostas comerciais:
 
 ![Dashboard do painel administrativo](./val-turismo-painel.png)
 
 ![Funil de vendas do CRM](./val-turismo-crm.png)
+
+![Proposta comercial no painel](./val-turismo-propostas.png)
 
 [Assistir ao vídeo do projeto (1 min)](./val-turismo.mp4)
 
@@ -111,6 +113,31 @@ Página `admin.html` (login só para a equipe; também há link em "Minha conta"
 **Permissões por perfil** (definidas em `painel_service.SECOES` e aplicadas na API, não só no menu): o *atendente* vê Dashboard, Clientes (consulta), Reservas (muda status), Orçamentos (responde e cadastra) e Atendimento (responde); só o *administrador* cadastra/exclui clientes, cria/exclui reservas, exclui pedidos e solicitações e acessa Destinos, Pacotes, Serviços, Financeiro, Promoções, Fornecedores, Relatórios, Usuários e Configurações. Regras de segurança: ninguém altera o próprio perfil nem exclui a própria conta; cliente com histórico só pode ser desativado; reserva paga precisa ser cancelada (estorna) antes de excluir.
 
 Os gráficos usam dados fictícios gerados na primeira execução (8 clientes, 44 reservas ao longo de 12 meses, pagamentos, pedidos e atendimentos). Testes: `backend/tests/test_painel.py` e `python3 -I tests/test_admin_live.py`.
+
+## Reservas e orçamentos (propostas comerciais)
+
+Na seção **Orçamentos** do painel (`admin.html#orcamentos`) há duas abas: **Propostas** (orçamento personalizado) e **Solicitações** (os pedidos que os clientes fazem pelo site). A venda passa por quatro fases, e cada tela mostra em qual está:
+
+| Fase | O que é | Onde vive |
+|---|---|---|
+| Solicitação | pedido do cliente (hospedagem ou roteiro) | tabela `orcamentos` |
+| Orçamento | proposta comercial elaborada pela equipe | tabela `propostas` |
+| Reserva | proposta aprovada e convertida, aguardando pagamento | `reservas` pendente |
+| Contratação confirmada | pagamento aprovado | `reservas` confirmada ou concluída |
+
+**Proposta:** cliente, destino, pacote (opcional), passageiros (adultos e crianças, até 10), período, transporte, hospedagem, passeios, linhas de valores individuais (tipo, descrição, quantidade, valor unitário), desconto em %, formas de pagamento (PIX, cartão, boleto), validade e condições comerciais. O total é sempre calculado no servidor (itens × quantidade − desconto) e a tela mostra a conta ao vivo ao editar. A validade não pode passar da data de ida.
+
+**Status:** Em elaboração → Enviado ⇄ Em negociação → Aprovado ou Recusado. **Expirado** é automático: quando a validade vence, a proposta aberta passa a Expirado na próxima consulta (registrada no histórico como "Sistema"); para reabrir, edite com uma nova validade e use **Reabrir**. Aprovado e recusado são finais e não editam. Enviar exige itens e total maior que zero.
+
+**Converter em reserva:** só proposta aprovada com pacote. Cria uma reserva pendente do cliente com o **valor total negociado** (incluindo o desconto da proposta), fecha o pedido de origem e deixa a reserva pronta para o pagamento normal.
+
+**Histórico:** toda criação, edição (com "campo: antes → depois"), mudança de status e conversão guarda autor, data e detalhe.
+
+**PDF:** botão **Baixar PDF** (`GET /api/painel/propostas/<id>/pdf`, gerado com ReportLab) com cabeçalho nas cores e com o logo da ValTurismos, dados da viagem, tabela de valores, total, formas de pagamento, validade, condições e a fase em que a venda está.
+
+**Integração:** a proposta assume a oportunidade do CRM (elaboração = atendimento iniciado, enviada = orçamento enviado, negociação, aprovada = aguardando pagamento, recusada ou expirada = perdida) e, ao virar reserva, a reserva manda. O pedido de origem vai para "Em contato" ao elaborar, "Orçado" ao enviar, "Fechado" ao converter e "Perdido" ao recusar. Em **Reservas** há a coluna **Fase** e o atalho para a proposta de origem.
+
+**Permissões:** atendente e administrador criam, editam e movem propostas; só o administrador exclui (e nunca uma já convertida). Cliente não acessa. Dados fictícios na primeira execução: 14 propostas nos seis status, 3 convertidas em reserva (2 já com pagamento aprovado). Testes: `backend/tests/test_propostas.py` e `python3 -I tests/test_propostas_live.py`.
 
 ## CRM
 

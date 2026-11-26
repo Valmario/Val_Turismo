@@ -54,12 +54,14 @@ def iniciar(app):
                 con.execute(f'ALTER TABLE {t} RENAME TO {t}_v1')
         for t, col, ddl in (('clientes', 'data_nascimento', 'TEXT'), ('clientes', 'endereco', 'TEXT'), ('clientes', 'emergencia_nome', 'TEXT'),
                             ('clientes', 'emergencia_telefone', 'TEXT'), ('orcamentos', 'cliente_id', 'INTEGER REFERENCES clientes(id)'),
-                            ('clientes', 'cpf', 'TEXT'), ('clientes', 'whatsapp', 'TEXT'), ('clientes', 'estado', 'TEXT'), ('clientes', 'preferencias', 'TEXT'), ('clientes', 'observacoes', 'TEXT')):
+                            ('clientes', 'cpf', 'TEXT'), ('clientes', 'whatsapp', 'TEXT'), ('clientes', 'estado', 'TEXT'), ('clientes', 'preferencias', 'TEXT'), ('clientes', 'observacoes', 'TEXT'),
+                            ('crm_oportunidades', 'proposta_id', 'INTEGER')):
             if colunas(t) and col not in colunas(t):  # banco antigo: colunas novas da área do cliente
                 con.execute(f'ALTER TABLE {t} ADD COLUMN {col} {ddl}')
         roteiro_novo = not colunas('roteiro_itens')
         painel_novo = not colunas('fornecedores')  # banco antigo: fornecedores, promoções e movimento fictício do painel
         crm_novo = not colunas('crm_oportunidades')  # banco antigo: as oportunidades nascem dos pedidos e reservas que já existem
+        propostas_novo = not colunas('propostas')  # banco antigo: as propostas comerciais de demonstração
         servicos_novos = not colunas('voos')  # banco antigo: as tabelas de serviços nascem agora e recebem os dados demonstrativos
         con.executescript(SCHEMA.read_text(encoding='utf-8'))
         if refazer:
@@ -97,6 +99,10 @@ def iniciar(app):
             if app.config['SEED_DEMO']:
                 from .seed import completar_crm
                 completar_crm(con)
+            con.commit()
+        if propostas_novo and app.config['SEED_DEMO'] and con.execute('SELECT 1 FROM clientes LIMIT 1').fetchone():
+            from .seed import completar_propostas
+            completar_propostas(con)
             con.commit()
         fechar()
     app.teardown_appcontext(fechar)

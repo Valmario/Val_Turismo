@@ -1,11 +1,11 @@
 """API do painel administrativo (/api/painel). Cada rota confere a permissão da seção pelo perfil de quem chama."""
 from functools import wraps
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 
 from ..errors import SemPermissao
 from ..security import corpo_json, exigir_usuario
-from ..services import crm_service as crm, orcamento_service, painel_service as ps
+from ..services import crm_service as crm, orcamento_service, painel_service as ps, proposta_service as propostas, proposta_pdf
 
 bp = Blueprint('painel', __name__, url_prefix='/api/painel')
 
@@ -260,3 +260,62 @@ def crm_excluir_lembrete(u, lid):
 def crm_conversao(u):
     a = request.args
     return jsonify(crm.conversao(a.get('de'), a.get('ate'), a.get('origem'), a.get('responsavel')))
+
+
+# ---- propostas comerciais (mesmas permissões da seção Orçamentos) ----
+@bp.get('/propostas')
+@secao('orcamentos')
+def propostas_listar(u):
+    return jsonify(propostas.listar(request.args.get('status'), request.args.get('q')))
+
+
+@bp.get('/propostas/resumo')
+@secao('orcamentos')
+def propostas_resumo(u):
+    return jsonify(propostas.resumo())
+
+
+@bp.post('/propostas')
+@secao('orcamentos', 'editar')
+def propostas_criar(u):
+    return jsonify(propostas.criar(u, corpo_json())), 201
+
+
+@bp.get('/propostas/<int:pid>')
+@secao('orcamentos')
+def propostas_obter(u, pid):
+    return jsonify(propostas.obter(pid))
+
+
+@bp.patch('/propostas/<int:pid>')
+@secao('orcamentos', 'editar')
+def propostas_atualizar(u, pid):
+    return jsonify(propostas.atualizar(u, pid, corpo_json()))
+
+
+@bp.post('/propostas/<int:pid>/status')
+@secao('orcamentos', 'editar')
+def propostas_status(u, pid):
+    d = corpo_json()
+    return jsonify(propostas.alterar_status(u, pid, d.get('status'), d.get('motivo')))
+
+
+@bp.post('/propostas/<int:pid>/converter')
+@secao('orcamentos', 'editar')
+def propostas_converter(u, pid):
+    corpo_json()
+    return jsonify(propostas.converter(u, pid))
+
+
+@bp.get('/propostas/<int:pid>/pdf')
+@secao('orcamentos')
+def propostas_pdf(u, pid):
+    p = propostas.obter(pid)
+    return Response(proposta_pdf.gerar(p), mimetype='application/pdf', headers={'Content-Disposition': f"attachment; filename={p['codigo']}.pdf"})
+
+
+@bp.delete('/propostas/<int:pid>')
+@secao('orcamentos', 'editar', so_admin=True)
+def propostas_excluir(u, pid):
+    propostas.excluir(pid)
+    return jsonify({'mensagem': 'Proposta excluída.'})

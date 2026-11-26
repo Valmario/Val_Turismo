@@ -3737,3 +3737,74 @@ footer .footer-col .redes a{ display:inline-flex; align-items:center; gap:6px; }
     padding-top: 10px;
     background: var(--surface);
 }
+
+/* ---- propostas comerciais ---- */
+.adm-fases{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 8px;
+    margin: 12px 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: fase;
+}
+
+.adm-fases li{
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    counter-increment: fase;
+    opacity: .75;
+}
+
+.adm-fases li::before{
+    content: counter(fase);
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.adm-fases li.feito{
+    border: 1px solid var(--laranja);
+    border-left-width: 4px;
+    background: var(--surface);
+    opacity: 1;
+}
+
+#dlg-proposta{
+    width: min(920px, 94vw);
+}
+
+.adm-form-larga{
+    display: grid;
+    gap: 12px;
+    padding: 20px;
+}
+
+.adm-item-linha{
+    display: grid;
+    grid-template-columns: 130px 1fr 80px 130px auto;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.adm-item-linha input,
+.adm-item-linha select{
+    min-width: 0;
+}
+
+.adm-total-ao-vivo,
+.adm-total{
+    font-weight: 700;
+    color: var(--accent);
+}
+
+@media (max-width: 700px){
+    .adm-item-linha{
+        grid-template-columns: 1fr 1fr;
+    }
+    .adm-item-linha input[name="descricao"]{
+        grid-column: 1 / -1;
+    }
+}

@@ -279,3 +279,69 @@ def completar_crm(con):
         con.execute('INSERT INTO crm_lembretes (cliente_id, oportunidade_id, titulo, vencimento, feito, responsavel_id) VALUES (?,?,?,?,?,?)',
                     (cliente, op['id'] if op else None, titulo, (hoje() + timedelta(days=(-4, -1, 0, 0, 2, 5, 9, -8)[n])).isoformat(), int(n == 7), rnd.choice(equipe)))
     con.commit()
+
+
+# (status final, cliente, adultos, crianças, desconto %, dias desde a criação, ligada a um pedido?)
+PROPOSTAS_DEMO = [('em_elaboracao', 0, 2, 0, 0, 1, True), ('em_elaboracao', 3, 4, 2, 5, 2, False), ('enviado', 1, 2, 0, 0, 4, True), ('enviado', 4, 2, 1, 10, 5, False),
+                  ('enviado', 6, 6, 0, 8, 6, False), ('em_negociacao', 2, 2, 0, 10, 8, True), ('em_negociacao', 5, 3, 2, 15, 9, False), ('aprovado', 7, 2, 0, 5, 11, False),
+                  ('reserva', 8, 2, 0, 0, 13, False), ('contratacao', 1, 2, 2, 10, 20, False), ('contratacao', 9, 4, 0, 5, 25, False), ('recusado', 4, 2, 0, 0, 16, False),
+                  ('expirado', 2, 2, 0, 0, 30, False), ('expirado', 6, 3, 0, 5, 35, False)]
+TRANSPORTE_TXT = {'aviao': 'Passagem aérea ida e volta', 'onibus': 'Ônibus executivo ida e volta', 'translado': 'Traslados aeroporto/hotel inclusos', 'local': 'Transporte local incluso'}
+
+
+def completar_propostas(con):
+    """Dados FICTÍCIOS: propostas comerciais nos seis status, algumas ligadas a pedidos, uma virou reserva e duas viraram contratação confirmada."""
+    from .services import proposta_service as ps
+    if con.execute('SELECT 1 FROM propostas LIMIT 1').fetchone():
+        return
+    equipe = [dict(r) for r in con.execute("SELECT id, nome, papel FROM usuarios WHERE papel != 'cliente' ORDER BY id")]
+    clientes = [r['id'] for r in con.execute("SELECT c.id FROM clientes c JOIN usuarios u ON u.id = c.usuario_id WHERE u.email LIKE '%@demo.valturismo.example' AND u.email NOT LIKE 'bruno.%' AND u.email NOT LIKE 'larissa.%' ORDER BY c.id")]  # Bruno (inativo) e Larissa (potencial) ficam como estão
+    pacotes = [dict(r) | {'destino_slug': r['dslug']} for r in con.execute(
+        'SELECT p.*, d.slug AS dslug FROM pacotes p JOIN destinos d ON d.id = p.destino_id WHERE p.ativo = 1 ORDER BY p.id')]
+    if not equipe or not clientes or not pacotes:
+        return
+    pedidos = con.execute("SELECT id, cliente_id, destino_id FROM orcamentos WHERE cliente_id IS NOT NULL AND reserva_id IS NULL AND status IN ('novo', 'em_contato', 'orcado') ORDER BY id").fetchall()
+    for n, (final, ci, adultos, criancas, desc, dias, com_pedido) in enumerate(PROPOSTAS_DEMO):
+        pedido = pedidos.pop(0) if com_pedido and pedidos else None
+        cliente = pedido['cliente_id'] if pedido else clientes[ci % len(clientes)]
+        escolhidos = [p for p in pacotes if pedido and p['destino_id'] == pedido['destino_id']] or pacotes
+        pk = escolhidos[(n * 3) % len(escolhidos)]
+        pax = adultos + criancas
+        ida = hoje() + timedelta(days=45 + n * 6)
+        passeios = json.loads(pk['passeios'])[:3]
+        itens = [{'categoria': 'pacote', 'descricao': f"Pacote {pk['nome']} ({pk['dias']} dias/{pk['noites']} noites)", 'quantidade': pax, 'valor_unitario': pk['preco_centavos'] / 100},
+                 {'categoria': 'transporte', 'descricao': 'Traslado privativo aeroporto/hotel', 'quantidade': 1, 'valor_unitario': 180 + 20 * (n % 4)},
+                 *[{'categoria': 'passeio', 'descricao': f'Passeio: {x}', 'quantidade': pax, 'valor_unitario': 70 + 15 * i} for i, x in enumerate(passeios[:2])]]
+        if n % 3 == 0:
+            itens.append({'categoria': 'hospedagem', 'descricao': 'Upgrade para quarto superior', 'quantidade': max(pk['noites'], 1), 'valor_unitario': 110})
+        autor = equipe[n % len(equipe)]
+        dados = {'cliente_id': cliente, 'destino': pk['destino_slug'], 'pacote': pk['slug'], 'adultos': adultos, 'criancas': criancas, 'data_ida': ida.isoformat(),
+                 'data_volta': (ida + timedelta(days=max(pk['dias'] - 1, 1))).isoformat(), 'transporte': TRANSPORTE_TXT[pk['transporte']], 'hospedagem': pk['hospedagem'] or 'Pousada confortável com café da manhã',
+                 'passeios': passeios, 'itens': itens, 'desconto_percentual': desc, 'desconto_motivo': 'Condição especial de demonstração' if desc else '',
+                 'formas_pagamento': ['pix', 'cartao'] if n % 2 else ['pix', 'cartao', 'boleto'], 'validade': (hoje() + timedelta(days=14 + n)).isoformat(),
+                 'condicoes': 'Entrada de 30% para garantir a reserva e saldo até 15 dias antes da viagem. Cancelamento com 7 dias ou mais de antecedência tem reembolso integral. (condição fictícia)'}
+        if pedido:
+            dados['orcamento_id'] = pedido['id']
+        pid = ps.criar(autor, dados)['id']
+        if final in ('enviado', 'em_negociacao', 'aprovado', 'reserva', 'contratacao', 'recusado', 'expirado'):
+            ps.alterar_status(autor, pid, 'enviado')
+        if final == 'em_negociacao':
+            ps.alterar_status(autor, pid, 'em_negociacao')
+        elif final in ('aprovado', 'reserva', 'contratacao'):
+            ps.alterar_status(autor, pid, 'aprovado')
+        elif final == 'recusado':
+            ps.alterar_status(autor, pid, 'recusado', 'Cliente achou o valor acima do orçado (motivo fictício).')
+        elif final == 'expirado':
+            con.execute('UPDATE propostas SET validade = ? WHERE id = ?', ((hoje() - timedelta(days=2)).isoformat(), pid))
+            ps.expirar()
+        if final in ('reserva', 'contratacao'):
+            rid = ps.converter(autor, pid)['reserva_id']
+            if final == 'contratacao':
+                total = con.execute('SELECT valor_total_centavos FROM reservas WHERE id = ?', (rid,)).fetchone()[0]
+                con.execute("UPDATE reservas SET status = 'confirmada' WHERE id = ?", (rid,))
+                con.execute("INSERT INTO pagamentos (reserva_id, metodo, valor_centavos, status, codigo_transacao) VALUES (?, 'pix', ?, 'aprovado', ?)", (rid, total, f'SIM-PRO{pid:09d}'))
+                from .services import crm_service
+                crm_service.sincronizar_reserva(con, rid)
+        for tabela, chave in (('propostas', 'id'), ('proposta_historico', 'proposta_id')):  # espalha as datas para o histórico parecer de verdade
+            con.execute(f"UPDATE {tabela} SET criado_em = datetime(criado_em, '-{dias} days')" + ('' if tabela == 'proposta_historico' else ", atualizado_em = datetime(atualizado_em, '-" + str(dias) + " days')") + f' WHERE {chave} = ?', (pid,))
+    con.commit()

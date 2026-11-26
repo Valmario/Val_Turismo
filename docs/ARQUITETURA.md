@@ -178,10 +178,17 @@ Novas tabelas `fornecedores`, `promocoes` (cupom, % de desconto 1 a 50, período
 
 Rotas em `/api/painel/crm/*` (resumo, funil, oportunidades, clientes e ficha, contatos, lembretes, conversão, responsáveis); seção `crm` em `SECOES` (atendente e administrador veem e editam) e `SO_ADMIN['crm'] = ('excluir',)` para oportunidades e contatos.
 
+## Propostas comerciais: tabelas e regras
+
+`propostas` (cliente, `orcamento_id` da solicitação de origem, destino, pacote opcional, adultos, crianças, período, transporte, hospedagem, passeios em JSON, desconto, `total_centavos` já com desconto, formas de pagamento, validade, condições, status e `reserva_id`), `proposta_itens` (tipo, descrição, quantidade, valor unitário em centavos) e `proposta_historico` (autor, ação, detalhe). `crm_oportunidades.proposta_id` liga a oportunidade; o banco antigo recebe a coluna por `ALTER TABLE` e as propostas de demonstração entram uma vez (`completar_propostas`).
+
+`proposta_service` concentra as regras: validação no servidor, total calculado, máquina de status (`TRANSICOES`), expiração preguiçosa (`expirar` roda ao listar ou abrir; não há agendador), histórico com diferença campo a campo e `converter`, que insere a reserva direto com o total negociado (a reserva do site continua calculando o preço pelo pacote). `proposta_pdf` desenha o PDF com ReportLab. As rotas ficam em `/api/painel/propostas/*` e usam a seção `orcamentos` de `SECOES`; excluir é `so_admin`. Atalhos: a reserva convertida usa a data de ida (sem saída e sem baixa de vagas) e o preço do item é o total dividido pelos passageiros.
+
 ## Testes
 
-- `backend/tests` (107 testes): catálogo, destinos (filtros, rascunho x publicado, administração, migração, cópia estática em dia), consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
+- `backend/tests` (119 testes): catálogo, destinos (filtros, rascunho x publicado, administração, migração, cópia estática em dia), consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
 - `backend/tests/test_crm.py`: cadastro e classificação, funil acompanhando pedido, reserva e pagamento, perda com motivo, lembretes, conversão e permissões. `tests/test_crm_live.py` percorre o CRM no navegador.
+- `backend/tests/test_propostas.py`: total e validação, status e histórico, expiração, conversão em reserva, fases e CRM, PDF e permissões. `tests/test_propostas_live.py` percorre lista, editor, PDF e conversão no navegador.
 - `tests/test_site.py`: front-end no navegador (busca, ordem, planos, combos, popups, reserva).
 
 Testes de navegador (Playwright, da raiz do projeto): `python3 -I tests/test_site.py` (site sem servidor) e `python3 -I tests/test_servicos_live.py` (sobe o servidor e percorre pedido → resposta da equipe → acompanhamento → reserva).

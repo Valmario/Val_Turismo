@@ -275,24 +275,123 @@ const ESTADOS_RES = { pendente: ['Pendente', 'aviso'], confirmada: ['Confirmada'
 function secaoReservas(alvo, p) {
     const filtro = el('select', { ariaLabel: 'Filtrar por status' }, new Option('Todos os status', ''), ...Object.entries(ESTADOS_RES).map(([k, v]) => new Option(v[0], k)));
     const cfg = crud(alvo, {
-        titulo: 'Reservas', texto: 'Acompanhe e altere o andamento das reservas. Cancelar devolve as vagas e estorna pagamentos aprovados.', filtros: [filtro],
+        titulo: 'Reservas', texto: 'Acompanhe e altere o andamento das reservas. Cancelar devolve as vagas e estorna pagamentos aprovados. Fase: Reserva = aguardando pagamento; Contratação confirmada = pagamento aprovado.', filtros: [filtro],
         lista: () => api(`/reservas${filtro.value ? `?status=${filtro.value}` : ''}`), nome: x => `Reserva #${x.id}`, podeEditar: p.editar, podeExcluir: p.editar && !p.so_admin.includes('excluir'),
-        colunas: [['Nº', x => x.id], ['Data', x => dataBR(x.criado_em)], ['Cliente', x => x.cliente], ['Pacotes', x => lista(x.itens.map(i => i.nome))], ['Pessoas', x => x.pessoas], ['Total', x => reais(x.valor_total)], ['Status', x => selo(...ESTADOS_RES[x.status])]],
+        colunas: [['Nº', x => x.id], ['Data', x => dataBR(x.criado_em)], ['Cliente', x => x.cliente], ['Pacotes', x => lista(x.itens.map(i => i.nome))], ['Pessoas', x => x.pessoas], ['Total', x => reais(x.valor_total)], ['Fase', x => selo(...FASE_RES[x.status])], ['Status', x => selo(...ESTADOS_RES[x.status])]],
         campos: [{ n: 'cliente_id', rotulo: 'Cliente', tipo: 'select', opcoes: async () => (await api('/painel/clientes')).map(c => [c.id, c.nome]) }, { n: 'pacote', rotulo: 'Pacote', tipo: 'select', opcoes: opcoesPacote },
             { n: 'pessoas', rotulo: 'Pessoas (1 a 10)', tipo: 'number', padrao: 2 }, { n: 'data_desejada', rotulo: 'Data da viagem (com 7 dias ou mais de antecedência)', tipo: 'date' }],
         novo: p.so_admin.includes('criar') ? null : { rotulo: 'Nova reserva', salvar: c => api('/painel/reservas', { metodo: 'POST', corpo: { cliente_id: Number(c.cliente_id), pessoas: c.pessoas, itens: [{ pacote: c.pacote, data_desejada: c.data_desejada }] } }) },
         excluir: x => api(`/painel/reservas/${x.id}`, { metodo: 'DELETE' }),
-        extras: (x, tentar, botao) => [botao('CRM', () => { location.hash = `#crm/cliente/${x.cliente_id}`; }), ...(x.status === 'pendente' ? [botao('Confirmar', () => tentar(() => api(`/reservas/${x.id}/status`, { metodo: 'PATCH', corpo: { status: 'confirmada' } })))] : []),
+        extras: (x, tentar, botao) => [botao('CRM', () => { location.hash = `#crm/cliente/${x.cliente_id}`; }), ...(x.proposta_id ? [botao('Proposta', () => { location.hash = `#orcamentos/proposta/${x.proposta_id}`; })] : []), ...(x.status === 'pendente' ? [botao('Confirmar', () => tentar(() => api(`/reservas/${x.id}/status`, { metodo: 'PATCH', corpo: { status: 'confirmada' } })))] : []),
             ...(x.status === 'confirmada' ? [botao('Concluir', () => tentar(() => api(`/reservas/${x.id}/status`, { metodo: 'PATCH', corpo: { status: 'concluida' } })))] : []),
             ...(['pendente', 'confirmada'].includes(x.status) ? [botao('Cancelar', () => { if (confirm(`Cancelar a reserva #${x.id}?`)) tentar(() => api(`/reservas/${x.id}/status`, { metodo: 'PATCH', corpo: { status: 'cancelada' } })); })] : [])] });
     filtro.addEventListener('change', () => cfg.recarregar());
 }
 
 const ESTADOS_ORC = { novo: 'Novo', em_contato: 'Em contato', orcado: 'Orçado', fechado: 'Fechado', perdido: 'Perdido' };
-function secaoOrcamentos(alvo, p) {
+const ESTADOS_PRO = { em_elaboracao: ['Em elaboração', 'aviso'], enviado: ['Enviado', 'aviso'], em_negociacao: ['Em negociação', 'aviso'], aprovado: ['Aprovado', 'ok'], recusado: ['Recusado', 'perigo'], expirado: ['Expirado', 'perigo'] };
+const FASE_RES = { pendente: ['Reserva', 'aviso'], confirmada: ['Contratação confirmada', 'ok'], concluida: ['Contratação confirmada', 'ok'], cancelada: ['Cancelada', 'perigo'] };
+const ITEM_CAT = [['pacote', 'Pacote'], ['transporte', 'Transporte'], ['hospedagem', 'Hospedagem'], ['passeio', 'Passeio'], ['outro', 'Outro']];
+const PAGAMENTOS_PRO = [['pix', 'PIX'], ['cartao', 'Cartão'], ['boleto', 'Boleto']];
+const TEXTO_FASES = 'Solicitação (pedido do cliente) → Orçamento (proposta enviada) → Reserva (aprovada, aguardando pagamento) → Contratação confirmada (pagamento aprovado).';
+const fasesEl = fs => el('ol', { className: 'adm-fases', ariaLabel: 'Fases da venda' }, ...fs.map(f => { const li = el('li', { className: f.feito ? 'feito' : '' }, el('strong', { textContent: f.rotulo }), el('small', { textContent: f.detalhe })); return li; }));
+const dialogoProposta = (() => { const d = el('dialog', { id: 'dlg-proposta', ariaLabel: 'Proposta comercial' }); document.body.append(d); return d; })();
+
+// editor da proposta: dados da viagem, linhas de valores com total ao vivo, pagamento, validade e condições
+async function editarProposta(inicial, salvar) {
+    const novo = !inicial.id;
+    const [clientes, destinos, pacotes] = await Promise.all([novo ? api('/painel/clientes') : [], opcoesDestino(), api('/pacotes')]);
+    const campo = (rotulo, entrada) => el('label', { className: 'campo' }, rotulo + ' ', entrada);
+    const entrada = (nome, tipo, v, extra = {}) => el('input', { name: nome, type: tipo, value: v ?? '', ...extra });
+    const selecao = (nome, opcoes, v) => { const s = el('select', { name: nome }, ...opcoes.map(([a, b]) => new Option(b, a))); if (v !== undefined && v !== null) s.value = v; return s; };
+    const hoje = new Date(); const em = n => new Date(hoje.getTime() + n * 864e5).toISOString().slice(0, 10);
+    const ida = inicial.data_ida || em(45), validadeBase = inicial.validade || (em(15) < ida ? em(15) : ida);
+    const cliente = novo ? selecao('cliente_id', clientes.map(c => [c.id, c.nome]), inicial.cliente_id) : null;
+    const destino = selecao('destino', destinos, inicial.destino_slug), pacote = selecao('pacote', [], inicial.pacote_slug);
+    const opcoesPacotes = () => { pacote.replaceChildren(new Option('Sem pacote (roteiro sob medida)', ''), ...pacotes.filter(p => p.destino_slug === destino.value).map(p => new Option(p.nome, p.slug))); pacote.value = inicial.pacote_slug && [...pacote.options].some(o => o.value === inicial.pacote_slug) ? inicial.pacote_slug : ''; };
+    const adultos = entrada('adultos', 'number', inicial.adultos ?? 2, { min: 1, max: 10 }), criancas = entrada('criancas', 'number', inicial.criancas ?? 0, { min: 0, max: 9 });
+    const passeios = el('textarea', { name: 'passeios', rows: 3, value: (inicial.passeios || []).join('\n') });
+    const desconto = entrada('desconto_percentual', 'number', inicial.desconto_percentual ?? 0, { min: 0, max: 50 });
+    const formas = el('fieldset', { className: 'campo' }, el('legend', { textContent: 'Formas de pagamento' }), ...PAGAMENTOS_PRO.map(([v, t]) => el('label', {}, el('input', { type: 'checkbox', name: 'formas', value: v, checked: (inicial.formas_pagamento || ['pix', 'cartao']).includes(v) }), ` ${t} `)));
+    const linhas = el('div', { className: 'adm-itens' }), total = el('p', { className: 'adm-total-ao-vivo', role: 'status' }), erro = el('p', { className: 'reserva-resumo', role: 'alert' });
+    const somar = () => {
+        const sub = [...linhas.children].reduce((s, l) => s + Number(l.querySelector('[name=quantidade]').value || 0) * Number(l.querySelector('[name=valor_unitario]').value || 0), 0), d = sub * Number(desconto.value || 0) / 100;
+        total.textContent = `Subtotal ${reais(sub)} · desconto ${reais(d)} · total ${reais(sub - d)}`;
+    };
+    const linha = (i = {}) => {
+        const l = el('div', { className: 'adm-item-linha' }, selecao('categoria', ITEM_CAT, i.categoria || 'outro'), el('input', { name: 'descricao', placeholder: 'Descrição do item', ariaLabel: 'Descrição do item', value: i.descricao || '' }),
+            el('input', { name: 'quantidade', type: 'number', min: 1, max: 100, value: i.quantidade ?? 1, ariaLabel: 'Quantidade' }), el('input', { name: 'valor_unitario', type: 'number', min: 0, step: '0.01', value: i.valor_unitario ?? '', placeholder: 'R$ unitário', ariaLabel: 'Valor unitário em reais' }),
+            el('button', { type: 'button', className: 'adm-btn perigo', textContent: 'Remover', onclick: () => { l.remove(); somar(); } }));
+        l.addEventListener('input', somar); return l;
+    };
+    (inicial.itens?.length ? inicial.itens : []).forEach(i => linhas.append(linha(i)));
+    destino.addEventListener('change', opcoesPacotes); desconto.addEventListener('input', somar);
+    pacote.addEventListener('change', () => { const p = pacotes.find(x => x.slug === pacote.value); if (p && ![...linhas.querySelectorAll('[name=categoria]')].some(s => s.value === 'pacote')) { linhas.prepend(linha({ categoria: 'pacote', descricao: `Pacote ${p.nome}`, quantidade: Number(adultos.value) + Number(criancas.value), valor_unitario: p.preco })); somar(); } });
+    opcoesPacotes(); somar();
+    const form = el('form', { className: 'reserva adm-form adm-form-larga', noValidate: true }, el('h2', { textContent: novo ? 'Nova proposta comercial' : `Editar ${inicial.codigo}` }),
+        el('div', { className: 'adm-campos' }, ...(novo ? [campo('Cliente', cliente)] : []), campo('Destino', destino), campo('Pacote', pacote), campo('Adultos', adultos), campo('Crianças', criancas), campo('Ida', entrada('data_ida', 'date', ida)), campo('Volta', entrada('data_volta', 'date', inicial.data_volta || em(50))),
+            campo('Transporte', entrada('transporte', 'text', inicial.transporte)), campo('Hospedagem', entrada('hospedagem', 'text', inicial.hospedagem)), campo('Passeios (um por linha)', passeios)),
+        el('h3', { textContent: 'Valores individuais' }), linhas, el('button', { type: 'button', className: 'adm-btn', textContent: 'Adicionar item', onclick: () => { linhas.append(linha()); } }),
+        el('div', { className: 'adm-campos' }, campo('Desconto (%)', desconto), campo('Motivo do desconto', entrada('desconto_motivo', 'text', inicial.desconto_motivo)), campo('Validade da proposta', entrada('validade', 'date', validadeBase)), formas,
+            campo('Condições comerciais', el('textarea', { name: 'condicoes', rows: 3, value: inicial.condicoes || '' }))), total, erro,
+        el('div', { className: 'adm-acoes' }, el('button', { type: 'submit', className: 'adm-btn pri', textContent: 'Salvar proposta' }), el('button', { type: 'button', className: 'adm-btn', textContent: 'Cancelar', onclick: () => dialogoProposta.close() })));
+    form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const v = n => form.elements[n]?.value, itens = [...linhas.children].map(l => ({ categoria: l.querySelector('[name=categoria]').value, descricao: l.querySelector('[name=descricao]').value, quantidade: Number(l.querySelector('[name=quantidade]').value), valor_unitario: l.querySelector('[name=valor_unitario]').value === '' ? null : Number(l.querySelector('[name=valor_unitario]').value) }));
+        const corpo = { destino: v('destino'), pacote: v('pacote') || null, adultos: Number(v('adultos')), criancas: Number(v('criancas')), data_ida: v('data_ida'), data_volta: v('data_volta'), transporte: v('transporte'), hospedagem: v('hospedagem'),
+            passeios: v('passeios').split('\n').map(x => x.trim()).filter(Boolean), desconto_percentual: Number(v('desconto_percentual')), desconto_motivo: v('desconto_motivo'), validade: v('validade'), condicoes: v('condicoes'),
+            formas_pagamento: [...form.querySelectorAll('[name=formas]:checked')].map(i => i.value), itens };
+        if (novo) { corpo.cliente_id = Number(v('cliente_id')); if (inicial.orcamento_id) corpo.orcamento_id = inicial.orcamento_id; }
+        try { const r = await salvar(corpo); dialogoProposta.close(); return r; } catch (err) { erro.textContent = msgErro(err); }
+    });
+    dialogoProposta.replaceChildren(form); dialogoProposta.showModal();
+}
+
+async function propostaDetalhe(alvo, ctx, pid) {
+    const p = await api(`/painel/propostas/${pid}`), A = ctx.A, admin = ctx.admin, aviso = ctx.aviso;
+    const botao = (t, fn, cls = '') => el('button', { type: 'button', className: `adm-btn ${cls}`, textContent: t, onclick: fn });
+    const tentar = async fn => { try { await fn(); await propostaDetalhe(alvo, ctx, pid); } catch (e) { aviso.textContent = msgErro(e); } };
+    const status = (s, t, cls = '', motivo = false) => botao(t, () => { const m = motivo ? prompt('Motivo da recusa (opcional):') : undefined; if (m === null) return; tentar(() => api(`/painel/propostas/${pid}/status`, { metodo: 'POST', corpo: { status: s, ...(m ? { motivo: m } : {}) } })); }, cls);
+    const abertas = ['em_elaboracao', 'enviado', 'em_negociacao'].includes(p.status);
+    const acoes = el('div', { className: 'adm-acoes' }, botao('Voltar', () => { location.hash = '#orcamentos'; }), botao('Baixar PDF', () => { location.href = `/api/painel/propostas/${pid}/pdf`; }),
+        ...(A ? [...(p.status !== 'aprovado' && p.status !== 'recusado' && !p.reserva_id ? [botao('Editar', () => editarProposta(p, async c => { await api(`/painel/propostas/${pid}`, { metodo: 'PATCH', corpo: c }); await propostaDetalhe(alvo, ctx, pid); }))] : []),
+            ...(p.status === 'em_elaboracao' ? [status('enviado', 'Marcar como enviada', 'pri')] : []), ...(p.status === 'enviado' ? [status('em_negociacao', 'Em negociação')] : []), ...(p.status === 'em_negociacao' ? [status('enviado', 'Voltar para enviada')] : []),
+            ...(['enviado', 'em_negociacao'].includes(p.status) ? [status('aprovado', 'Aprovar', 'pri')] : []), ...(abertas && p.status !== 'aprovado' ? [status('recusado', 'Recusar', 'perigo', true)] : []),
+            ...(p.status === 'expirado' ? [status('em_elaboracao', 'Reabrir')] : []),
+            ...(p.status === 'aprovado' && !p.reserva_id ? [botao('Converter em reserva', () => { if (confirm(`Criar a reserva de ${reais(p.total)} para ${p.cliente}?`)) tentar(() => api(`/painel/propostas/${pid}/converter`, { metodo: 'POST' })); }, 'pri')] : []),
+            botao('CRM', () => { location.hash = `#crm/cliente/${p.cliente_id}`; })] : []),
+        ...(p.reserva_id ? [botao(`Ver reserva #${p.reserva_id}`, () => { location.hash = '#reservas'; })] : []),
+        ...(admin && !p.reserva_id ? [botao('Excluir', () => { if (confirm(`Excluir a proposta ${p.codigo}?`)) api(`/painel/propostas/${pid}`, { metodo: 'DELETE' }).then(() => { location.hash = '#orcamentos'; }, e => { aviso.textContent = msgErro(e); }); }, 'perigo')] : []));
+    const dados = [['Cliente', p.cliente], ['Destino', p.destino], ['Pacote', p.pacote || 'Roteiro sob medida'], ['Passageiros', `${p.adultos} adulto(s)${p.criancas ? ` e ${p.criancas} criança(s)` : ''}`], ['Período', `${dataBR(p.data_ida)} a ${dataBR(p.data_volta)}`],
+        ['Transporte', p.transporte || 'A combinar'], ['Hospedagem', p.hospedagem || 'A combinar'], ['Passeios', p.passeios.join(', ') || 'Nenhum'], ['Pagamento', p.formas_pagamento.map(f => ({ pix: 'PIX', cartao: 'Cartão', boleto: 'Boleto' })[f]).join(', ')], ['Validade', dataBR(p.validade)], ['Condições', p.condicoes || '—']];
+    alvo.replaceChildren(el('h3', {}, `${p.codigo} `, selo(...ESTADOS_PRO[p.status])), fasesEl(p.fases), acoes,
+        el('div', { className: 'adm-grade-cartoes' },
+            el('section', { className: 'adm-cartao adm-larga' }, el('h3', { textContent: 'Dados da proposta' }), el('dl', { className: 'adm-dados' }, ...dados.map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))))),
+            el('section', { className: 'adm-cartao adm-larga' }, el('h3', { textContent: 'Valores' }), tabelaSimples([['Item', x => x.descricao], ['Tipo', x => x.categoria], ['Qtd.', x => x.quantidade], ['Unitário', x => reais(x.valor_unitario)], ['Subtotal', x => reais(x.subtotal)]], p.itens),
+                el('p', {}, `Subtotal ${reais(p.subtotal)}` + (p.desconto_percentual ? ` · desconto de ${p.desconto_percentual}% (${reais(p.desconto)})${p.desconto_motivo ? ` — ${p.desconto_motivo}` : ''}` : '')), el('p', { className: 'adm-total' }, el('strong', { textContent: `Total ${reais(p.total)}` })))),
+        el('section', { className: 'adm-cartao adm-larga adm-historico' }, el('h3', { textContent: 'Histórico de alterações' }), tabelaSimples([['Quando', x => dataHoraBR(x.criado_em)], ['Quem', x => x.autor], ['O que', x => ({ criada: 'Criada', editada: 'Editada', status: 'Status', convertida: 'Convertida em reserva' })[x.acao]], ['Detalhe', x => x.detalhe]], p.historico)));
+}
+
+async function propostasLista(alvo, ctx) {
+    const filtro = el('select', { ariaLabel: 'Filtrar por status' }, new Option('Todos os status', ''), ...Object.entries(ESTADOS_PRO).map(([k, v]) => new Option(v[0], k)));
+    const busca = el('input', { type: 'search', placeholder: 'Buscar por cliente, destino ou nº', ariaLabel: 'Buscar proposta', className: 'adm-busca' });
+    const kpis = el('div', { className: 'adm-kpis' }), tabela = el('div');
+    const nova = ctx.A ? el('button', { type: 'button', className: 'adm-btn pri', textContent: 'Nova proposta', onclick: () => editarProposta({}, async c => { const r = await api('/painel/propostas', { metodo: 'POST', corpo: c }); location.hash = `#orcamentos/proposta/${r.id}`; }) }) : '';
+    async function carregar() {
+        const [resumo, dados] = await Promise.all([api('/painel/propostas/resumo'), api(`/painel/propostas?status=${filtro.value}&q=${encodeURIComponent(busca.value)}`)]);
+        kpis.replaceChildren(...Object.entries(ESTADOS_PRO).map(([k, [t]]) => kpiCrm(resumo.por_status[k].quantidade, t, reais(resumo.por_status[k].valor))), kpiCrm(pct(resumo.taxa_aprovacao), 'Taxa de aprovação', 'entre as decididas'));
+        tabela.replaceChildren(tabelaSimples([['Código', x => el('a', { href: `#orcamentos/proposta/${x.id}`, textContent: x.codigo })], ['Cliente', x => x.cliente], ['Destino', x => x.destino], ['Período', x => `${dataBR(x.data_ida)} a ${dataBR(x.data_volta)}`], ['Total', x => reais(x.total)], ['Validade', x => dataBR(x.validade)],
+            ['Status', x => selo(...ESTADOS_PRO[x.status])], ['Fase', x => selo(...({ orcamento: ['Orçamento', 'aviso'], reserva: ['Reserva', 'aviso'], contratacao: ['Contratação confirmada', 'ok'] })[x.fase])]], dados, 'Nenhuma proposta.'));
+    }
+    filtro.addEventListener('change', carregar); busca.addEventListener('input', carregar);
+    alvo.replaceChildren(el('div', { className: 'adm-barra-ferramentas' }, busca, filtro, nova), kpis, tabela);
+    await carregar();
+}
+
+function solicitacoes(alvo, p, ctx) {
     const filtro = el('select', { ariaLabel: 'Filtrar por status' }, new Option('Todos os status', ''), ...Object.entries(ESTADOS_ORC).map(([k, v]) => new Option(v, k)));
     const cfg = crud(alvo, {
-        titulo: 'Orçamentos', texto: 'Pedidos de hospedagem e roteiro. Registre a resposta e o valor estimado; o cliente acompanha pelo site.', filtros: [filtro],
+        titulo: '', texto: 'Pedidos de hospedagem e roteiro feitos pelos clientes. A partir de um pedido você elabora a proposta comercial; o cliente acompanha o pedido pelo site.', filtros: [filtro],
         lista: () => api(`/orcamentos${filtro.value ? `?status=${filtro.value}` : ''}`), nome: x => `Pedido #${x.id}`, podeEditar: p.editar, podeExcluir: p.editar && !p.so_admin.includes('excluir'),
         colunas: [['Nº', x => x.id], ['Data', x => dataBR(x.criado_em)], ['Nome', x => x.nome], ['Telefone', x => x.telefone], ['Serviço', x => x.servico], ['Destino', x => x.destino || ''], ['Valor', x => x.valor_estimado ? reais(x.valor_estimado) : ''],
             ['Status', x => selo(ESTADOS_ORC[x.status], x.status === 'fechado' ? 'ok' : x.status === 'perdido' ? 'perigo' : 'aviso')]],
@@ -301,9 +400,30 @@ function secaoOrcamentos(alvo, p) {
         camposEditar: [{ n: 'status', rotulo: 'Status', tipo: 'select', opcoes: Object.entries(ESTADOS_ORC) }, { n: 'valor_estimado', rotulo: 'Valor estimado (R$)', tipo: 'number', passo: '0.01', vazio_null: true }, { n: 'resposta', rotulo: 'Resposta para o cliente', tipo: 'area' }],
         ajustar: (c, x) => { if (!x) { for (const k of ['destino', 'data_desejada', 'mensagem']) if (c[k] === '') delete c[k]; } return c; },
         novo: { rotulo: 'Novo pedido', salvar: c => api('/painel/orcamentos', { metodo: 'POST', corpo: c }) },
-        extras: (x, t, botao) => x.cliente_id ? [botao('CRM', () => { location.hash = `#crm/cliente/${x.cliente_id}`; })] : [],
+        extras: (x, t, botao) => [...(p.editar && !x.reserva_id && !['fechado', 'perdido'].includes(x.status) ? [botao('Criar proposta', async () => {
+            const d = (await opcoesDestino()).find(([, n]) => n === x.destino);
+            editarProposta({ orcamento_id: x.id, cliente_id: x.cliente_id || undefined, destino_slug: d?.[0], adultos: x.pessoas, data_ida: x.data_desejada || undefined, data_volta: x.data_desejada ? new Date(new Date(`${x.data_desejada}T12:00`).getTime() + 4 * 864e5).toISOString().slice(0, 10) : undefined },
+                async c => { const r = await api('/painel/propostas', { metodo: 'POST', corpo: c }); location.hash = `#orcamentos/proposta/${r.id}`; });
+        })] : []), ...(x.cliente_id ? [botao('CRM', () => { location.hash = `#crm/cliente/${x.cliente_id}`; })] : [])],
         editar: (x, c) => api(`/orcamentos/${x.id}`, { metodo: 'PATCH', corpo: c }), excluir: x => api(`/painel/orcamentos/${x.id}`, { metodo: 'DELETE' }) });
     filtro.addEventListener('change', () => cfg.recarregar());
+}
+
+async function secaoOrcamentos(alvo, p) {
+    const topo = el('div'), conteudo = el('div'), aviso = el('p', { role: 'status', className: 'adm-aviso' });
+    const abas = { propostas: 'Propostas', solicitacoes: 'Solicitações' };
+    const barra = el('div', { className: 'adm-abas', role: 'tablist' }, ...Object.entries(abas).map(([k, t]) => { const b = el('button', { type: 'button', className: 'adm-btn', textContent: t, onclick: () => { location.hash = k === 'propostas' ? '#orcamentos' : '#orcamentos/solicitacoes'; } }); b.dataset.k = k; return b; }));
+    const ctx = { A: p.editar, admin: !p.so_admin.includes('excluir'), aviso, abrir };
+    async function abrir(aba) {
+        barra.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.k === aba ? 'page' : 'false'));
+        aviso.textContent = ''; conteudo.replaceChildren();
+        try { await (aba === 'propostas' ? propostasLista(conteudo, ctx) : solicitacoes(conteudo, p, ctx)); } catch (e) { aviso.textContent = msgErro(e); }
+    }
+    alvo.replaceChildren(el('h2', { textContent: 'Orçamentos' }), el('p', { textContent: `Cada venda passa por quatro fases: ${TEXTO_FASES}` }), barra, aviso, conteudo);
+    if (p.resto[0] === 'proposta' && /^\d+$/.test(p.resto[1] || '')) {
+        barra.querySelector('[data-k=propostas]').setAttribute('aria-current', 'page');
+        try { await propostaDetalhe(conteudo, ctx, Number(p.resto[1])); } catch (e) { aviso.textContent = msgErro(e); }
+    } else await abrir(p.resto[0] === 'solicitacoes' ? 'solicitacoes' : 'propostas');
 }
 
 const ESTADOS_PAG = { aprovado: ['Aprovado', 'ok'], pendente: ['Pendente', 'aviso'], recusado: ['Recusado', 'perigo'], estornado: ['Estornado', 'perigo'] };
