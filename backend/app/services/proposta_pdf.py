@@ -39,7 +39,7 @@ def _m(markup, estilo=_base):  # o chamador já escapou o texto variável
 
 def _pagina(canvas, doc):
     canvas.saveState()
-    w, h = A4
+    w, h = doc.pagesize
     canvas.setFillColor(NAVY)
     canvas.rect(0, h - 28 * mm, w, 28 * mm, stroke=0, fill=1)
     canvas.setFillColor(LARANJA)
@@ -48,7 +48,7 @@ def _pagina(canvas, doc):
         canvas.drawImage(str(LOGO), 18 * mm, h - 23 * mm, width=18 * mm * 591 / 153 * 0.9, height=18 * mm * 0.9, mask='auto', preserveAspectRatio=True)
     canvas.setFillColor(colors.white)
     canvas.setFont('Helvetica-Bold', 13)
-    canvas.drawRightString(w - 18 * mm, h - 14 * mm, 'PROPOSTA COMERCIAL')
+    canvas.drawRightString(w - 18 * mm, h - 14 * mm, doc.titulo_topo)
     canvas.setFont('Helvetica', 9)
     canvas.drawRightString(w - 18 * mm, h - 20 * mm, doc.titulo_direita)
     canvas.setStrokeColor(LINHA)
@@ -70,7 +70,7 @@ def gerar(p):
     """Recebe a proposta já montada (`proposta_service.obter`) e devolve os bytes do PDF."""
     buf = BytesIO()
     doc = BaseDocTemplate(buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=36 * mm, bottomMargin=22 * mm, title=f"Proposta {p['codigo']} - ValTurismos", author='ValTurismos')
-    doc.titulo_direita = f"{p['codigo']} · {p['status_rotulo']}"
+    doc.titulo_topo, doc.titulo_direita = 'PROPOSTA COMERCIAL', f"{p['codigo']} · {p['status_rotulo']}"
     doc.addPageTemplates([PageTemplate(id='p', frames=[Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id='f', leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)], onPage=_pagina)])
     r = []
     destaque = _tabela([[_m(f"<b>{escape(p['cliente'])}</b><br/>Proposta para a viagem a <b>{escape(p['destino'])}</b>"), _m(f"Emitida em {_data(p['criado_em'][:10])}<br/><b>Válida até {_data(p['validade'])}</b>", _dir)]],

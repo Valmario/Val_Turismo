@@ -427,13 +427,136 @@ async function secaoOrcamentos(alvo, p) {
 }
 
 const ESTADOS_PAG = { aprovado: ['Aprovado', 'ok'], pendente: ['Pendente', 'aviso'], recusado: ['Recusado', 'perigo'], estornado: ['Estornado', 'perigo'] };
+const ROT_SIT = { pago: ['Pago', 'ok'], pendente: ['Pendente', 'aviso'], vencido: ['Vencido', 'perigo'], cancelado: ['Cancelado', ''] };
+const FORMAS_FIN = [['pix', 'PIX'], ['cartao', 'Cartão'], ['boleto', 'Boleto'], ['dinheiro', 'Dinheiro'], ['transferencia', 'Transferência']];
+const ABAS_FIN = [['geral', 'Visão geral'], ['receber', 'A receber'], ['pagar', 'A pagar'], ['dr', 'Descontos e reembolsos'], ['parcelamentos', 'Parcelamentos'], ['fluxo', 'Fluxo de caixa'], ['pagamentos', 'Pagamentos'], ['relatorios', 'Relatórios']];
+const hojeISO = () => new Date().toISOString().slice(0, 10);
+
+// gráfico de linhas com eixo que aceita valores negativos (lucro de um mês pode ser prejuízo)
+function graficoMensal(titulo, meses, series) {
+    const l = 560, h = 210, ML = 76, topo = 20, alto = 140, tudo = series.flatMap(s => s.valores), max = Math.max(...tudo, 1), min = Math.min(...tudo, 0), faixa = max - min || 1;
+    const y = v => topo + alto * (1 - (v - min) / faixa), passo = (l - ML - 16) / Math.max(meses.length - 1, 1), x = i => ML + i * passo, curto = v => Math.round(v).toLocaleString('pt-BR');
+    const linhas = series.map((s, k) => `<polyline class="adm-linha s${k}" points="${s.valores.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>` +
+        s.valores.map((v, i) => `<circle class="adm-ponto s${k}" cx="${x(i)}" cy="${y(v)}" r="3.5"><title>${s.nome} em ${rotuloMes(meses[i])}: ${reais(v)}</title></circle>`).join('')).join('');
+    return `<svg viewBox="0 0 ${l} ${h}" role="img" aria-label="${titulo}: ${series.map(s => `${s.nome} ${s.valores.map(reais).join(', ')}`).join('; ')}">
+        <line class="adm-grade" x1="${ML}" y1="${y(max)}" x2="${l}" y2="${y(max)}"/><line class="adm-eixo" x1="${ML}" y1="${y(0)}" x2="${l}" y2="${y(0)}"/>
+        <text class="adm-rot" x="${ML - 6}" y="${y(max) + 4}" text-anchor="end">${curto(max)}</text><text class="adm-rot" x="${ML - 6}" y="${y(0) + 4}" text-anchor="end">0</text>${min < 0 ? `<text class="adm-rot" x="${ML - 6}" y="${y(min) + 4}" text-anchor="end">${curto(min)}</text>` : ''}
+        ${linhas}${meses.map((m, i) => `<text class="adm-rot" x="${x(i)}" y="${h - 8}" text-anchor="middle">${rotuloMes(m)}</text>`).join('')}</svg>
+        <p class="adm-legenda">${series.map((s, k) => `<span class="adm-chave s${k}"></span> ${s.nome}`).join(' &nbsp; ')}</p>`;
+}
+
 async function secaoFinanceiro(alvo, p) {
+    const op = await api('/painel/financeiro/opcoes');
+    const sel = (nome, rotulo, lista) => el('label', {}, rotulo + ' ', el('select', { name: nome }, new Option('Todos', ''), ...lista.map(x => new Option(x.nome, x.id))));
+    const f = el('form', { className: 'adm-barra-ferramentas', role: 'search', ariaLabel: 'Filtros do financeiro' },
+        el('label', {}, 'De ', el('input', { type: 'date', name: 'de' })), el('label', {}, 'Até ', el('input', { type: 'date', name: 'ate' })),
+        sel('cliente_id', 'Cliente', op.clientes), sel('pacote_id', 'Pacote', op.pacotes), sel('responsavel_id', 'Responsável', op.responsaveis));
+    const qs = () => new URLSearchParams([...new FormData(f)].filter(([, v]) => v)).toString();
+    const aviso = el('p', { role: 'status', className: 'adm-aviso' }), corpo = el('div');
+    let aba = ABAS_FIN.some(a => a[0] === p.resto[0]) ? p.resto[0] : 'geral';
+    const barra = el('div', { className: 'adm-abas', role: 'tablist' }, ...ABAS_FIN.map(([k, t]) => { const b = el('button', { type: 'button', className: 'adm-btn', textContent: t, onclick: () => { aba = k; mostrar(); } }); b.dataset.k = k; return b; }));
+    const exportar = nome => el('span', { className: 'adm-acoes' }, el('a', { className: 'adm-btn', href: `/api/painel/financeiro/exportar/${nome}.xlsx?${qs()}`, download: '', textContent: 'Exportar Excel' }), el('a', { className: 'adm-btn', href: `/api/painel/financeiro/exportar/${nome}.pdf?${qs()}`, download: '', textContent: 'Exportar PDF' }));
+    const recarregar = async () => { try { await mostrar(); } catch (e) { aviso.textContent = msgErro(e); } };
+    const ids = c => { for (const k of ['cliente_id', 'pacote_id', 'responsavel_id', 'fornecedor_id']) if (k in c) c[k] = c[k] === '' || c[k] === null ? null : Number(c[k]); return c; };
+    const opcao = lista => [['', '—'], ...lista.map(x => [x.id, x.nome])];
+
+    // ---- lançamentos (a receber, a pagar, descontos e reembolsos) ----
+    const camposLanc = (fixo, cats) => [...(fixo.tipo ? [] : [{ n: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: [['receber', 'A receber'], ['pagar', 'A pagar'], ['desconto', 'Desconto']], so_novo: true }]),
+        ...(fixo.categoria ? [] : [{ n: 'categoria', rotulo: 'Categoria', tipo: 'select', opcoes: cats }]), { n: 'descricao', rotulo: 'Descrição' }, { n: 'valor', rotulo: 'Valor (R$)', tipo: 'number', passo: '0.01' },
+        { n: 'competencia', rotulo: 'Competência (dia do fato)', tipo: 'date', padrao: hojeISO() }, { n: 'vencimento', rotulo: 'Vencimento', tipo: 'date', padrao: hojeISO() },
+        { n: 'cliente_id', rotulo: 'Cliente', tipo: 'select', opcoes: opcao(op.clientes) }, { n: 'pacote_id', rotulo: 'Pacote', tipo: 'select', opcoes: opcao(op.pacotes) },
+        { n: 'responsavel_id', rotulo: 'Responsável', tipo: 'select', opcoes: opcao(op.responsaveis) }, { n: 'fornecedor_id', rotulo: 'Fornecedor', tipo: 'select', opcoes: opcao(op.fornecedores) }];
+    async function listaLanc(tipo, categorias, nomeRel, novos) {
+        const sit = el('select', { ariaLabel: 'Filtrar por situação' }, new Option('Todas as situações', ''), ...Object.entries(ROT_SIT).map(([k, v]) => new Option(v[0], k)));
+        const busca = el('input', { type: 'search', placeholder: 'Buscar descrição ou cliente', ariaLabel: 'Buscar lançamento', className: 'adm-busca' });
+        const tabela = el('div'), kpis = el('div', { className: 'adm-kpis' });
+        const chamar = (id, acao, corpoReq) => api(`/painel/financeiro/lancamentos/${id}/${acao}`, { metodo: 'POST', corpo: corpoReq }).then(() => carregar(), e => { aviso.textContent = msgErro(e); });
+        const btn = (t, fn, cls = '') => el('button', { type: 'button', className: `adm-btn ${cls}`, textContent: t, onclick: fn });
+        async function carregar() {
+            aviso.textContent = '';
+            const q = new URLSearchParams(qs()); q.set('categorias', categorias.join(',')); if (tipo) q.set('tipo', tipo); if (sit.value) q.set('status', sit.value); if (busca.value) q.set('q', busca.value);
+            const L = await api(`/painel/financeiro/lancamentos?${q}`), vivo = L.filter(l => l.situacao !== 'cancelado'), soma = s => reais(vivo.filter(l => !s || l.situacao === s).reduce((t, l) => t + l.valor, 0));
+            kpis.replaceChildren(kpiCrm(soma(), 'Total', `${vivo.length} lançamento(s)`), kpiCrm(soma('pago'), tipo === 'pagar' ? 'Pago' : 'Recebido'), kpiCrm(soma('pendente'), 'Pendente'), kpiCrm(soma('vencido'), 'Vencido'));
+            tabela.replaceChildren(tabelaSimples([['Nº', x => x.id], ['Competência', x => dataBR(x.competencia)], ['Vencimento', x => dataBR(x.vencimento)], ['Pago em', x => dataBR(x.pago_em)], ['Descrição', x => x.descricao], ['Categoria', x => x.categoria_rotulo],
+                ['Cliente', x => x.cliente || ''], ['Pacote', x => x.pacote || ''], ['Responsável', x => x.responsavel || ''], ['Valor', x => reais(x.valor)], ['Situação', x => selo(...ROT_SIT[x.situacao])],
+                ['Ações', x => p.editar ? el('span', { className: 'adm-acoes-linha' },
+                    ...(x.situacao === 'pendente' || x.situacao === 'vencido' ? [btn(tipo === 'pagar' ? 'Pagar' : 'Receber', () => abrirForm(tipo === 'pagar' ? 'Registrar pagamento' : 'Registrar recebimento', [{ n: 'forma', rotulo: 'Forma', tipo: 'select', opcoes: FORMAS_FIN }, { n: 'pago_em', rotulo: 'Data', tipo: 'date', padrao: hojeISO() }], {},
+                        c => api(`/painel/financeiro/lancamentos/${x.id}/baixar`, { metodo: 'POST', corpo: c }).then(carregar)), 'pri'),
+                        ...(x.parcelas === 1 ? [btn('Parcelar', () => abrirForm('Parcelar em até 12 vezes', [{ n: 'parcelas', rotulo: 'Parcelas (2 a 12)', tipo: 'number', padrao: 3 }, { n: 'primeiro_vencimento', rotulo: 'Primeiro vencimento', tipo: 'date', padrao: x.vencimento }], {},
+                            c => api(`/painel/financeiro/lancamentos/${x.id}/parcelar`, { metodo: 'POST', corpo: c }).then(carregar)))] : []),
+                        ...(x.parcelas === 1 ? [btn('Editar', () => abrirForm(`Editar lançamento #${x.id}`, camposLanc({ tipo: 1 }, op.categorias[x.tipo]).filter(c => c.n !== 'tipo'), x, c => api(`/painel/financeiro/lancamentos/${x.id}`, { metodo: 'PATCH', corpo: ids(c) }).then(carregar)))] : []),
+                        btn('Cancelar', () => { if (confirm(`Cancelar o lançamento #${x.id}?`)) chamar(x.id, 'cancelar'); }, 'perigo')] : []),
+                    ...(x.situacao === 'pago' && x.tipo !== 'desconto' ? [btn('Estornar', () => { if (confirm(`Estornar o lançamento #${x.id}? Ele volta para em aberto.`)) chamar(x.id, 'estornar'); }, 'perigo')] : []),
+                    ...(x.situacao !== 'pago' || x.tipo === 'desconto' ? [btn('Excluir', () => { if (confirm(`Excluir o lançamento #${x.id}?`)) api(`/painel/financeiro/lancamentos/${x.id}`, { metodo: 'DELETE' }).then(carregar, e => { aviso.textContent = msgErro(e); }); }, 'perigo')] : [])) : '']], L, 'Nenhum lançamento.'));
+        }
+        sit.addEventListener('change', carregar); busca.addEventListener('input', carregar);
+        const novo = p.editar ? novos.map(([rotulo, fixo]) => btn(rotulo, () => abrirForm(rotulo, camposLanc(fixo, fixo.cats || op.categorias[fixo.tipo || tipo]), {}, c => api('/painel/financeiro/lancamentos', { metodo: 'POST', corpo: ids({ ...fixo.base, ...c }) }).then(carregar)), 'pri')) : [];
+        corpo.replaceChildren(el('div', { className: 'adm-barra-ferramentas' }, busca, sit, ...novo, exportar(nomeRel)), kpis, tabela);
+        await carregar();
+    }
+
+    async function geral() {
+        const { indicadores: i, graficos: g } = await api(`/painel/financeiro/indicadores?${qs()}`), k = (v, r, n) => kpiCrm(reais(v), r, n);
+        corpo.replaceChildren(el('div', { className: 'adm-barra-ferramentas' }, exportar('resumo')),
+            el('p', { className: 'adm-aviso', textContent: 'Faturamento é o que foi vendido; recebimento é o dinheiro que de fato entrou; lucro é a receita líquida menos as despesas. Os três números são diferentes de propósito. Filtros de período valem pela competência (dia do fato). Dados fictícios, sem gateway de pagamento.' }),
+            el('h3', { textContent: 'Faturamento e lucro (competência)' }), el('div', { className: 'adm-kpis' }, k(i.faturamento_bruto, 'Faturamento bruto', 'vendas no período'), k(i.receita_liquida, 'Receita líquida', 'vendas + extras − descontos − reembolsos'), k(i.despesas, 'Despesas', `inclui ${reais(i.comissoes)} de comissões`), k(i.lucro_estimado, 'Lucro estimado', `margem de ${pct(i.margem)}`)),
+            el('h3', { textContent: 'Recebimento (caixa)' }), el('div', { className: 'adm-kpis' }, k(i.recebido, 'Valores recebidos', 'dinheiro que entrou'), k(i.pendente, 'Valores pendentes', 'a receber, no prazo'), k(i.vencido, 'Valores vencidos', 'a receber, em atraso'), k(i.saldo_de_caixa, 'Saldo de caixa', 'recebido − pago')),
+            el('h3', { textContent: 'Contas a pagar' }), el('div', { className: 'adm-kpis' }, k(i.pago, 'Já pago', 'dinheiro que saiu'), k(i.a_pagar_pendente, 'A pagar pendente'), k(i.a_pagar_vencido, 'A pagar vencido'), k(i.descontos + i.reembolsos, 'Descontos e reembolsos', `${reais(i.descontos)} + ${reais(i.reembolsos)}`)),
+            el('div', { className: 'adm-grade-cartoes' }, cartaoGrafico('Faturamento, receita líquida, despesas e lucro por mês', html(graficoMensal('Resultado mensal', g.meses, [{ nome: 'Faturamento', valores: g.mensal.faturamento }, { nome: 'Receita líquida', valores: g.mensal.receita_liquida }, { nome: 'Despesas', valores: g.mensal.despesas }, { nome: 'Lucro', valores: g.mensal.lucro }]))),
+                cartaoGrafico('Receitas por categoria', barrasH(g.receitas_por_categoria, reais)), cartaoGrafico('Despesas por categoria', barrasH(g.despesas_por_categoria, reais)),
+                cartaoGrafico('Comissões por responsável', g.comissoes_por_responsavel.length ? barrasH(g.comissoes_por_responsavel, reais) : el('p', { textContent: 'Sem comissões no período.' })), cartaoGrafico('Faturamento por pacote', g.faturamento_por_pacote.length ? barrasH(g.faturamento_por_pacote, reais) : el('p', { textContent: 'Sem vendas no período.' }))));
+    }
+
+    async function parcelamentos() {
+        const L = await api(`/painel/financeiro/parcelamentos?${qs()}`);
+        corpo.replaceChildren(el('div', { className: 'adm-barra-ferramentas' }, exportar('parcelamentos')), el('p', { className: 'adm-aviso', textContent: 'Para parcelar, use o botão Parcelar de um lançamento em aberto (a receber ou a pagar). A última parcela absorve os centavos que sobram.' }),
+            ...(L.length ? L.map(g => el('section', { className: 'adm-cartao adm-larga' }, el('h3', {}, `${g.descricao} `, selo(g.tipo === 'receber' ? 'A receber' : 'A pagar', 'aviso')), el('p', { textContent: `${g.cliente || 'Sem cliente'} · ${g.pagas}/${g.parcelas} pagas${g.vencidas ? ` · ${g.vencidas} vencida(s)` : ''} · total ${reais(g.total)} · pago ${reais(g.pago)} · em aberto ${reais(g.em_aberto)}` }),
+                tabelaSimples([['Parcela', x => `${x.parcela}/${x.parcelas}`], ['Vencimento', x => dataBR(x.vencimento)], ['Valor', x => reais(x.valor)], ['Pago em', x => dataBR(x.pago_em)], ['Situação', x => selo(...ROT_SIT[x.situacao])],
+                    ['Ações', x => p.editar && ['pendente', 'vencido'].includes(x.situacao) ? el('button', { type: 'button', className: 'adm-btn pri', textContent: 'Baixar', onclick: () => abrirForm('Registrar pagamento da parcela', [{ n: 'forma', rotulo: 'Forma', tipo: 'select', opcoes: FORMAS_FIN }, { n: 'pago_em', rotulo: 'Data', tipo: 'date', padrao: hojeISO() }], {},
+                        c => api(`/painel/financeiro/lancamentos/${x.id}/baixar`, { metodo: 'POST', corpo: c }).then(recarregar)) }) : x.situacao === 'pago' && p.editar ? el('button', { type: 'button', className: 'adm-btn perigo', textContent: 'Estornar', onclick: () => { if (confirm('Estornar esta parcela?')) api(`/painel/financeiro/lancamentos/${x.id}/estornar`, { metodo: 'POST' }).then(recarregar, e => { aviso.textContent = msgErro(e); }); } }) : '']], g.itens))) : [el('p', { textContent: 'Nenhum parcelamento no filtro atual.' })]));
+    }
+
+    async function fluxo() {
+        const d = await api(`/painel/financeiro/fluxo?${qs()}`), m = d.meses.map(x => x.mes);
+        corpo.replaceChildren(el('div', { className: 'adm-barra-ferramentas' }, exportar('fluxo')),
+            el('p', { className: 'adm-aviso', textContent: `Entradas e saídas valem pela data do pagamento; as previstas são o que está em aberto, pelo vencimento (atrasados entram no mês atual). Saldo inicial antes da janela: ${reais(d.saldo_inicial)}. O período De/Até não se aplica aqui.` }),
+            cartaoGrafico('Entradas, saídas e saldo acumulado', html(graficoMensal('Fluxo de caixa', m, [{ nome: 'Entradas', valores: d.meses.map(x => x.entradas + x.entradas_previstas) }, { nome: 'Saídas', valores: d.meses.map(x => x.saidas + x.saidas_previstas) }, { nome: 'Saldo acumulado', valores: d.meses.map(x => x.saldo) }]))),
+            tabelaSimples([['Mês', x => `${rotuloMes(x.mes)}/${x.mes.slice(2, 4)}${x.projetado ? ' (projeção)' : ''}`], ['Entradas', x => reais(x.entradas)], ['Saídas', x => reais(x.saidas)], ['Entradas previstas', x => reais(x.entradas_previstas)], ['Saídas previstas', x => reais(x.saidas_previstas)], ['Saldo acumulado', x => reais(x.saldo)]], d.meses));
+    }
+
+    async function relatorios() {
+        const nomes = { resumo: 'Resumo financeiro (DRE simplificada)', receber: 'Contas a receber', pagar: 'Contas a pagar', descontos_reembolsos: 'Descontos e reembolsos', comissoes: 'Comissões', parcelamentos: 'Parcelamentos', fluxo: 'Fluxo de caixa' };
+        const escolha = el('select', { ariaLabel: 'Relatório' }, ...Object.entries(nomes).map(([k, t]) => new Option(t, k))), previa = el('div'), acoes = el('span');
+        async function ver() {
+            const r = await api(`/painel/financeiro/relatorio/${escolha.value}?${qs()}`), fmt = (i, v) => r.moeda.includes(i) && typeof v === 'number' ? reais(v) : v;
+            acoes.replaceChildren(exportar(escolha.value), el('button', { type: 'button', className: 'adm-btn', textContent: 'Exportar CSV', onclick: () => baixarCsv(`financeiro-${escolha.value}.csv`, r.colunas, r.linhas.map(l => l.map((v, i) => fmt(i, v)))) }));
+            previa.replaceChildren(el('h3', { textContent: r.titulo }), tabelaSimples(r.colunas.map((c, i) => [c, l => fmt(i, l[i])]), r.linhas, 'Nenhum dado no filtro atual.'), ...(r.total !== undefined ? [el('p', { className: 'adm-total' }, el('strong', { textContent: `Total ${reais(r.total)}` }))] : []));
+        }
+        escolha.addEventListener('change', () => ver().catch(e => { aviso.textContent = msgErro(e); }));
+        corpo.replaceChildren(el('div', { className: 'adm-barra-ferramentas' }, escolha, acoes), previa); await ver();
+    }
+
+    async function mostrar() {
+        barra.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.k === aba ? 'page' : 'false'));
+        aviso.textContent = '';
+        const todasPagar = op.categorias.pagar.map(c => c[0]).filter(c => c !== 'reembolso');
+        await ({ geral, parcelamentos, fluxo, relatorios, pagamentos: () => financeiroPagamentos(corpo, p),
+            receber: () => listaLanc('receber', op.categorias.receber.map(c => c[0]), 'receber', [['Novo a receber', { tipo: 'receber', base: { tipo: 'receber' } }]]),
+            pagar: () => listaLanc('pagar', todasPagar, 'pagar', [['Nova conta a pagar', { tipo: 'pagar', base: { tipo: 'pagar' }, cats: op.categorias.pagar.filter(c => c[0] !== 'reembolso') }], ['Nova comissão', { tipo: 'pagar', categoria: 'comissao', base: { tipo: 'pagar', categoria: 'comissao' } }]]),
+            dr: () => listaLanc('', ['desconto', 'reembolso'], 'descontos_reembolsos', [['Novo desconto', { tipo: 'desconto', categoria: 'desconto', base: { tipo: 'desconto', categoria: 'desconto' } }], ['Novo reembolso', { tipo: 'pagar', categoria: 'reembolso', base: { tipo: 'pagar', categoria: 'reembolso' } }]]) }[aba])();
+    }
+    f.addEventListener('change', () => recarregar());
+    alvo.replaceChildren(el('h2', { textContent: 'Financeiro' }), el('p', { textContent: 'Controle demonstrativo de receitas, despesas, comissões, descontos, reembolsos e fluxo de caixa. Tudo fictício: nenhum dinheiro real é movimentado.' }), f, barra, aviso, corpo);
+    await recarregar();
+}
+
+async function financeiroPagamentos(alvo, p) {
     const f = el('form', { className: 'adm-barra-ferramentas', role: 'search' });
     f.innerHTML = `<label>Status <select name="status"><option value="">Todos</option><option value="aprovado">Aprovado</option><option value="pendente">Pendente</option><option value="recusado">Recusado</option><option value="estornado">Estornado</option></select></label>
         <label>Forma <select name="metodo"><option value="">Todas</option><option value="pix">Pix</option><option value="cartao">Cartão</option><option value="boleto">Boleto</option></select></label>
         <label>De <input type="date" name="de"></label><label>Até <input type="date" name="ate"></label>`;
     const quadro = el('div'), aviso = el('p', { role: 'status', className: 'adm-aviso' });
-    alvo.replaceChildren(el('h2', { textContent: 'Financeiro' }), f, aviso, quadro);
+    alvo.replaceChildren(f, aviso, quadro);
     async function carregar() {
         const q = new URLSearchParams([...new FormData(f)].filter(([, v]) => v)).toString();
         const d = await api(`/painel/financeiro${q ? '?' + q : ''}`);

@@ -14,7 +14,7 @@ from ..db import conexao, transacao
 from ..errors import Conflito, ErroValidacao, NaoEncontrado
 from ..security import e_equipe
 from ..validators import Validador, hoje, luhn
-from . import crm_service, reserva_service
+from . import crm_service, financeiro_service, reserva_service
 
 
 def _cartao(dados):
@@ -58,6 +58,7 @@ def pagar(usuario, reserva_id, dados):
         if status == 'aprovado':
             con.execute("UPDATE reservas SET status = 'confirmada' WHERE id = ?", (reserva_id,))
             crm_service.sincronizar_reserva(con, reserva_id)
+            financeiro_service.sincronizar_reserva(con, reserva_id)
     return obter(usuario, pid)
 
 
@@ -92,4 +93,5 @@ def resolver_boleto(usuario, pagamento_id, status):
         if status == 'aprovado':
             con.execute("UPDATE reservas SET status = 'confirmada' WHERE id = ? AND status = 'pendente'", (pag['reserva_id'],))
             crm_service.sincronizar_reserva(con, pag['reserva_id'])
+            financeiro_service.sincronizar_reserva(con, pag['reserva_id'])
     return obter(usuario, pagamento_id)

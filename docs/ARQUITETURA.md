@@ -184,11 +184,16 @@ Rotas em `/api/painel/crm/*` (resumo, funil, oportunidades, clientes e ficha, co
 
 `proposta_service` concentra as regras: validação no servidor, total calculado, máquina de status (`TRANSICOES`), expiração preguiçosa (`expirar` roda ao listar ou abrir; não há agendador), histórico com diferença campo a campo e `converter`, que insere a reserva direto com o total negociado (a reserva do site continua calculando o preço pelo pacote). `proposta_pdf` desenha o PDF com ReportLab. As rotas ficam em `/api/painel/propostas/*` e usam a seção `orcamentos` de `SECOES`; excluir é `so_admin`. Atalhos: a reserva convertida usa a data de ida (sem saída e sem baixa de vagas) e o preço do item é o total dividido pelos passageiros.
 
+## Financeiro: tabela e regras
+
+Uma tabela, `lancamentos`: `tipo` (receber, pagar, desconto), `categoria`, `valor_centavos`, `competencia`, `vencimento`, `pago_em`, `status` (aberto, pago, cancelado; vencido e pendente são calculados), vínculos opcionais (cliente, pacote, reserva, responsável, fornecedor) e `grupo/parcela/parcelas` para parcelamentos. Um CHECK garante que pago e `pago_em` andam juntos. `financeiro_service` calcula indicadores, gráficos, fluxo e relatórios em memória a partir de `listar` (até 1000 linhas por consulta); `financeiro_export` gera Excel (openpyxl) e PDF (ReportLab, mesmo cabeçalho do PDF da proposta). `sincronizar_reserva` é chamado onde o CRM também é: criação e mudança de status da reserva, pagamento, estorno, exclusão e conversão de proposta. Atalhos: uma venda parcelada é baixada à mão, parcela por parcela; o estorno manual de um pagamento reabre a venda sem gerar reembolso; o banco antigo ganha os lançamentos a partir das reservas existentes.
+
 ## Testes
 
-- `backend/tests` (119 testes): catálogo, destinos (filtros, rascunho x publicado, administração, migração, cópia estática em dia), consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
+- `backend/tests` (131 testes): catálogo, destinos (filtros, rascunho x publicado, administração, migração, cópia estática em dia), consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
 - `backend/tests/test_crm.py`: cadastro e classificação, funil acompanhando pedido, reserva e pagamento, perda com motivo, lembretes, conversão e permissões. `tests/test_crm_live.py` percorre o CRM no navegador.
 - `backend/tests/test_propostas.py`: total e validação, status e histórico, expiração, conversão em reserva, fases e CRM, PDF e permissões. `tests/test_propostas_live.py` percorre lista, editor, PDF e conversão no navegador.
+- `backend/tests/test_financeiro.py`: indicadores, filtros, baixa/estorno, parcelamento, integração com reservas, fluxo, exportação e permissões. `tests/test_financeiro_live.py` percorre as abas, filtros, exportações e o celular.
 - `tests/test_site.py`: front-end no navegador (busca, ordem, planos, combos, popups, reserva).
 
 Testes de navegador (Playwright, da raiz do projeto): `python3 -I tests/test_site.py` (site sem servidor) e `python3 -I tests/test_servicos_live.py` (sobe o servidor e percorre pedido → resposta da equipe → acompanhamento → reserva).

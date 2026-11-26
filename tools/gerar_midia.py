@@ -1,5 +1,5 @@
 """Gera os prints, o GIF e o vídeo do README a partir do projeto como ele está agora. Rode da raiz: python3 -I tools/gerar_midia.py
-Saídas na raiz: val-turismo.png, val-turismo-escuro.png, val-turismo.gif, val-turismo-painel.png, val-turismo-crm.png, val-turismo-propostas.png e val-turismo.mp4 (precisa de ffmpeg).
+Saídas na raiz: val-turismo.png, val-turismo-escuro.png, val-turismo.gif, val-turismo-painel.png, val-turismo-crm.png, val-turismo-propostas.png, val-turismo-financeiro.png e val-turismo.mp4 (precisa de ffmpeg).
 Sobe um servidor próprio com banco temporário de demonstração (porta 5068)."""
 import datetime, io, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
@@ -60,6 +60,8 @@ def prints_do_painel(b):
     pg.click('#adm-menu a[data-id=orcamentos]'); pg.wait_for_selector('.adm-tabela tbody a'); pg.wait_for_timeout(500)
     pg.click('.adm-tabela tbody a >> nth=4'); pg.wait_for_selector('.adm-fases'); pg.wait_for_timeout(500)
     pg.screenshot(path=f'{RAIZ}/val-turismo-propostas.png', full_page=True)
+    pg.click('#adm-menu a[data-id=financeiro]'); pg.wait_for_selector('.adm-kpi'); pg.wait_for_selector('.adm-svg svg'); pg.wait_for_timeout(600)
+    pg.screenshot(path=f'{RAIZ}/val-turismo-financeiro.png', full_page=True)
 
 
 def rolar(pg, total, passos=6, ms=450):
@@ -94,6 +96,8 @@ def video(b):
         pg.click(f'#adm-menu a[data-id={sec}]'); pausa(1300)
     pg.click('#adm-menu a[data-id=crm]'); pg.wait_for_selector('.adm-funil .adm-op'); pausa(1800)
     pg.click('#adm-menu a[data-id=orcamentos]'); pg.wait_for_selector('.adm-tabela tbody a'); pausa(1500); pg.click('.adm-tabela tbody a >> nth=4'); pg.wait_for_selector('.adm-fases'); pausa(1800); rolar(pg, 600, 2, 600)
+    pg.click('#adm-menu a[data-id=financeiro]'); pg.wait_for_selector('.adm-svg svg'); pausa(1500); rolar(pg, 1400, 4, 600)
+    pg.click('.adm-abas button:has-text("Fluxo de caixa")'); pg.wait_for_selector('.adm-svg svg'); pausa(1800)
     pg.click('#adm-menu a[data-id=crm]'); pg.wait_for_selector('.adm-funil .adm-op'); pausa(800)
     pg.locator('.adm-coluna.novo_contato .adm-op').first.locator('select').select_option('negociacao'); pausa(1800)
     pg.click('.adm-abas button[data-k=clientes]'); pausa(1500); pg.click('tbody .adm-link >> nth=0'); pg.wait_for_selector('.adm-ficha-topo'); pausa(1500); rolar(pg, 1400, 4, 600)

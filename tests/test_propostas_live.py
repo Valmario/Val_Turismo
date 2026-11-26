@@ -4,7 +4,7 @@ import os, subprocess, sys, tempfile, time, urllib.request
 
 from playwright.sync_api import sync_playwright
 
-PORTA, B = 5069, 'http://127.0.0.1:5069'
+PORTA, B = 5070, 'http://127.0.0.1:5070'
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.environ.get('SHOTS')
 banco = os.path.join(tempfile.mkdtemp(), 'live.db')

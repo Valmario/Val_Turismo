@@ -375,3 +375,32 @@ CREATE TABLE IF NOT EXISTS proposta_historico (
 );
 CREATE INDEX IF NOT EXISTS idx_propostas_status ON propostas(status, validade);
 CREATE INDEX IF NOT EXISTS idx_propostas_cliente ON propostas(cliente_id);
+
+-- Financeiro DEMONSTRATIVO (sem gateway e sem dinheiro real). Cada linha é um lançamento:
+--   receber  = venda ou outra receita; pagar = despesa, comissão ou reembolso; desconto = abatimento concedido (não movimenta caixa).
+-- competencia = dia do fato (base de faturamento, receita e despesa); vencimento = quando deveria entrar ou sair; pago_em = quando de fato entrou ou saiu.
+CREATE TABLE IF NOT EXISTS lancamentos (
+    id              INTEGER PRIMARY KEY,
+    tipo            TEXT    NOT NULL CHECK (tipo IN ('receber', 'pagar', 'desconto')),
+    categoria       TEXT    NOT NULL CHECK (categoria IN ('venda', 'receita_extra', 'desconto', 'fornecedor', 'comissao', 'reembolso', 'operacional', 'marketing', 'imposto', 'salario', 'outro')),
+    descricao       TEXT    NOT NULL,
+    valor_centavos  INTEGER NOT NULL CHECK (valor_centavos > 0),
+    competencia     TEXT    NOT NULL,
+    vencimento      TEXT    NOT NULL,
+    pago_em         TEXT,
+    status          TEXT    NOT NULL DEFAULT 'aberto' CHECK (status IN ('aberto', 'pago', 'cancelado')),
+    forma           TEXT    CHECK (forma IS NULL OR forma IN ('pix', 'cartao', 'boleto', 'dinheiro', 'transferencia')),
+    cliente_id      INTEGER REFERENCES clientes(id) ON DELETE SET NULL,
+    pacote_id       INTEGER REFERENCES pacotes(id) ON DELETE SET NULL,
+    reserva_id      INTEGER REFERENCES reservas(id) ON DELETE SET NULL,
+    responsavel_id  INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    fornecedor_id   INTEGER REFERENCES fornecedores(id) ON DELETE SET NULL,
+    grupo           TEXT,   -- parcelamento: código comum a todas as parcelas
+    parcela         INTEGER NOT NULL DEFAULT 1 CHECK (parcela >= 1),
+    parcelas        INTEGER NOT NULL DEFAULT 1 CHECK (parcelas BETWEEN 1 AND 12),
+    criado_em       TEXT    NOT NULL DEFAULT (datetime('now')),
+    CHECK ((status = 'pago') = (pago_em IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS idx_lanc_comp ON lancamentos(competencia);
+CREATE INDEX IF NOT EXISTS idx_lanc_reserva ON lancamentos(reserva_id);
+CREATE INDEX IF NOT EXISTS idx_lanc_status ON lancamentos(status, vencimento);

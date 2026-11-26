@@ -62,6 +62,7 @@ def iniciar(app):
         painel_novo = not colunas('fornecedores')  # banco antigo: fornecedores, promoções e movimento fictício do painel
         crm_novo = not colunas('crm_oportunidades')  # banco antigo: as oportunidades nascem dos pedidos e reservas que já existem
         propostas_novo = not colunas('propostas')  # banco antigo: as propostas comerciais de demonstração
+        financeiro_novo = not colunas('lancamentos')  # banco antigo: lançamentos nascem das reservas e pagamentos que já existem
         servicos_novos = not colunas('voos')  # banco antigo: as tabelas de serviços nascem agora e recebem os dados demonstrativos
         con.executescript(SCHEMA.read_text(encoding='utf-8'))
         if refazer:
@@ -103,6 +104,13 @@ def iniciar(app):
         if propostas_novo and app.config['SEED_DEMO'] and con.execute('SELECT 1 FROM clientes LIMIT 1').fetchone():
             from .seed import completar_propostas
             completar_propostas(con)
+            con.commit()
+        if financeiro_novo:
+            from .services import financeiro_service
+            financeiro_service.sincronizar_tudo(con)
+            if app.config['SEED_DEMO'] and con.execute('SELECT 1 FROM usuarios LIMIT 1').fetchone():
+                from .seed import completar_financeiro
+                completar_financeiro(con)
             con.commit()
         fechar()
     app.teardown_appcontext(fechar)

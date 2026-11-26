@@ -3,9 +3,9 @@ from functools import wraps
 
 from flask import Blueprint, Response, jsonify, request
 
-from ..errors import SemPermissao
+from ..errors import ErroValidacao, SemPermissao
 from ..security import corpo_json, exigir_usuario
-from ..services import crm_service as crm, orcamento_service, painel_service as ps, proposta_service as propostas, proposta_pdf
+from ..services import crm_service as crm, orcamento_service, painel_service as ps, proposta_service as propostas, proposta_pdf, financeiro_service as fin, financeiro_export
 
 bp = Blueprint('painel', __name__, url_prefix='/api/painel')
 
@@ -319,3 +319,101 @@ def propostas_pdf(u, pid):
 def propostas_excluir(u, pid):
     propostas.excluir(pid)
     return jsonify({'mensagem': 'Proposta excluída.'})
+
+
+# ---- financeiro demonstrativo (só administrador; a seção `financeiro` de SECOES manda) ----
+def _filtros():
+    return {k: request.args.get(k) for k in ('de', 'ate', 'cliente_id', 'pacote_id', 'responsavel_id', 'q')}
+
+
+@bp.get('/financeiro/opcoes')
+@secao('financeiro')
+def fin_opcoes(u):
+    return jsonify(fin.opcoes())
+
+
+@bp.get('/financeiro/indicadores')
+@secao('financeiro')
+def fin_indicadores(u):
+    return jsonify({'indicadores': fin.indicadores(_filtros()), 'graficos': fin.graficos(_filtros())})
+
+
+@bp.get('/financeiro/fluxo')
+@secao('financeiro')
+def fin_fluxo(u):
+    return jsonify(fin.fluxo(_filtros()))
+
+
+@bp.get('/financeiro/parcelamentos')
+@secao('financeiro')
+def fin_parcelamentos(u):
+    return jsonify(fin.parcelamentos(_filtros()))
+
+
+@bp.get('/financeiro/lancamentos')
+@secao('financeiro')
+def fin_listar(u):
+    cats = request.args.get('categorias')
+    return jsonify(fin.listar(_filtros(), request.args.get('tipo'), cats.split(',') if cats else None, request.args.get('status')))
+
+
+@bp.post('/financeiro/lancamentos')
+@secao('financeiro', 'editar')
+def fin_criar(u):
+    return jsonify(fin.criar(corpo_json())), 201
+
+
+@bp.patch('/financeiro/lancamentos/<int:lid>')
+@secao('financeiro', 'editar')
+def fin_atualizar(u, lid):
+    return jsonify(fin.atualizar(lid, corpo_json()))
+
+
+@bp.post('/financeiro/lancamentos/<int:lid>/baixar')
+@secao('financeiro', 'editar')
+def fin_baixar(u, lid):
+    return jsonify(fin.baixar(lid, corpo_json()))
+
+
+@bp.post('/financeiro/lancamentos/<int:lid>/estornar')
+@secao('financeiro', 'editar')
+def fin_estornar(u, lid):
+    corpo_json()
+    return jsonify(fin.estornar(lid))
+
+
+@bp.post('/financeiro/lancamentos/<int:lid>/cancelar')
+@secao('financeiro', 'editar')
+def fin_cancelar(u, lid):
+    corpo_json()
+    return jsonify(fin.cancelar(lid))
+
+
+@bp.post('/financeiro/lancamentos/<int:lid>/parcelar')
+@secao('financeiro', 'editar')
+def fin_parcelar(u, lid):
+    return jsonify(fin.parcelar(lid, corpo_json())), 201
+
+
+@bp.delete('/financeiro/lancamentos/<int:lid>')
+@secao('financeiro', 'editar')
+def fin_excluir(u, lid):
+    fin.excluir(lid)
+    return jsonify({'mensagem': 'Lançamento excluído.'})
+
+
+@bp.get('/financeiro/relatorio/<nome>')
+@secao('financeiro')
+def fin_relatorio(u, nome):
+    return jsonify(fin.relatorio(nome, _filtros()))
+
+
+@bp.get('/financeiro/exportar/<nome>.<formato>')
+@secao('financeiro')
+def fin_exportar(u, nome, formato):
+    if formato not in ('xlsx', 'pdf'):
+        raise ErroValidacao('Formato inválido.', {'formato': 'Use xlsx ou pdf.'})
+    r = fin.relatorio(nome, _filtros())
+    tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' if formato == 'xlsx' else 'application/pdf'
+    dados = financeiro_export.xlsx(r) if formato == 'xlsx' else financeiro_export.pdf(r)
+    return Response(dados, mimetype=tipo, headers={'Content-Disposition': f'attachment; filename=financeiro-{nome}.{formato}'})

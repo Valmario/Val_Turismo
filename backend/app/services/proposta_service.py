@@ -8,7 +8,7 @@ import json
 from ..db import conexao, transacao
 from ..errors import Conflito, ErroValidacao, NaoEncontrado
 from ..validators import Validador, data_iso, hoje
-from . import crm_service
+from . import crm_service, financeiro_service
 
 STATUS = {'em_elaboracao': 'Em elaboração', 'enviado': 'Enviado', 'em_negociacao': 'Em negociação', 'aprovado': 'Aprovado', 'recusado': 'Recusado', 'expirado': 'Expirado'}
 TRANSICOES = {'em_elaboracao': {'enviado', 'recusado'}, 'enviado': {'em_negociacao', 'aprovado', 'recusado'}, 'em_negociacao': {'enviado', 'aprovado', 'recusado'},
@@ -304,6 +304,7 @@ def converter(usuario, pid):
         if p['orcamento_id']:
             con.execute("UPDATE orcamentos SET reserva_id = ?, status = 'fechado', atualizado_em = datetime('now') WHERE id = ?", (rid, p['orcamento_id']))
         crm_service.registrar_proposta(con, pid)
+        financeiro_service.sincronizar_reserva(con, rid)
     return obter(pid)
 
 

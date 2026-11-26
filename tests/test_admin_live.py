@@ -84,7 +84,7 @@ try:
         ir(pg, 'reservas'); pg.click('text=Nova reserva')
         pg.wait_for_selector('#dlg-form[open]'); pg.select_option('#dlg-campos [name=pacote]', 'jericoacoara'); pg.fill('#dlg-campos [name=data_desejada]', '2027-03-10'); pg.click('#form-dialogo button[type=submit]'); pg.wait_for_selector('#dlg-form[open]', state='detached')
         pg.wait_for_selector('tr:has-text("Pendente")')
-        ir(pg, 'financeiro'); pg.select_option('.adm-barra-ferramentas [name=status]', 'pendente'); pg.wait_for_selector('button:has-text("Compensar")')
+        ir(pg, 'financeiro'); pg.click('.adm-abas button:has-text("Pagamentos")'); pg.select_option('.adm-barra-ferramentas [name=status]', 'pendente'); pg.wait_for_selector('button:has-text("Compensar")')
         antes = pg.locator('button:has-text("Compensar")').count(); pg.locator('button:has-text("Compensar")').first.click()
         pg.wait_for_function(f"[...document.querySelectorAll('.adm-secao button')].filter(b => b.textContent === 'Compensar').length === {antes - 1}")
         ir(pg, 'relatorios')

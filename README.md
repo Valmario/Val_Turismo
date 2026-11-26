@@ -70,6 +70,8 @@ Painel administrativo, CRM e propostas comerciais:
 
 ![Proposta comercial no painel](./val-turismo-propostas.png)
 
+![Financeiro demonstrativo](./val-turismo-financeiro.png)
+
 [Assistir ao vídeo do projeto (1 min)](./val-turismo.mp4)
 
 Os prints, o GIF e o vídeo são gerados do projeto como ele está: `python3 -I tools/gerar_midia.py` (precisa de Chrome, Playwright, Pillow e ffmpeg). Refaça sempre que o visual mudar.
@@ -138,6 +140,33 @@ Na seção **Orçamentos** do painel (`admin.html#orcamentos`) há duas abas: **
 **Integração:** a proposta assume a oportunidade do CRM (elaboração = atendimento iniciado, enviada = orçamento enviado, negociação, aprovada = aguardando pagamento, recusada ou expirada = perdida) e, ao virar reserva, a reserva manda. O pedido de origem vai para "Em contato" ao elaborar, "Orçado" ao enviar, "Fechado" ao converter e "Perdido" ao recusar. Em **Reservas** há a coluna **Fase** e o atalho para a proposta de origem.
 
 **Permissões:** atendente e administrador criam, editam e movem propostas; só o administrador exclui (e nunca uma já convertida). Cliente não acessa. Dados fictícios na primeira execução: 14 propostas nos seis status, 3 convertidas em reserva (2 já com pagamento aprovado). Testes: `backend/tests/test_propostas.py` e `python3 -I tests/test_propostas_live.py`.
+
+## Financeiro (demonstrativo)
+
+Seção **Financeiro** do painel (só administrador), para estudo: nenhum gateway real, nenhum dinheiro real. Tudo é registro com data e forma de pagamento.
+
+**Três números que não se misturam:** *faturamento* é o que foi vendido (pago ou não); *recebimento* é o dinheiro que de fato entrou; *lucro* é a receita líquida menos as despesas.
+
+| Indicador | Conta |
+|---|---|
+| Faturamento bruto | vendas (reservas) no período |
+| Receita líquida | vendas + receitas extras − descontos − reembolsos |
+| Despesas | fornecedores, comissões, salários, operacional, marketing, impostos |
+| Lucro estimado | receita líquida − despesas (e a margem sobre a receita líquida) |
+| Valores recebidos / pendentes / vencidos | contas a receber pagas, no prazo e em atraso |
+| Saldo de caixa | recebido − pago |
+
+**Abas:** Visão geral (indicadores e gráficos: resultado mensal, receitas e despesas por categoria, comissões por responsável, faturamento por pacote), A receber, A pagar (inclui comissões), Descontos e reembolsos, Parcelamentos, Fluxo de caixa (entradas e saídas realizadas, previstas e saldo acumulado, com 2 meses de projeção), Pagamentos (os pagamentos das reservas, como antes) e Relatórios.
+
+**Lançamentos:** cada linha tem tipo (a receber, a pagar ou desconto), categoria, competência (dia do fato), vencimento, data de pagamento, cliente, pacote, responsável e fornecedor. A situação é calculada: pago, pendente, vencido (em aberto depois do vencimento) ou cancelado. É possível criar, editar, registrar o pagamento ou recebimento, estornar, cancelar, excluir e **parcelar** em 2 a 12 vezes (a última parcela absorve os centavos).
+
+**Integração:** cada reserva gera uma venda a receber (vence em 7 dias); o pagamento aprovado quita a venda; estornar o pagamento reabre; cancelar a reserva cancela a venda em aberto e, se já estava paga, gera o **reembolso** correspondente; excluir a reserva remove os lançamentos dela.
+
+**Filtros:** período (pela competência), cliente, pacote e responsável valem para indicadores, gráficos, listas, parcelamentos, relatórios e exportações. O fluxo de caixa ignora o período e usa sempre uma janela de 6 meses para trás e 2 para a frente.
+
+**Exportação:** cada aba e a aba Relatórios exportam **Excel (.xlsx, valores numéricos)** e **PDF** com a identidade da agência (`GET /api/painel/financeiro/exportar/<relatório>.<xlsx|pdf>`), além de CSV na tela. Relatórios: resumo (DRE simplificada), a receber, a pagar, descontos e reembolsos, comissões, parcelamentos e fluxo de caixa.
+
+**Dados fictícios:** ~170 lançamentos: vendas das reservas, 4 parcelamentos (um com parcela vencida), comissões de 5% em rodízio, descontos, reembolsos, onze meses de despesas e receitas extras, e atrasos de demonstração. Testes: `backend/tests/test_financeiro.py` e `python3 -I tests/test_financeiro_live.py`.
 
 ## CRM
 

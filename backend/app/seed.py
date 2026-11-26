@@ -1,7 +1,7 @@
 """Dados FICTÍCIOS de demonstração. As senhas abaixo são públicas de propósito e servem só para estudo."""
 import json
 import random
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from werkzeug.security import generate_password_hash
 
@@ -344,4 +344,75 @@ def completar_propostas(con):
                 crm_service.sincronizar_reserva(con, rid)
         for tabela, chave in (('propostas', 'id'), ('proposta_historico', 'proposta_id')):  # espalha as datas para o histórico parecer de verdade
             con.execute(f"UPDATE {tabela} SET criado_em = datetime(criado_em, '-{dias} days')" + ('' if tabela == 'proposta_historico' else ", atualizado_em = datetime(atualizado_em, '-" + str(dias) + " days')") + f' WHERE {chave} = ?', (pid,))
+    con.commit()
+
+
+def completar_financeiro(con):
+    """Lançamentos FICTÍCIOS do financeiro: comissões, descontos, reembolsos, parcelamentos, despesas fixas e variáveis de seis meses, receitas extras e atrasos para demonstrar os vencidos."""
+    from .services import financeiro_service as fs
+    if con.execute("SELECT 1 FROM lancamentos WHERE categoria != 'venda' LIMIT 1").fetchone():
+        return
+    rnd = random.Random(2026)
+    h = hoje()
+    equipe = [r['id'] for r in con.execute("SELECT id FROM usuarios WHERE papel != 'cliente' ORDER BY id")]
+    forn = {r['nome'].split(' (')[0]: r['id'] for r in con.execute('SELECT id, nome FROM fornecedores')}
+    dia = lambda n: (h + timedelta(days=n)).isoformat()
+
+    def novo(tipo, cat, desc, centavos, comp, venc, pago=None, forma=None, **ids):
+        colunas = ['tipo', 'categoria', 'descricao', 'valor_centavos', 'competencia', 'vencimento', 'status', 'pago_em', 'forma'] + list(ids)
+        valores = [tipo, cat, desc, int(centavos), comp, venc, 'pago' if pago else 'aberto', pago, forma if pago else None] + list(ids.values())
+        return con.execute(f"INSERT INTO lancamentos ({', '.join(colunas)}) VALUES ({','.join('?' * len(colunas))})", valores).lastrowid
+
+    vendas = [dict(r) for r in con.execute("SELECT * FROM lancamentos WHERE categoria = 'venda' AND status != 'cancelado' ORDER BY id")]
+    # parcelamentos: três vendas em aberto (uma com parcela vencida) e uma compra de passagens parcelada
+    abertas = [v for v in vendas if v['status'] == 'aberto' and v['valor_centavos'] >= 100000]
+    planos = [(3, dia(-75), 2, 'A'), (4, dia(-10), 1, 'B'), (2, dia(10), 0, 'C')]
+    for v, (n, primeiro, pagas, _) in zip(abertas, planos):
+        grupo = fs.parcelar(v['id'], {'parcelas': n, 'primeiro_vencimento': primeiro})
+        for p in grupo['itens'][:pagas]:
+            con.execute("UPDATE lancamentos SET status = 'pago', pago_em = ?, forma = 'cartao' WHERE id = ?", (p['vencimento'], p['id']))
+    for v in abertas[len(planos):len(planos) + 1]:  # uma venda sem pagamento já passou do vencimento
+        con.execute('UPDATE lancamentos SET vencimento = ? WHERE id = ?', (dia(-12), v['id']))
+    compra = novo('pagar', 'fornecedor', 'Passagens do grupo de janeiro (Céu Azul Aéreo)', 960000, dia(-60), dia(-30), fornecedor_id=forn.get('Céu Azul Aéreo'))
+    fs.parcelar(compra, {'parcelas': 3, 'primeiro_vencimento': dia(-30)})
+    for p in con.execute("SELECT id, vencimento FROM lancamentos WHERE descricao LIKE 'Passagens do grupo%' AND parcela = 1").fetchall():
+        con.execute("UPDATE lancamentos SET status = 'pago', pago_em = ?, forma = 'transferencia' WHERE id = ?", (p['vencimento'], p['id']))
+    # comissões: 5% das vendas pagas, para a equipe em rodízio; as mais antigas ficam pagas e algumas esquecidas viram vencidas
+    pagas = [v for v in con.execute("SELECT * FROM lancamentos WHERE categoria = 'venda' AND status = 'pago' AND parcelas = 1 ORDER BY id")]
+    for i, v in enumerate(pagas):
+        venc = (date.fromisoformat(v['competencia']) + timedelta(days=30)).isoformat()
+        quitar = venc <= h.isoformat() and i % 9 != 4
+        novo('pagar', 'comissao', f"Comissão de {fs.COMISSAO}% da reserva #{v['reserva_id']}", v['valor_centavos'] * fs.COMISSAO // 100, v['competencia'], venc, venc if quitar else None, 'pix',
+             cliente_id=v['cliente_id'], pacote_id=v['pacote_id'], reserva_id=v['reserva_id'], responsavel_id=equipe[i % len(equipe)])
+    # descontos concedidos (cupons e negociações) e reembolsos
+    for i, v in enumerate(pagas[::max(len(pagas) // 6, 1)][:6]):
+        pct = (3, 5, 8)[i % 3]
+        novo('desconto', 'desconto', f"Desconto de {pct}% ({'cupom VERAO10' if i % 2 else 'negociação com o cliente'})", v['valor_centavos'] * pct // 100, v['competencia'], v['competencia'], v['competencia'],
+             cliente_id=v['cliente_id'], pacote_id=v['pacote_id'], reserva_id=v['reserva_id'], responsavel_id=equipe[i % len(equipe)])
+    if not con.execute("SELECT 1 FROM lancamentos WHERE categoria = 'reembolso'").fetchone():
+        for i, v in enumerate(pagas[3:5]):
+            novo('pagar', 'reembolso', f"Reembolso parcial da reserva #{v['reserva_id']} (mudança de hotel)", v['valor_centavos'] // 10, h.isoformat(), dia(-8 if i else 6), dia(-8) if i else None, 'pix',
+                 cliente_id=v['cliente_id'], pacote_id=v['pacote_id'], reserva_id=v['reserva_id'])
+    # seis meses de despesas e receitas extras
+    for k in range(h.month - 1, -1, -1):  # de janeiro até o mês atual
+        y, m = divmod(h.year * 12 + h.month - 1 - k, 12)
+        ini = date(y, m + 1, 1)
+        fim = (date(y + (m + 1) // 12, (m + 1) % 12 + 1, 1) - timedelta(days=1)).isoformat()
+        base = con.execute("SELECT COALESCE(SUM(valor_centavos), 0) FROM lancamentos WHERE categoria = 'venda' AND status != 'cancelado' AND competencia BETWEEN ? AND ?", (ini.isoformat(), fim)).fetchone()[0]
+        itens = [('operacional', 'Aluguel da sala comercial', 180000, 5, None), ('salario', 'Salários e encargos da equipe', 520000, 5, None), ('operacional', 'Internet e telefonia', 35000, 10, None),
+                 ('operacional', 'Licenças do sistema de gestão (demonstração)', 40000, 10, None), ('marketing', 'Anúncios em redes sociais', rnd.randint(80000, 150000), 15, None),
+                 ('imposto', 'Impostos sobre vendas (6%, valor fictício)', base * 6 // 100, 20, None), ('fornecedor', 'Hospedagens (Hotel Serra Verde e Pousada Brisa do Mar)', base * 18 // 100, 12, 'Pousada Brisa do Mar'),
+                 ('fornecedor', 'Transporte e passeios (Trans Litoral e Buggy & Cia)', base * 12 // 100, 18, 'Trans Litoral Turismo')]
+        for cat, desc, valor, d, f in itens:
+            if valor <= 0:
+                continue
+            venc = date(y, m + 1, d).isoformat()
+            esquecida = k == 1 and cat in ('marketing', 'fornecedor') or k == 3 and cat == 'operacional' and 'Internet' in desc  # atrasos de demonstração
+            pago = None if esquecida or venc > h.isoformat() else (date.fromisoformat(venc) + timedelta(days=rnd.randint(0, 3))).isoformat()
+            if pago and pago > h.isoformat():
+                pago = h.isoformat()
+            novo('pagar', cat, desc, valor, ini.isoformat(), venc, pago, rnd.choice(('pix', 'transferencia', 'boleto')), fornecedor_id=forn.get(f))
+        for desc, valor, d in (('Comissão de parceiros (hotéis e passeios)', base * 4 // 100, 25), ('Taxa de serviço de roteiros personalizados', rnd.randint(60000, 90000), 28)):
+            venc = date(y, m + 1, d).isoformat()
+            novo('receber', 'receita_extra', desc, valor, ini.isoformat(), venc, venc if venc <= h.isoformat() and not (k == 0 and 'Taxa' in desc) else None, 'pix')
     con.commit()

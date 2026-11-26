@@ -5,7 +5,7 @@ from ..db import conexao, transacao
 from ..errors import Conflito, ErroValidacao, NaoEncontrado, SemPermissao
 from ..security import e_equipe
 from ..validators import Validador, data_iso, hoje
-from . import crm_service
+from . import crm_service, financeiro_service
 
 DESCONTO_COMBO = {2: 10, 3: 20}  # 2 destinos = 10%, 3 destinos = 20% (igual ao front-end)
 MAX_PESSOAS = 10
@@ -90,6 +90,7 @@ def criar(usuario, dados):
             con.execute('INSERT INTO reserva_itens (reserva_id, pacote_id, saida_id, data_desejada, preco_unitario_centavos) VALUES (?,?,?,?,?)',
                         (rid, x['pacote_id'], x['saida_id'], x['data_desejada'], x['preco']))
         crm_service.registrar_reserva(con, rid)
+        financeiro_service.sincronizar_reserva(con, rid)
     return obter(usuario, rid)
 
 
@@ -150,4 +151,5 @@ def alterar_status(usuario, reserva_id, novo):
             con.execute("UPDATE pagamentos SET status = 'estornado' WHERE reserva_id = ? AND status = 'aprovado'", (reserva_id,))
             con.execute("UPDATE pagamentos SET status = 'recusado' WHERE reserva_id = ? AND status = 'pendente'", (reserva_id,))
         crm_service.sincronizar_reserva(con, reserva_id)
+        financeiro_service.sincronizar_reserva(con, reserva_id)
     return obter(usuario, reserva_id)

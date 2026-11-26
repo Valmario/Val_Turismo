@@ -7,7 +7,7 @@ from werkzeug.security import generate_password_hash
 from ..db import conexao, transacao
 from ..errors import Conflito, ErroValidacao, NaoEncontrado, SemPermissao
 from ..validators import Validador, data_iso, hoje
-from . import auth_service, cliente_service, crm_service, pagamento_service, reserva_service
+from . import auth_service, cliente_service, crm_service, financeiro_service, pagamento_service, reserva_service
 
 # (id, rótulo, perfis que veem, perfis que alteram). O atendente consulta o cadastro e atende; o admin faz tudo.
 SECOES = [
@@ -181,6 +181,7 @@ def excluir_reserva(rid):
                 if i['saida_id'] is not None:
                     con.execute('UPDATE saidas SET vagas_disponiveis = vagas_disponiveis + ? WHERE id = ?', (r['pessoas'], i['saida_id']))
         crm_service.ao_excluir_reserva(con, rid)
+        financeiro_service.ao_excluir_reserva(con, rid)
         con.execute('UPDATE orcamentos SET reserva_id = NULL WHERE reserva_id = ?', (rid,))
         con.execute('UPDATE solicitacoes SET reserva_id = NULL WHERE reserva_id = ?', (rid,))
         con.execute('DELETE FROM documentos WHERE reserva_id = ?', (rid,))
@@ -229,6 +230,7 @@ def alterar_pagamento(admin, pid, status):
         with transacao() as con:
             if con.execute("UPDATE pagamentos SET status = 'estornado' WHERE id = ? AND status = 'aprovado'", (pid,)).rowcount == 0:
                 raise Conflito('Só pagamentos aprovados podem ser estornados.')
+            financeiro_service.sincronizar_reserva(con, con.execute('SELECT reserva_id FROM pagamentos WHERE id = ?', (pid,)).fetchone()['reserva_id'])
         return pagamento_service.obter(admin, pid)
     return pagamento_service.resolver_boleto(admin, pid, status)
 
