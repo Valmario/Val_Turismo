@@ -3608,3 +3608,132 @@ footer .footer-col .redes a{ display:inline-flex; align-items:center; gap:6px; }
 .adm-topo h1{
     color: var(--text);
 }
+
+/* CRM: funil em colunas, ficha do cliente */
+.adm-funil{
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(250px, 1fr);
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    align-items: start;
+}
+
+.adm-coluna{
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.adm-coluna-topo{
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 3px solid var(--navy);
+}
+
+.adm-coluna.venda_confirmada .adm-coluna-topo{
+    border-color: #15803d;
+}
+
+.adm-coluna.oportunidade_perdida .adm-coluna-topo{
+    border-color: #b91c1c;
+}
+
+.adm-coluna-topo small{
+    color: var(--muted, var(--text));
+    opacity: .8;
+}
+
+.adm-op{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg, var(--surface));
+    font-size: 14px;
+}
+
+.adm-op .adm-selos{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.adm-op select{
+    max-width: 100%;
+}
+
+.adm-link{
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.adm-dados{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 8px 20px;
+    margin: 0;
+}
+
+.adm-dados dt{
+    font-size: 12px;
+    text-transform: uppercase;
+    opacity: .7;
+}
+
+.adm-dados dd{
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+}
+
+.adm-ficha-topo{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0;
+}
+
+.adm-ficha-topo h3{
+    margin: 0;
+}
+
+.adm-pilha{
+    display: grid;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.adm-larga{
+    grid-column: 1 / -1;
+}
+
+.adm-coluna{
+    max-height: 72vh;
+    overflow-y: auto;
+}
+
+.adm-coluna-topo{
+    position: sticky;
+    top: -10px;
+    z-index: 1;
+    margin-top: -10px;
+    padding-top: 10px;
+    background: var(--surface);
+}

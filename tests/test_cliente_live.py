@@ -110,7 +110,7 @@ try:
         a.wait_for_function("document.querySelector('#lista-servicos-adm').textContent.includes('Seguro viagem (demo)')")
         a.locator('#lista-clientes .conta-reserva', has_text='Davi').get_by_role('button', name='Desativar conta').click()
         a.wait_for_function("document.querySelector('#lista-clientes').textContent.includes('Reativar conta')")
-        c.reload(); c.wait_for_selector('#cli-area:visible'); c.click('#cli-abas >> text=Documentos'); assert 'Seguro viagem (demo)' in c.inner_text('#cli-painel')
+        c.reload(); c.wait_for_selector('#cli-area:visible'); c.click('#cli-abas >> text=Documentos'); c.wait_for_function("document.querySelector('#cli-painel').textContent.includes('Seguro viagem (demo)')")  # espera a aba trocar
         c.click('#cli-abas >> text=Meu roteiro'); c.wait_for_function("document.querySelector('#cli-painel').textContent.includes('Pôr do sol extra')")
         d = b.new_page(); d.goto(B + '/cliente.html'); d.wait_for_selector('#form-entrar:visible')
         d.fill('#form-entrar [name=email]', 'davi@valturismo.example'); d.fill('#form-entrar [name=senha]', 'Cliente@2026demo'); d.click('#form-entrar button[type=submit]')

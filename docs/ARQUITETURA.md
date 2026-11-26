@@ -170,9 +170,18 @@ Códigos: 400 corpo inválido, 401 sem login, 403 sem permissão, 404, 409 confl
 
 Novas tabelas `fornecedores`, `promocoes` (cupom, % de desconto 1 a 50, período, pacote opcional) e `configuracoes` (chave/valor com padrões no código). `painel_service.SECOES` é a única fonte das permissões: `/api/painel/menu` entrega ao front só o que o perfil vê e a rota confere de novo. O front usa um motor único de cadastro (`crud` em `admin.js`). Atalhos documentados: promoções e configurações são registros de consulta (o preço da reserva não aplica o cupom e o site público não lê as configurações); relatórios mostram até 200 linhas na tela (o CSV leva todas).
 
+## CRM: tabelas e regras
+
+`clientes` ganhou `cpf` (identificador demonstrativo, sem validação de CPF real), `whatsapp`, `estado`, `preferencias` e `observacoes` (internas, o cliente nunca as vê). Novas tabelas: `crm_oportunidades` (etapa, valor, origem, destino, responsável, `orcamento_id` e `reserva_id` de origem, motivo da perda), `crm_historico` (cada mudança de etapa; base dos relatórios de conversão) , `crm_contatos` (tipo contato ou atendimento, canal, resumo) e `crm_lembretes`. A classificação do cliente não é guardada: `crm_service.classe` calcula na hora.
+
+`crm_service.sincronizar` é chamado por `orcamento_service`, `reserva_service` e `pagamento_service` na mesma transação: a reserva manda na etapa; sem reserva, o status do pedido manda. Só avança (as etapas finais valem sempre). `vincular_reserva` junta a oportunidade do pedido com a da reserva gerada. Banco anterior ao CRM recebe as colunas por `ALTER TABLE` e as oportunidades vêm de `sincronizar_tudo`. Conversão: uma oportunidade conta em cada etapa que alcançou, pelo maior ponto do histórico.
+
+Rotas em `/api/painel/crm/*` (resumo, funil, oportunidades, clientes e ficha, contatos, lembretes, conversão, responsáveis); seção `crm` em `SECOES` (atendente e administrador veem e editam) e `SO_ADMIN['crm'] = ('excluir',)` para oportunidades e contatos.
+
 ## Testes
 
-- `backend/tests` (99 testes): catálogo, destinos (filtros, rascunho x publicado, administração, migração, cópia estática em dia), consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
+- `backend/tests` (107 testes): catálogo, destinos (filtros, rascunho x publicado, administração, migração, cópia estática em dia), consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
+- `backend/tests/test_crm.py`: cadastro e classificação, funil acompanhando pedido, reserva e pagamento, perda com motivo, lembretes, conversão e permissões. `tests/test_crm_live.py` percorre o CRM no navegador.
 - `tests/test_site.py`: front-end no navegador (busca, ordem, planos, combos, popups, reserva).
 
 Testes de navegador (Playwright, da raiz do projeto): `python3 -I tests/test_site.py` (site sem servidor) e `python3 -I tests/test_servicos_live.py` (sobe o servidor e percorre pedido → resposta da equipe → acompanhamento → reserva).

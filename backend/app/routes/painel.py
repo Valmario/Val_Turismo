@@ -5,7 +5,7 @@ from flask import Blueprint, jsonify, request
 
 from ..errors import SemPermissao
 from ..security import corpo_json, exigir_usuario
-from ..services import orcamento_service, painel_service as ps
+from ..services import crm_service as crm, orcamento_service, painel_service as ps
 
 bp = Blueprint('painel', __name__, url_prefix='/api/painel')
 
@@ -151,3 +151,112 @@ def configuracoes(u):
 @secao('configuracoes', 'editar')
 def salvar_configuracoes(u):
     return jsonify(ps.salvar_configuracoes(corpo_json()))
+
+
+# ---- CRM ----
+@bp.get('/crm/resumo')
+@secao('crm')
+def crm_resumo(u):
+    return jsonify(crm.resumo())
+
+
+@bp.get('/crm/responsaveis')
+@secao('crm')
+def crm_responsaveis(u):
+    return jsonify(crm.responsaveis())
+
+
+@bp.get('/crm/funil')
+@secao('crm')
+def crm_funil(u):
+    a = request.args
+    return jsonify(crm.funil(a.get('origem'), a.get('responsavel'), a.get('q')))
+
+
+@bp.post('/crm/oportunidades')
+@secao('crm', 'editar')
+def crm_criar_oportunidade(u):
+    return jsonify(crm.criar_oportunidade(u, corpo_json())), 201
+
+
+@bp.patch('/crm/oportunidades/<int:oid>')
+@secao('crm', 'editar')
+def crm_atualizar_oportunidade(u, oid):
+    return jsonify(crm.atualizar_oportunidade(u, oid, corpo_json()))
+
+
+@bp.delete('/crm/oportunidades/<int:oid>')
+@secao('crm', 'editar', so_admin=True)
+def crm_excluir_oportunidade(u, oid):
+    crm.excluir_oportunidade(oid)
+    return jsonify({'mensagem': 'Oportunidade excluída.'})
+
+
+@bp.get('/crm/clientes')
+@secao('crm')
+def crm_clientes(u):
+    a = request.args
+    return jsonify(crm.listar_clientes(a.get('classe'), a.get('cidade'), a.get('estado'), a.get('q'), a.get('preferencia')))
+
+
+@bp.post('/crm/clientes')
+@secao('crm', 'editar')
+def crm_criar_cliente(u):
+    return jsonify(crm.criar_cliente(corpo_json())), 201
+
+
+@bp.get('/crm/clientes/<int:cid>')
+@secao('crm')
+def crm_ficha(u, cid):
+    return jsonify(crm.ficha(cid))
+
+
+@bp.patch('/crm/clientes/<int:cid>')
+@secao('crm', 'editar')
+def crm_atualizar_cliente(u, cid):
+    return jsonify(crm.atualizar_cliente(cid, corpo_json(), u['papel'] == 'admin'))
+
+
+@bp.post('/crm/clientes/<int:cid>/contatos')
+@secao('crm', 'editar')
+def crm_registrar_contato(u, cid):
+    return jsonify(crm.registrar_contato(u, cid, corpo_json())), 201
+
+
+@bp.delete('/crm/contatos/<int:tid>')
+@secao('crm', 'editar', so_admin=True)
+def crm_excluir_contato(u, tid):
+    crm.excluir_contato(tid)
+    return jsonify({'mensagem': 'Contato excluído.'})
+
+
+@bp.get('/crm/lembretes')
+@secao('crm')
+def crm_lembretes(u):
+    return jsonify(crm.listar_lembretes(request.args.get('estado', 'pendentes')))
+
+
+@bp.post('/crm/lembretes')
+@secao('crm', 'editar')
+def crm_criar_lembrete(u):
+    return jsonify(crm.criar_lembrete(u, corpo_json())), 201
+
+
+@bp.patch('/crm/lembretes/<int:lid>')
+@secao('crm', 'editar')
+def crm_atualizar_lembrete(u, lid):
+    return jsonify(crm.atualizar_lembrete(lid, corpo_json()))
+
+
+@bp.delete('/crm/lembretes/<int:lid>')
+@secao('crm', 'editar')
+def crm_excluir_lembrete(u, lid):
+    crm.excluir_lembrete(lid)
+    return jsonify({'mensagem': 'Lembrete excluído.'})
+
+
+@bp.get('/crm/conversao')
+@secao('crm')
+def crm_conversao(u):
+    a = request.args
+    return jsonify(crm.conversao(a.get('de'), a.get('ate'), a.get('origem'), a.get('responsavel')))

@@ -62,6 +62,16 @@ Para ver o site, abra o `index.html` no navegador.
 
 ![Pacotes no tema escuro](./val-turismo-escuro.png)
 
+Painel administrativo e CRM:
+
+![Dashboard do painel administrativo](./val-turismo-painel.png)
+
+![Funil de vendas do CRM](./val-turismo-crm.png)
+
+[Assistir ao vídeo do projeto (1 min)](./val-turismo.mp4)
+
+Os prints, o GIF e o vídeo são gerados do projeto como ele está: `python3 -I tools/gerar_midia.py` (precisa de Chrome, Playwright, Pillow e ffmpeg). Refaça sempre que o visual mudar.
+
 ## Deploy
 https://valturismo.netlify.app
 
@@ -96,11 +106,24 @@ O catálogo mostra 4 pacotes por página (filtro, busca e ordem valem para todas
 
 ## Painel administrativo
 
-Página `admin.html` (login só para a equipe; também há link em "Minha conta"). Menu lateral com 14 seções: **Dashboard** (clientes, reservas, orçamentos pendentes, pacotes, faturamento simulado, destinos mais procurados, pacotes mais vendidos e gráficos mensais em SVG), **Clientes**, **Destinos**, **Pacotes** (com saídas e roteiro), **Serviços** (voos, hotéis, veículos e documentos), **Reservas**, **Orçamentos**, **Financeiro** (compensar boleto, recusar, estornar), **Promoções**, **Fornecedores**, **Atendimento**, **Relatórios** (vendas, financeiro, clientes, orçamentos e pacotes; CSV e impressão), **Usuários** (equipe) e **Configurações**. Cada seção consulta, cadastra, edita e exclui de verdade no banco SQLite.
+Página `admin.html` (login só para a equipe; também há link em "Minha conta"). Menu lateral com 15 seções (as 14 pedidas mais o **CRM**): **Dashboard** (clientes, reservas, orçamentos pendentes, pacotes, faturamento simulado, destinos mais procurados, pacotes mais vendidos e gráficos mensais em SVG), **Clientes**, **Destinos**, **Pacotes** (com saídas e roteiro), **Serviços** (voos, hotéis, veículos e documentos), **Reservas**, **Orçamentos**, **Financeiro** (compensar boleto, recusar, estornar), **Promoções**, **Fornecedores**, **Atendimento**, **Relatórios** (vendas, financeiro, clientes, orçamentos e pacotes; CSV e impressão), **Usuários** (equipe) e **Configurações**. Cada seção consulta, cadastra, edita e exclui de verdade no banco SQLite.
 
 **Permissões por perfil** (definidas em `painel_service.SECOES` e aplicadas na API, não só no menu): o *atendente* vê Dashboard, Clientes (consulta), Reservas (muda status), Orçamentos (responde e cadastra) e Atendimento (responde); só o *administrador* cadastra/exclui clientes, cria/exclui reservas, exclui pedidos e solicitações e acessa Destinos, Pacotes, Serviços, Financeiro, Promoções, Fornecedores, Relatórios, Usuários e Configurações. Regras de segurança: ninguém altera o próprio perfil nem exclui a própria conta; cliente com histórico só pode ser desativado; reserva paga precisa ser cancelada (estorna) antes de excluir.
 
 Os gráficos usam dados fictícios gerados na primeira execução (8 clientes, 44 reservas ao longo de 12 meses, pagamentos, pedidos e atendimentos). Testes: `backend/tests/test_painel.py` e `python3 -I tests/test_admin_live.py`.
+
+## CRM
+
+Seção **CRM** do painel (`admin.html#crm`, atendente e administrador). Quatro abas:
+
+- **Funil de vendas**: 7 etapas (novo contato, atendimento iniciado, orçamento enviado, negociação, aguardando pagamento, venda confirmada, oportunidade perdida), com valor por etapa, filtros por origem e responsável e aviso de oportunidade parada há 7 dias ou mais. A equipe move a etapa pelo cartão (perder exige o motivo); registrar contato numa oportunidade nova inicia o atendimento.
+- **Clientes**: cadastro com nome, CPF fictício ou identificador demonstrativo, telefone, WhatsApp, e-mail, cidade, estado, preferências de viagem e observações internas. A classificação é calculada na hora: *potencial* (sem compra), *ativo* (1 compra), *recorrente* (2 ou mais) e *inativo* (conta desativada ou sem compra, pedido nem contato há 180 dias). A **ficha** reúne dados, oportunidades, histórico de compras, de orçamentos, registro de contatos, histórico de atendimento (pedidos da área do cliente + registros da equipe) e lembretes. Há filtros por classificação, estado, cidade e preferência.
+- **Lembretes**: tarefas comerciais com data e responsável (pendentes, atrasados, de hoje, concluídos).
+- **Conversão**: das oportunidades criadas no período (filtros de data, origem e responsável): taxa de conversão, funil com quantas chegaram a cada etapa, ticket médio, tempo até fechar, conversão por origem, responsável e destino, motivos de perda, gráfico mensal e CSV.
+
+**Integração:** pedido de orçamento de um cliente vira oportunidade e acompanha o status do pedido (novo, em contato, orçado, fechado, perdido); reserva vira oportunidade (pendente = aguardando pagamento, confirmada ou concluída = venda, cancelada ou excluída = perdida) e o pagamento aprovado confirma a venda. As automações só avançam o funil (vendas e perdas valem sempre); mover uma oportunidade para atendimento, orçamento enviado ou perdida também atualiza o pedido ligado a ela. Gerar a reserva a partir do pedido junta tudo numa oportunidade só. Clientes, Reservas e Orçamentos têm o botão **CRM**, que abre a ficha. Pedidos sem conta de cliente não entram no funil até serem vinculados a um cliente.
+
+**Permissões:** atendente e administrador veem e editam o CRM; o atendente não exclui oportunidades nem contatos e não muda nome e e-mail do cliente (só o administrador). Cliente com histórico no CRM não pode ser excluído (desative a conta). O CPF é só um identificador de teste, nunca informe um real. Dados fictícios na primeira execução (10 clientes de exemplo nas quatro classes, cerca de 80 oportunidades, contatos e lembretes). Testes: `backend/tests/test_crm.py` e `python3 -I tests/test_crm_live.py`.
 
 ## Área do cliente
 

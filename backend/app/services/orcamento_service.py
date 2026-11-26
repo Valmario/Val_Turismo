@@ -7,7 +7,7 @@ from flask import request
 from ..db import conexao, transacao
 from ..errors import Conflito, ErroValidacao, MuitasTentativas, NaoEncontrado
 from ..validators import Validador, data_iso, hoje
-from . import reserva_service
+from . import crm_service, reserva_service
 
 STATUS = ('novo', 'em_contato', 'orcado', 'fechado', 'perdido')
 JANELA = 600
@@ -68,6 +68,7 @@ def criar(dados, limitar=True):
         oid = con.execute('''INSERT INTO orcamentos (servico, destino_id, pessoas, data_desejada, noites, quarto, viajantes, ritmo, nome, telefone, mensagem, cliente_id)
                              VALUES (?,?,?,?,?,?,?,?,?,?,?,?)''',
                           (servico, destino_id, pessoas, data, noites, quarto, viajantes, ritmo, nome, telefone, mensagem, _cliente_logado(con))).lastrowid
+        crm_service.registrar_orcamento(con, oid)
     return {'id': oid, 'status': 'novo'}
 
 
@@ -86,7 +87,7 @@ def consultar(numero, telefone):
 
 
 _CAMPOS = ('o.id, o.servico, d.nome AS destino, o.pessoas, o.data_desejada, o.noites, o.quarto, o.viajantes, o.ritmo, o.nome, o.telefone, '
-           'o.mensagem, o.status, o.resposta, o.valor_estimado_centavos, o.reserva_id, o.criado_em, o.atualizado_em')
+           'o.mensagem, o.status, o.resposta, o.valor_estimado_centavos, o.reserva_id, o.cliente_id, o.criado_em, o.atualizado_em')
 
 
 def _saida(linha):
@@ -153,6 +154,7 @@ def atualizar(orcamento_id, dados):
         if con.execute('SELECT 1 FROM orcamentos WHERE id = ?', (orcamento_id,)).fetchone() is None:
             raise NaoEncontrado('Pedido não encontrado.')
         con.execute(f"UPDATE orcamentos SET {', '.join(sets)}, atualizado_em = datetime('now') WHERE id = ?", (*args, orcamento_id))
+        crm_service.registrar_orcamento(con, orcamento_id)  # move a oportunidade ligada ao pedido
     return obter(orcamento_id)
 
 
@@ -180,6 +182,7 @@ def gerar_reserva(orcamento_id, dados):
     reserva = reserva_service.criar({'id': cliente['id'], 'papel': 'cliente'}, {'pessoas': o['pessoas'], 'itens': [item]})
     with transacao() as con:
         con.execute("UPDATE orcamentos SET reserva_id = ?, status = 'fechado', atualizado_em = datetime('now') WHERE id = ?", (reserva['id'], orcamento_id))
+        crm_service.vincular_reserva(con, orcamento_id, reserva['id'])
     return {'orcamento': obter(orcamento_id), 'reserva': reserva}
 
 

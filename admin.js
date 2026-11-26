@@ -104,6 +104,11 @@ function crud(alvo, cfg) {
     return cfg;
 }
 
+function baixarCsv(arquivo, colunas, linhas) {
+    const linha = a => a.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';');
+    const url = URL.createObjectURL(new Blob(['\ufeff' + [colunas, ...linhas].map(linha).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    const a = el('a', { href: url, download: arquivo }); document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
 const selo = (texto, tipo = '') => el('span', { className: `adm-selo ${tipo}`, textContent: texto });
 const ativoSelo = (ok, sim = 'Ativo', nao = 'Inativo') => selo(ok ? sim : nao, ok ? 'ok' : 'aviso');
 const lista = (v, max = 60) => { const t = Array.isArray(v) ? v.join(', ') : v || ''; return t.length > max ? t.slice(0, max) + '…' : t; };
@@ -161,6 +166,7 @@ async function dashboard(alvo) {
 function secaoClientes(alvo, p) {
     const A = p.editar;
     crud(alvo, {
+        extras: (x, t, botao) => [botao('CRM', () => { location.hash = `#crm/cliente/${x.id}`; })],
         titulo: 'Clientes', texto: A ? 'Cadastre, edite e consulte contas de clientes. Quem já tem reservas, pedidos ou atendimentos não pode ser excluído: desative a conta.' : 'Consulta do cadastro de clientes.',
         lista: () => api('/painel/clientes'), nome: x => x.nome, podeEditar: A, podeExcluir: A,
         colunas: [['Nome', x => x.nome], ['E-mail', x => x.email], ['Telefone', x => x.telefone], ['Cidade', x => x.cidade || ''], ['Reservas', x => x.reservas], ['Situação', x => ativoSelo(x.ativo, 'Ativo', 'Desativado')]],
@@ -276,7 +282,7 @@ function secaoReservas(alvo, p) {
             { n: 'pessoas', rotulo: 'Pessoas (1 a 10)', tipo: 'number', padrao: 2 }, { n: 'data_desejada', rotulo: 'Data da viagem (com 7 dias ou mais de antecedência)', tipo: 'date' }],
         novo: p.so_admin.includes('criar') ? null : { rotulo: 'Nova reserva', salvar: c => api('/painel/reservas', { metodo: 'POST', corpo: { cliente_id: Number(c.cliente_id), pessoas: c.pessoas, itens: [{ pacote: c.pacote, data_desejada: c.data_desejada }] } }) },
         excluir: x => api(`/painel/reservas/${x.id}`, { metodo: 'DELETE' }),
-        extras: (x, tentar, botao) => [...(x.status === 'pendente' ? [botao('Confirmar', () => tentar(() => api(`/reservas/${x.id}/status`, { metodo: 'PATCH', corpo: { status: 'confirmada' } })))] : []),
+        extras: (x, tentar, botao) => [botao('CRM', () => { location.hash = `#crm/cliente/${x.cliente_id}`; }), ...(x.status === 'pendente' ? [botao('Confirmar', () => tentar(() => api(`/reservas/${x.id}/status`, { metodo: 'PATCH', corpo: { status: 'confirmada' } })))] : []),
             ...(x.status === 'confirmada' ? [botao('Concluir', () => tentar(() => api(`/reservas/${x.id}/status`, { metodo: 'PATCH', corpo: { status: 'concluida' } })))] : []),
             ...(['pendente', 'confirmada'].includes(x.status) ? [botao('Cancelar', () => { if (confirm(`Cancelar a reserva #${x.id}?`)) tentar(() => api(`/reservas/${x.id}/status`, { metodo: 'PATCH', corpo: { status: 'cancelada' } })); })] : [])] });
     filtro.addEventListener('change', () => cfg.recarregar());
@@ -295,6 +301,7 @@ function secaoOrcamentos(alvo, p) {
         camposEditar: [{ n: 'status', rotulo: 'Status', tipo: 'select', opcoes: Object.entries(ESTADOS_ORC) }, { n: 'valor_estimado', rotulo: 'Valor estimado (R$)', tipo: 'number', passo: '0.01', vazio_null: true }, { n: 'resposta', rotulo: 'Resposta para o cliente', tipo: 'area' }],
         ajustar: (c, x) => { if (!x) { for (const k of ['destino', 'data_desejada', 'mensagem']) if (c[k] === '') delete c[k]; } return c; },
         novo: { rotulo: 'Novo pedido', salvar: c => api('/painel/orcamentos', { metodo: 'POST', corpo: c }) },
+        extras: (x, t, botao) => x.cliente_id ? [botao('CRM', () => { location.hash = `#crm/cliente/${x.cliente_id}`; })] : [],
         editar: (x, c) => api(`/orcamentos/${x.id}`, { metodo: 'PATCH', corpo: c }), excluir: x => api(`/painel/orcamentos/${x.id}`, { metodo: 'DELETE' }) });
     filtro.addEventListener('change', () => cfg.recarregar());
 }
@@ -363,8 +370,7 @@ async function secaoRelatorios(alvo) {
         const q = new URLSearchParams([...new FormData(f)].filter(([k, v]) => v && k !== 'tipo')).toString();
         try {
             const r = await api(`/painel/relatorios/${f.tipo.value}${q ? '?' + q : ''}`);
-            const csv = () => { const linha = a => a.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';'); const url = URL.createObjectURL(new Blob(['﻿' + [r.colunas, ...r.linhas].map(linha).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-                const a = el('a', { href: url, download: `relatorio-${f.tipo.value}.csv` }); document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url); };
+            const csv = () => baixarCsv(`relatorio-${f.tipo.value}.csv`, r.colunas, r.linhas);
             saida.replaceChildren(el('h3', { textContent: r.titulo }), el('p', { textContent: `${r.linhas.length} linha(s)${r.total !== null ? ` · total ${reais(r.total)}` : ''}. ${r.aviso}` }),
                 el('p', {}, el('button', { type: 'button', className: 'adm-btn pri', textContent: 'Baixar CSV', onclick: csv }), ' ', el('button', { type: 'button', className: 'adm-btn', textContent: 'Imprimir', onclick: () => window.print() })),
                 el('div', { className: 'adm-rolagem' }, el('table', { className: 'adm-tabela' }, el('thead', {}, el('tr', {}, ...r.colunas.map(c => el('th', { scope: 'col', textContent: c })))),
@@ -398,13 +404,212 @@ async function secaoConfiguracoes(alvo, p) {
     alvo.replaceChildren(el('h2', { textContent: 'Configurações' }), el('p', { textContent: 'Dados da agência guardados no banco. O site público ainda usa os textos próprios dele; aqui ficam os dados de referência da equipe.' }), f);
 }
 
+// ---------- CRM: funil de vendas, clientes, lembretes e conversão ----------
+const ETAPAS_CRM = [['novo_contato', 'Novo contato'], ['atendimento_iniciado', 'Atendimento iniciado'], ['orcamento_enviado', 'Orçamento enviado'], ['negociacao', 'Negociação'],
+    ['aguardando_pagamento', 'Aguardando pagamento'], ['venda_confirmada', 'Venda confirmada'], ['oportunidade_perdida', 'Oportunidade perdida']];
+const ETAPA_NOME = Object.fromEntries(ETAPAS_CRM);
+const etapaSelo = e => selo(ETAPA_NOME[e], e === 'venda_confirmada' ? 'ok' : e === 'oportunidade_perdida' ? 'perigo' : 'aviso');
+const CLASSES_CRM = { potencial: ['Potencial', 'aviso'], ativo: ['Ativo', 'ok'], recorrente: ['Recorrente', 'ok'], inativo: ['Inativo', 'perigo'] };
+const ORIGENS_CRM = [['site', 'Site'], ['whatsapp', 'WhatsApp'], ['telefone', 'Telefone'], ['indicacao', 'Indicação'], ['redes_sociais', 'Redes sociais'], ['outro', 'Outro']];
+const ORIGEM_NOME = Object.fromEntries(ORIGENS_CRM);
+const CANAIS_CRM = [['whatsapp', 'WhatsApp'], ['telefone', 'Telefone'], ['email', 'E-mail'], ['presencial', 'Presencial'], ['site', 'Site'], ['outro', 'Outro']];
+const CANAL_NOME = { ...Object.fromEntries(CANAIS_CRM), ...ASSUNTOS };
+const com = (primeiro, lista) => [primeiro, ...lista];
+const pct = v => `${String(v).replace('.', ',')}%`;
+const dataHoraBR = iso => iso ? `${dataBR(iso)} ${iso.slice(11, 16)}` : '';
+const numerar = c => { for (const k of ['cliente_id', 'responsavel_id', 'oportunidade_id']) if (k in c) c[k] = c[k] === '' || c[k] === null ? null : Number(c[k]); return c; };
+const semVazios = (c, chaves) => { for (const k of chaves) if (c[k] === '' || c[k] === null) delete c[k]; return c; };
+
+function tabelaSimples(colunas, linhas, vazio = 'Nenhum registro.') {
+    return el('div', { className: 'adm-rolagem' }, el('table', { className: 'adm-tabela' }, el('thead', {}, el('tr', {}, ...colunas.map(([r]) => el('th', { scope: 'col', textContent: r })))),
+        el('tbody', {}, ...(linhas.length ? linhas.map(x => el('tr', {}, ...colunas.map(([, f]) => el('td', {}, f(x) ?? '')))) : [el('tr', {}, el('td', { colSpan: colunas.length, textContent: vazio }))]))));
+}
+const kpiCrm = (valor, rotulo, nota = '') => el('div', { className: 'adm-kpi' }, el('strong', { textContent: valor }), el('span', { textContent: rotulo }), ...(nota ? [el('small', { textContent: nota })] : []));
+
+async function secaoCRM(alvo, p) {
+    const A = p.editar, admin = !p.so_admin.includes('excluir');
+    const topo = el('div'), conteudo = el('div'), aviso = el('p', { role: 'status', className: 'adm-aviso' });
+    const equipe = await api('/painel/crm/responsaveis');
+    const opcoesEquipe = () => equipe.map(r => [r.id, r.nome]);
+    const opcoesCliente = async () => (await api('/painel/crm/clientes')).clientes.map(c => [c.id, c.nome]);
+    const abas = { funil: 'Funil de vendas', clientes: 'Clientes', lembretes: 'Lembretes', conversao: 'Conversão' };
+    const barra = el('div', { className: 'adm-abas', role: 'tablist' }, ...Object.entries(abas).map(([k, t]) => { const b = el('button', { type: 'button', className: 'adm-btn', textContent: t, onclick: () => abrir(k) }); b.dataset.k = k; return b; }));
+    const ctx = { A, admin, opcoesEquipe, opcoesCliente, equipe, kpis, abrir, aviso };
+
+    async function kpis() {
+        const r = await api('/painel/crm/resumo'), c = r.classes;
+        topo.replaceChildren(el('div', { className: 'adm-kpis' }, kpiCrm(c.potencial, 'Clientes potenciais', 'ainda sem compra'), kpiCrm(c.ativo, 'Clientes ativos', 'uma compra'), kpiCrm(c.recorrente, 'Clientes recorrentes', 'duas compras ou mais'),
+            kpiCrm(c.inativo, 'Clientes inativos', 'sem movimento há 180 dias'), kpiCrm(r.oportunidades_abertas, 'Oportunidades abertas', `${reais(r.valor_em_aberto)} em negociação · ${r.paradas} parada(s)`),
+            kpiCrm(r.lembretes_atrasados, 'Lembretes atrasados', `${r.lembretes_hoje} para hoje`), kpiCrm(r.vendas_mes, 'Vendas no mês')));
+    }
+    async function abrir(aba, arg, mensagem) {
+        barra.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.k === aba ? 'page' : 'false'));
+        aviso.textContent = mensagem || '';
+        conteudo.replaceChildren();
+        try { await ({ funil: crmFunil, clientes: crmClientes, lembretes: crmLembretes, conversao: crmConversao })[aba](conteudo, ctx, arg); } catch (e) { aviso.textContent = msgErro(e); }
+    }
+    alvo.replaceChildren(el('h2', { textContent: 'CRM' }), el('p', { textContent: 'Clientes e oportunidades comerciais. Pedidos de orçamento, reservas e pagamentos movem o funil sozinhos; a equipe também move as etapas. Dados fictícios.' }), topo, barra, aviso, conteudo);
+    await kpis();
+    if (p.resto[0] === 'cliente' && /^\d+$/.test(p.resto[1] || '')) await crmFicha(conteudo, ctx, Number(p.resto[1])); else await abrir('funil');
+}
+
+// ----- funil -----
+async function crmFunil(alvo, ctx) {
+    const q = el('input', { type: 'search', placeholder: 'Buscar oportunidade ou cliente', ariaLabel: 'Buscar oportunidade ou cliente', className: 'adm-busca' });
+    const origem = el('select', { ariaLabel: 'Filtrar por origem' }, new Option('Todas as origens', ''), ...ORIGENS_CRM.map(([v, t]) => new Option(t, v)));
+    const resp = el('select', { ariaLabel: 'Filtrar por responsável' }, new Option('Todos os responsáveis', ''), ...ctx.opcoesEquipe().map(([v, t]) => new Option(t, v)));
+    const quadro = el('div', { className: 'adm-funil' });
+    const campos = [{ n: 'cliente_id', rotulo: 'Cliente', tipo: 'select', opcoes: ctx.opcoesCliente }, { n: 'titulo', rotulo: 'Título da oportunidade' }, { n: 'valor', rotulo: 'Valor estimado (R$)', tipo: 'number', passo: '0.01', padrao: 0 },
+        { n: 'origem', rotulo: 'Origem', tipo: 'select', opcoes: ORIGENS_CRM }, { n: 'destino', rotulo: 'Destino', tipo: 'select', opcoes: async () => [['', 'Sem destino definido'], ...await opcoesDestino()] },
+        { n: 'etapa', rotulo: 'Etapa', tipo: 'select', opcoes: ETAPAS_CRM.slice(0, 6) }, { n: 'responsavel_id', rotulo: 'Responsável', tipo: 'select', opcoes: ctx.opcoesEquipe }];
+    const editar = campos.filter(c => c.n !== 'cliente_id' && c.n !== 'etapa');
+    const nova = () => abrirForm('Nova oportunidade', campos, {}, async c => { await api('/painel/crm/oportunidades', { metodo: 'POST', corpo: semVazios(numerar(c), ['destino']) }); await carregar(); await ctx.kpis(); });
+    const mover = async (o, etapa) => {
+        const gravar = corpo => api(`/painel/crm/oportunidades/${o.id}`, { metodo: 'PATCH', corpo }).then(() => Promise.all([carregar(), ctx.kpis()]));
+        if (etapa === 'oportunidade_perdida') return abrirForm('Motivo da perda', [{ n: 'motivo_perda', rotulo: 'Por que a oportunidade foi perdida?' }], {}, c => gravar({ etapa, ...c })).then(carregar);
+        try { ctx.aviso.textContent = ''; await gravar({ etapa }); } catch (e) { ctx.aviso.textContent = msgErro(e); await carregar(); }
+    };
+    const contato = o => abrirForm(`Registrar contato: ${o.cliente}`, [{ n: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: [['contato', 'Contato comercial'], ['atendimento', 'Atendimento (suporte)']] },
+        { n: 'canal', rotulo: 'Canal', tipo: 'select', opcoes: CANAIS_CRM }, { n: 'resumo', rotulo: 'O que foi conversado', tipo: 'area' }], {}, async c => { await api(`/painel/crm/clientes/${o.cliente_id}/contatos`, { metodo: 'POST', corpo: { ...c, oportunidade_id: o.id } }); await carregar(); await ctx.kpis(); });
+    const cartao = o => el('article', { className: 'adm-op' },
+        el('strong', { textContent: o.titulo }), el('button', { type: 'button', className: 'adm-link', textContent: o.cliente, onclick: () => crmFicha(alvo, ctx, o.cliente_id) }),
+        el('span', { textContent: `${reais(o.valor)} · ${dataBR(o.atualizado_em)}` }),
+        el('div', { className: 'adm-selos' }, selo(ORIGEM_NOME[o.origem]), ...(o.destino ? [selo(o.destino)] : []), ...(o.orcamento_id ? [selo(`pedido #${o.orcamento_id}`)] : []), ...(o.reserva_id ? [selo(`reserva #${o.reserva_id}`)] : []),
+            ...(o.parada_dias ? [selo(`parada há ${o.parada_dias} dias`, 'aviso')] : [])),
+        ...(o.responsavel ? [el('small', { textContent: `Responsável: ${o.responsavel}` })] : []), ...(o.motivo_perda ? [el('small', { textContent: `Motivo: ${o.motivo_perda}` })] : []),
+        ...(ctx.A ? [el('select', { ariaLabel: `Mover ${o.titulo} para outra etapa`, onchange: e => mover(o, e.target.value) }, new Option('Mover para…', ''), ...ETAPAS_CRM.filter(([v]) => v !== o.etapa).map(([v, t]) => new Option(t, v))),
+            el('div', { className: 'adm-acoes-linha' }, el('button', { type: 'button', className: 'adm-btn', textContent: 'Contato', onclick: () => contato(o) }),
+                el('button', { type: 'button', className: 'adm-btn', textContent: 'Editar', onclick: () => abrirForm(`Editar: ${o.titulo}`, editar, { ...o, destino: o.destino_slug || '' }, async c => { await api(`/painel/crm/oportunidades/${o.id}`, { metodo: 'PATCH', corpo: numerar(c) }); await carregar(); }) }),
+                ...(ctx.admin ? [el('button', { type: 'button', className: 'adm-btn perigo', textContent: 'Excluir', onclick: async () => { if (confirm(`Excluir a oportunidade "${o.titulo}"?`)) { try { await api(`/painel/crm/oportunidades/${o.id}`, { metodo: 'DELETE' }); await carregar(); await ctx.kpis(); } catch (e) { ctx.aviso.textContent = msgErro(e); } } } })] : []))] : []));
+    async function carregar() {
+        const par = new URLSearchParams([['q', q.value.trim()], ['origem', origem.value], ['responsavel', resp.value]].filter(([, v]) => v));
+        const d = await api(`/painel/crm/funil${par.size ? '?' + par : ''}`);
+        quadro.replaceChildren(...d.etapas.map(e => el('section', { className: `adm-coluna ${e.id}`, ariaLabel: e.rotulo }, el('div', { className: 'adm-coluna-topo' }, el('strong', { textContent: e.rotulo }), el('small', { textContent: `${e.quantidade} oportunidade(s) · ${reais(e.valor)}` })),
+            ...(e.itens.length ? e.itens.map(cartao) : [el('small', { textContent: 'Nenhuma oportunidade.' })]))));
+    }
+    let espera; q.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(carregar, 250); });
+    origem.addEventListener('change', carregar); resp.addEventListener('change', carregar);
+    alvo.replaceChildren(el('div', { className: 'adm-barra-ferramentas' }, q, origem, resp, ...(ctx.A ? [el('button', { type: 'button', className: 'adm-btn pri', textContent: 'Nova oportunidade', onclick: nova })] : [])), quadro);
+    await carregar();
+}
+
+// ----- lista de clientes -----
+function crmClientes(alvo, ctx) {
+    const classe = el('select', { ariaLabel: 'Filtrar por classificação' }, new Option('Todas as classificações', ''), ...Object.entries(CLASSES_CRM).map(([k, v]) => new Option(v[0], k)));
+    const estado = el('select', { ariaLabel: 'Filtrar por estado' }, new Option('Todos os estados', ''), ...UFS.map(u => new Option(u, u)));
+    const cidade = el('input', { type: 'search', placeholder: 'Cidade', ariaLabel: 'Filtrar por cidade' }), pref = el('input', { type: 'search', placeholder: 'Preferência (praia, serra...)', ariaLabel: 'Filtrar por preferência de viagem' });
+    const cadastro = [{ n: 'nome', rotulo: 'Nome completo', so_novo: true }, { n: 'email', rotulo: 'E-mail', tipo: 'email', so_novo: true }, { n: 'telefone', rotulo: 'Telefone com DDD', tipo: 'tel' }, { n: 'whatsapp', rotulo: 'WhatsApp com DDD', tipo: 'tel' },
+        { n: 'cidade', rotulo: 'Cidade' }, { n: 'estado', rotulo: 'Estado', tipo: 'select', opcoes: com(['', 'Não informado'], UFS.map(u => [u, u])) }, { n: 'cpf', rotulo: 'CPF fictício ou identificador demonstrativo', ajuda: 'Use um código de teste (ex.: DEMO-0001), nunca um CPF real.' },
+        { n: 'preferencias', rotulo: 'Preferências de viagem', tipo: 'area' }, { n: 'observacoes', rotulo: 'Observações internas', tipo: 'area' }];
+    const cfg = crud(alvo, {
+        titulo: '', texto: 'Cadastro, classificação e histórico dos clientes. Potencial: ainda não comprou · Ativo: uma compra · Recorrente: duas ou mais · Inativo: sem compra, pedido nem contato há 180 dias.', filtros: [classe, estado, cidade, pref],
+        lista: async () => (await api(`/painel/crm/clientes?${new URLSearchParams([['classe', classe.value], ['estado', estado.value], ['cidade', cidade.value.trim()], ['preferencia', pref.value.trim()]].filter(([, v]) => v))}`)).clientes,
+        nome: x => x.nome, podeEditar: ctx.A, podeExcluir: false,
+        colunas: [['Cliente', x => el('button', { type: 'button', className: 'adm-link', textContent: x.nome, onclick: () => crmFicha(alvo, ctx, x.id) })], ['Classe', x => selo(...CLASSES_CRM[x.classe])], ['Cidade', x => [x.cidade, x.estado].filter(Boolean).join(' / ')],
+            ['WhatsApp', x => x.whatsapp || ''], ['Compras', x => x.compras], ['Total comprado', x => reais(x.gasto)], ['Em aberto', x => x.oportunidades_abertas], ['Última atividade', x => dataBR(x.ultima_atividade)], ['Próx. lembrete', x => dataBR(x.proximo_lembrete)]],
+        campos: cadastro, camposEditar: cadastro.filter(c => !c.so_novo || ctx.admin).map(c => ({ ...c, so_novo: false })),
+        novo: { rotulo: 'Novo cliente', salvar: async c => { const r = await api('/painel/crm/clientes', { metodo: 'POST', corpo: c }); await crmFicha(alvo, ctx, r.id, 'Cliente cadastrado sem senha: ele define a dele em "Esqueci minha senha", na área do cliente.'); await ctx.kpis(); } },
+        editar: async (x, c) => { await api(`/painel/crm/clientes/${x.id}`, { metodo: 'PATCH', corpo: c }); await ctx.kpis(); },
+        extras: (x, t, botao) => [botao('Ficha', () => crmFicha(alvo, ctx, x.id))] });
+    [classe, estado].forEach(f => f.addEventListener('change', () => cfg.recarregar())); [cidade, pref].forEach(f => f.addEventListener('change', () => cfg.recarregar()));
+}
+
+// ----- ficha do cliente -----
+async function crmFicha(alvo, ctx, cid, mensagem = '') {
+    const f = await api(`/painel/crm/clientes/${cid}`), r = f.resumo;
+    const recarregar = async (m = '') => { await Promise.all([crmFicha(alvo, ctx, cid, m), ctx.kpis()]); };
+    const tentar = async fn => { try { await fn(); await recarregar(); } catch (e) { ctx.aviso.textContent = msgErro(e); } };
+    const bt = (t, fn, cls = '') => el('button', { type: 'button', className: `adm-btn ${cls}`, textContent: t, onclick: fn });
+    const abertas = f.oportunidades.filter(o => !['venda_confirmada', 'oportunidade_perdida'].includes(o.etapa));
+    const dado = (t, v) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v || '—' }));
+    const cadastro = [{ n: 'nome', rotulo: 'Nome completo' }, { n: 'email', rotulo: 'E-mail', tipo: 'email' }, { n: 'telefone', rotulo: 'Telefone com DDD', tipo: 'tel' }, { n: 'whatsapp', rotulo: 'WhatsApp com DDD', tipo: 'tel' }, { n: 'cidade', rotulo: 'Cidade' },
+        { n: 'estado', rotulo: 'Estado', tipo: 'select', opcoes: com(['', 'Não informado'], UFS.map(u => [u, u])) }, { n: 'cpf', rotulo: 'CPF fictício ou identificador demonstrativo' }, { n: 'preferencias', rotulo: 'Preferências de viagem', tipo: 'area' }, { n: 'observacoes', rotulo: 'Observações internas', tipo: 'area' }]
+        .filter(c => ctx.admin || !['nome', 'email'].includes(c.n));
+    const secao = (titulo, ...filhos) => el('section', { className: 'adm-cartao' }, el('h3', { textContent: titulo }), ...filhos);
+    ctx.aviso.textContent = mensagem;
+    alvo.replaceChildren(
+        el('div', { className: 'adm-ficha-topo' }, bt('← Clientes', () => ctx.abrir('clientes')), el('h3', { textContent: f.nome }), selo(...CLASSES_CRM[f.classe]), selo(f.ativo ? 'Conta ativa' : 'Conta desativada', f.ativo ? 'ok' : 'aviso'),
+            ...(ctx.A ? [bt('Editar dados', () => abrirForm(`Editar: ${f.nome}`, cadastro, f, async c => { await api(`/painel/crm/clientes/${cid}`, { metodo: 'PATCH', corpo: c }); await recarregar(); }), 'pri'),
+                bt('Novo contato', () => abrirForm('Registrar contato', [{ n: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: [['contato', 'Contato comercial'], ['atendimento', 'Atendimento (suporte)']] }, { n: 'canal', rotulo: 'Canal', tipo: 'select', opcoes: CANAIS_CRM },
+                    { n: 'oportunidade_id', rotulo: 'Oportunidade (opcional)', tipo: 'select', opcoes: com(['', 'Nenhuma'], abertas.map(o => [o.id, o.titulo])) }, { n: 'resumo', rotulo: 'O que foi conversado', tipo: 'area' }], {},
+                    async c => { await api(`/painel/crm/clientes/${cid}/contatos`, { metodo: 'POST', corpo: semVazios(numerar(c), ['oportunidade_id']) }); await recarregar(); })),
+                bt('Nova oportunidade', () => abrirForm('Nova oportunidade', [{ n: 'titulo', rotulo: 'Título da oportunidade' }, { n: 'valor', rotulo: 'Valor estimado (R$)', tipo: 'number', passo: '0.01', padrao: 0 }, { n: 'origem', rotulo: 'Origem', tipo: 'select', opcoes: ORIGENS_CRM },
+                    { n: 'destino', rotulo: 'Destino', tipo: 'select', opcoes: async () => [['', 'Sem destino definido'], ...await opcoesDestino()] }, { n: 'etapa', rotulo: 'Etapa', tipo: 'select', opcoes: ETAPAS_CRM.slice(0, 6) }], {},
+                    async c => { await api('/painel/crm/oportunidades', { metodo: 'POST', corpo: semVazios({ ...c, cliente_id: cid }, ['destino']) }); await recarregar(); })),
+                bt('Novo lembrete', () => abrirForm('Novo lembrete comercial', [{ n: 'titulo', rotulo: 'Lembrete' }, { n: 'vencimento', rotulo: 'Para quando', tipo: 'date' }, { n: 'responsavel_id', rotulo: 'Responsável', tipo: 'select', opcoes: ctx.opcoesEquipe }], {},
+                    async c => { await api('/painel/crm/lembretes', { metodo: 'POST', corpo: numerar({ ...c, cliente_id: cid }) }); await recarregar(); }))] : [])),
+        el('div', { className: 'adm-kpis' }, kpiCrm(r.compras, 'Compras', 'reservas confirmadas ou concluídas'), kpiCrm(reais(r.gasto), 'Total comprado'), kpiCrm(reais(r.ticket_medio), 'Ticket médio'), kpiCrm(dataBR(r.ultima_compra) || '—', 'Última compra'),
+            kpiCrm(f.orcamentos_lista.length, 'Orçamentos'), kpiCrm(abertas.length, 'Oportunidades abertas')),
+        el('div', { className: 'adm-pilha' },
+            secao('Dados do cliente', el('dl', { className: 'adm-dados' }, dado('E-mail', f.email), dado('Telefone', f.telefone), dado('WhatsApp', f.whatsapp), dado('CPF (demonstrativo)', f.cpf), dado('Cidade / UF', [f.cidade, f.estado].filter(Boolean).join(' / ')),
+                dado('Preferências de viagem', f.preferencias), dado('Observações internas', f.observacoes), dado('Cliente desde', dataBR(f.criado_em)), dado('Última atividade', dataBR(f.ultima_atividade)))),
+            secao('Oportunidades', tabelaSimples([['Oportunidade', x => x.titulo], ['Etapa', x => etapaSelo(x.etapa)], ['Valor', x => reais(x.valor)], ['Origem', x => ORIGEM_NOME[x.origem]], ['Responsável', x => x.responsavel || ''], ['Atualizada', x => dataBR(x.atualizado_em)], ['Motivo da perda', x => x.motivo_perda || '']], f.oportunidades, 'Nenhuma oportunidade.')),
+            secao('Histórico de compras e reservas', tabelaSimples([['Reserva', x => `#${x.id}`], ['Data', x => dataBR(x.criado_em)], ['Pacotes', x => lista(x.pacotes || '', 70)], ['Pessoas', x => x.pessoas], ['Valor', x => reais(x.valor)], ['Status', x => selo(...ESTADOS_RES[x.status])],
+                ['Pagamento', x => x.pagamento ? selo(...ESTADOS_PAG[x.pagamento]) : '—']], f.compras_lista, 'Nenhuma reserva ainda.')),
+            secao('Histórico de orçamentos', tabelaSimples([['Pedido', x => `#${x.id}`], ['Data', x => dataBR(x.criado_em)], ['Serviço', x => x.servico], ['Destino', x => x.destino || ''], ['Valor estimado', x => x.valor ? reais(x.valor) : ''], ['Status', x => selo(ESTADOS_ORC[x.status], x.status === 'fechado' ? 'ok' : x.status === 'perdido' ? 'perigo' : 'aviso')]], f.orcamentos_lista, 'Nenhum pedido de orçamento.')),
+            secao('Registro de contatos', tabelaSimples([['Data', x => dataHoraBR(x.criado_em)], ['Canal', x => CANAL_NOME[x.canal]], ['Resumo', x => x.resumo], ['Equipe', x => x.autor || ''],
+                ['', x => ctx.admin ? bt('Excluir', () => { if (confirm('Excluir este registro de contato?')) tentar(() => api(`/painel/crm/contatos/${x.id}`, { metodo: 'DELETE' })); }, 'perigo') : '']], f.contatos, 'Nenhum contato registrado.')),
+            secao('Histórico de atendimento', tabelaSimples([['Data', x => dataHoraBR(x.criado_em)], ['Origem', x => x.origem === 'cliente' ? 'Pedido na área do cliente' : 'Registrado pela equipe'], ['Assunto / canal', x => CANAL_NOME[x.canal] || x.canal], ['Mensagem', x => lista(x.texto, 90)],
+                ['Resposta / situação', x => x.origem === 'cliente' ? `${ESTADOS_SOL[x.status]}${x.resposta ? ': ' + lista(x.resposta, 60) : ''}` : '']], f.atendimentos, 'Nenhum atendimento.')),
+            secao('Lembretes comerciais', tabelaSimples([['Para', x => dataBR(x.vencimento)], ['Lembrete', x => x.titulo], ['Situação', x => x.feito ? selo('Feito', 'ok') : new Date(x.vencimento) < new Date(new Date().toDateString()) ? selo('Atrasado', 'perigo') : selo('Pendente', 'aviso')], ['Responsável', x => x.responsavel || ''],
+                ['', x => ctx.A ? bt(x.feito ? 'Reabrir' : 'Concluir', () => tentar(() => api(`/painel/crm/lembretes/${x.id}`, { metodo: 'PATCH', corpo: { feito: !x.feito } }))) : '']], f.lembretes, 'Nenhum lembrete.'))));
+}
+
+// ----- lembretes -----
+function crmLembretes(alvo, ctx) {
+    const filtro = el('select', { ariaLabel: 'Filtrar lembretes' }, ...[['pendentes', 'Pendentes'], ['atrasados', 'Atrasados'], ['hoje', 'Para hoje'], ['feitos', 'Concluídos'], ['todos', 'Todos']].map(([v, t]) => new Option(t, v)));
+    const cfg = crud(alvo, { titulo: '', texto: 'Tarefas comerciais com data: retornos, propostas, cobranças e reativações. Os atrasados aparecem em vermelho.', filtros: [filtro],
+        lista: () => api(`/painel/crm/lembretes?estado=${filtro.value}`), nome: x => x.titulo, podeEditar: ctx.A, podeExcluir: ctx.A,
+        colunas: [['Para', x => dataBR(x.vencimento)], ['Lembrete', x => x.titulo], ['Cliente', x => el('button', { type: 'button', className: 'adm-link', textContent: x.cliente, onclick: () => crmFicha(alvo, ctx, x.cliente_id) })],
+            ['Oportunidade', x => x.oportunidade || ''], ['Responsável', x => x.responsavel || ''], ['Situação', x => x.feito ? selo('Feito', 'ok') : x.atrasado ? selo('Atrasado', 'perigo') : selo('Pendente', 'aviso')]],
+        camposNovo: [{ n: 'cliente_id', rotulo: 'Cliente', tipo: 'select', opcoes: ctx.opcoesCliente }, { n: 'titulo', rotulo: 'Lembrete' }, { n: 'vencimento', rotulo: 'Para quando', tipo: 'date' }, { n: 'responsavel_id', rotulo: 'Responsável', tipo: 'select', opcoes: ctx.opcoesEquipe }],
+        camposEditar: [{ n: 'titulo', rotulo: 'Lembrete' }, { n: 'vencimento', rotulo: 'Para quando', tipo: 'date' }, { n: 'responsavel_id', rotulo: 'Responsável', tipo: 'select', opcoes: ctx.opcoesEquipe }, { n: 'feito', rotulo: 'Concluído', tipo: 'check' }],
+        ler: x => x, ajustar: c => numerar(c),
+        novo: { rotulo: 'Novo lembrete', salvar: async c => { await api('/painel/crm/lembretes', { metodo: 'POST', corpo: c }); await ctx.kpis(); } },
+        editar: async (x, c) => { await api(`/painel/crm/lembretes/${x.id}`, { metodo: 'PATCH', corpo: c }); await ctx.kpis(); },
+        excluir: async x => { await api(`/painel/crm/lembretes/${x.id}`, { metodo: 'DELETE' }); await ctx.kpis(); },
+        extras: (x, tentar, botao) => ctx.A ? [botao(x.feito ? 'Reabrir' : 'Concluir', () => tentar(async () => { await api(`/painel/crm/lembretes/${x.id}`, { metodo: 'PATCH', corpo: { feito: !x.feito } }); await ctx.kpis(); }))] : [] });
+    filtro.addEventListener('change', () => cfg.recarregar());
+}
+
+// ----- relatórios de conversão -----
+async function crmConversao(alvo, ctx) {
+    const f = el('form', { className: 'adm-barra-ferramentas', role: 'search' });
+    f.innerHTML = `<label>De <input type="date" name="de"></label><label>Até <input type="date" name="ate"></label>
+        <label>Origem <select name="origem"><option value="">Todas</option>${ORIGENS_CRM.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
+        <label>Responsável <select name="responsavel"><option value="">Todos</option>${ctx.equipe.map(r => `<option value="${r.id}">${r.nome}</option>`).join('')}</select></label><button type="submit" class="adm-btn pri">Gerar</button>`;
+    const saida = el('div');
+    alvo.replaceChildren(el('p', { textContent: 'Conversão das oportunidades criadas no período: quantas chegaram a cada etapa do funil e quantas viraram venda.' }), f, saida);
+    const gerar = async () => {
+        ctx.aviso.textContent = '';
+        const q = new URLSearchParams([...new FormData(f)].filter(([, v]) => v)).toString();
+        const r = await api(`/painel/crm/conversao${q ? '?' + q : ''}`);
+        const larga = c => { c.classList.add('adm-larga'); return c; };
+        const tabela = (titulo, linhas) => larga(cartaoGrafico(titulo, tabelaSimples([['', x => x.nome === 'Sem informação' ? x.nome : ORIGEM_NOME[x.nome] || x.nome], ['Oportunidades', x => x.oportunidades], ['Vendas', x => x.vendas], ['Perdidas', x => x.perdidas], ['Conversão', x => pct(x.taxa)], ['Valor ganho', x => reais(x.valor_ganho)]], linhas, 'Sem dados.')));
+        saida.replaceChildren(el('p', { className: 'adm-aviso', textContent: r.aviso }),
+            el('div', { className: 'adm-kpis' }, kpiCrm(pct(r.taxa_conversao), 'Taxa de conversão', `${r.vendas} venda(s) em ${r.total} oportunidade(s)`), kpiCrm(r.abertas, 'Em aberto'), kpiCrm(r.perdidas, 'Perdidas'), kpiCrm(reais(r.valor_ganho), 'Valor ganho'),
+                kpiCrm(reais(r.ticket_medio), 'Ticket médio'), kpiCrm(r.dias_ate_fechar === null ? '—' : `${String(r.dias_ate_fechar).replace('.', ',')} dias`, 'Tempo até fechar')),
+            el('p', {}, el('button', { type: 'button', className: 'adm-btn pri', textContent: 'Baixar CSV', onclick: () => baixarCsv('crm-oportunidades.csv', ['Nº', 'Criada em', 'Cliente', 'Oportunidade', 'Etapa', 'Origem', 'Responsável', 'Valor (R$)', 'Fechada em'], r.linhas.map(l => [l[0], l[1], l[2], l[3], l[4], ORIGEM_NOME[l[5]], l[6], String(l[7]).replace('.', ','), l[8]])) }),
+                ' ', el('button', { type: 'button', className: 'adm-btn', textContent: 'Imprimir', onclick: () => window.print() })),
+            el('div', { className: 'adm-grade-cartoes' },
+                cartaoGrafico('Funil de conversão', barrasH(r.etapas.map(e => ({ nome: `${e.rotulo} · ${pct(e.sobre_total)}`, valor: e.alcancaram })), v => String(v))),
+                cartaoGrafico('Oportunidades criadas e vendas por mês', html(graficoLinhas('Oportunidades criadas e vendas por mês', r.meses, [{ nome: 'Criadas', valores: r.mensal.criadas }, { nome: 'Vendas', valores: r.mensal.vendas }]))),
+                larga(cartaoGrafico('Conversão entre etapas', tabelaSimples([['Etapa', x => x.rotulo], ['Chegaram', x => x.alcancaram], ['% do total', x => pct(x.sobre_total)], ['% da etapa anterior', x => pct(x.sobre_anterior)]], r.etapas))),
+                tabela('Por origem', r.por_origem), tabela('Por responsável', r.por_responsavel), tabela('Destinos com mais oportunidades', r.por_destino),
+                larga(cartaoGrafico('Motivos de perda', r.motivos_perda.length ? barrasH(r.motivos_perda.map(m => ({ nome: m.nome, valor: m.quantidade })), v => `${v}`) : el('p', { textContent: 'Nenhuma oportunidade perdida no período.' })))));
+    };
+    f.addEventListener('submit', e => { e.preventDefault(); gerar().catch(err => { ctx.aviso.textContent = msgErro(err); }); });
+    await gerar();
+}
+
 const SECOES = { dashboard, clientes: secaoClientes, destinos: secaoDestinos, pacotes: secaoPacotes, servicos: secaoServicos, reservas: secaoReservas, orcamentos: secaoOrcamentos, financeiro: secaoFinanceiro,
-    promocoes: secaoPromocoes, fornecedores: secaoFornecedores, atendimento: secaoAtendimento, relatorios: secaoRelatorios, usuarios: secaoUsuarios, configuracoes: secaoConfiguracoes };
+    promocoes: secaoPromocoes, fornecedores: secaoFornecedores, atendimento: secaoAtendimento, crm: secaoCRM, relatorios: secaoRelatorios, usuarios: secaoUsuarios, configuracoes: secaoConfiguracoes };
 
 // ---------- navegação e sessão ----------
 let MENU = [], ordem = 0;
 async function mostrar() {
-    const id = MENU.some(s => s.id === location.hash.slice(1)) ? location.hash.slice(1) : MENU[0].id, p = MENU.find(s => s.id === id), minha = ++ordem;
+    const [hid, ...resto] = location.hash.slice(1).split('/');
+    const id = MENU.some(s => s.id === hid) ? hid : MENU[0].id, p = { ...MENU.find(s => s.id === id), resto: id === hid ? resto : [] }, minha = ++ordem;
     document.querySelectorAll('#adm-menu a').forEach(a => a.removeAttribute('aria-current'));
     document.querySelector(`#adm-menu a[data-id="${id}"]`)?.setAttribute('aria-current', 'page');
     $('#adm-titulo').textContent = p.rotulo; document.title = `${p.rotulo} | Painel Val Turismos`;

@@ -209,3 +209,73 @@ def completar_painel(con):
         con.execute('INSERT INTO solicitacoes (cliente_id, assunto, mensagem, status, resposta, criado_em, atualizado_em) VALUES (?,?,?,?,?,?,?)',
                     (clientes[n], assunto, msg, status, 'Resposta demonstrativa da equipe.' if status == 'resolvida' else None, quando(n * 3), quando(n * 3)))
     con.commit()
+
+
+CRM_PREFERENCIAS = ['praia, família, baixa temporada', 'serra, casal, gastronomia', 'aventura, natureza, grupos', 'cidades históricas, cultura', 'luxo, romântico, lua de mel', 'econômico, excursão, ônibus', 'internacional, aviação, compras']
+CRM_PERDAS = ['Preço acima do orçamento', 'Escolheu outra agência', 'Adiou a viagem', 'Sem retorno do cliente', 'Data indisponível']
+CRM_CONTATOS = [('whatsapp', 'Cliente pediu opções de pacotes para o feriado (demonstração).'), ('telefone', 'Ligação para confirmar datas e número de viajantes (demonstração).'),
+                ('email', 'Enviada a proposta com valores e formas de pagamento (demonstração).'), ('presencial', 'Visita à agência; levou o folder dos pacotes (demonstração).'),
+                ('whatsapp', 'Dúvidas sobre bagagem e documentos respondidas (demonstração).'), ('telefone', 'Retorno sobre negociação de desconto (demonstração).')]
+CRM_LEMBRETES = ['Retornar a ligação sobre o orçamento', 'Enviar a proposta revisada', 'Cobrar a confirmação do pagamento', 'Oferecer a promoção vigente', 'Perguntar como foi a viagem',
+                 'Reativar o contato com um novo pacote', 'Confirmar os documentos dos viajantes', 'Combinar a data da saída']
+
+
+def completar_crm(con):
+    """Dados FICTÍCIOS do CRM: cadastro completo dos clientes de demonstração, vínculo dos pedidos aos clientes, origens, responsáveis, contatos e lembretes."""
+    from .services import crm_service
+    if con.execute("SELECT 1 FROM clientes WHERE cpf LIKE 'DEMO-%'").fetchone():
+        return  # só uma vez
+    rnd = random.Random(2026)
+    quando = lambda dias: datetime.combine(hoje() - timedelta(days=dias), time(rnd.randint(8, 19), rnd.randint(0, 59))).strftime('%Y-%m-%d %H:%M:%S')
+    senha = generate_password_hash('Cliente@2026demo')
+    # dois clientes a mais para a classificação ter exemplos: um inativo (única compra antiga) e um potencial (só conversou)
+    pacote = con.execute('SELECT id, preco_centavos FROM pacotes ORDER BY id LIMIT 1').fetchone()
+    for nome, email, dias_conta, cidade in (('Bruno Teixeira', 'bruno.teixeira@demo.valturismo.example', 320, 'Sobral'), ('Larissa Vieira', 'larissa.vieira@demo.valturismo.example', 12, 'Fortaleza')):
+        uid = con.execute('INSERT INTO usuarios (nome, email, senha_hash, criado_em) VALUES (?,?,?,?)', (nome, email, senha, quando(dias_conta))).lastrowid
+        cid = con.execute('INSERT INTO clientes (usuario_id, telefone, cidade) VALUES (?,?,?)', (uid, '85988000077', cidade)).lastrowid
+        if nome.startswith('Bruno'):
+            rid = con.execute("INSERT INTO reservas (cliente_id, pessoas, valor_total_centavos, status, criado_em) VALUES (?,?,?,'concluida',?)", (cid, 2, pacote['preco_centavos'] * 2, quando(290))).lastrowid
+            con.execute('INSERT INTO reserva_itens (reserva_id, pacote_id, data_desejada, preco_unitario_centavos) VALUES (?,?,?,?)', (rid, pacote['id'], (hoje() - timedelta(days=260)).isoformat(), pacote['preco_centavos']))
+            con.execute("INSERT INTO pagamentos (reserva_id, metodo, valor_centavos, status, codigo_transacao, criado_em) VALUES (?,'pix',?,'aprovado',?,?)", (rid, pacote['preco_centavos'] * 2, f'SIM-{rnd.getrandbits(48):012X}', quando(290)))
+    clientes = con.execute("SELECT c.id, u.nome FROM clientes c JOIN usuarios u ON u.id = c.usuario_id WHERE u.email LIKE '%@demo.valturismo.example' OR u.email IN ('cliente@valturismo.example', 'davi@valturismo.example') ORDER BY c.id").fetchall()
+    for n, c in enumerate(clientes):
+        con.execute('UPDATE clientes SET cpf = ?, whatsapp = ?, estado = ?, preferencias = ?, observacoes = ? WHERE id = ?',
+                    (f'DEMO-{n + 1:04d}', f'85987{n:06d}'[:11], 'CE' if n % 5 else 'PE', CRM_PREFERENCIAS[n % len(CRM_PREFERENCIAS)],
+                     'Prefere contato por WhatsApp à tarde (anotação demonstrativa).' if n % 2 else 'Costuma viajar nas férias de julho (anotação demonstrativa).', c['id']))
+    por_nome = {}
+    for c in clientes:
+        por_nome.setdefault(c['nome'], []).append(c['id'])
+    for o in con.execute('SELECT id, nome FROM orcamentos WHERE cliente_id IS NULL').fetchall():  # os pedidos de demonstração passam a ter dono
+        if por_nome.get(o['nome']):
+            con.execute('UPDATE orcamentos SET cliente_id = ? WHERE id = ?', (por_nome[o['nome']][0], o['id']))
+    crm_service.sincronizar_tudo(con)
+    equipe = [r['id'] for r in con.execute("SELECT id FROM usuarios WHERE papel != 'cliente' ORDER BY id")]
+    for op in con.execute('SELECT id, etapa, valor_centavos, reserva_id FROM crm_oportunidades ORDER BY id').fetchall():
+        etapa = op['etapa']
+        if etapa == 'orcamento_enviado' and rnd.random() < .5:
+            crm_service._mover(con, op['id'], 'negociacao', rnd.choice(equipe))
+            etapa = 'negociacao'
+        con.execute('UPDATE crm_oportunidades SET origem = ?, responsavel_id = ?, valor_centavos = ?, motivo_perda = ? WHERE id = ?',
+                    (rnd.choice(['site', 'whatsapp', 'whatsapp', 'telefone', 'indicacao', 'redes_sociais']), rnd.choice(equipe),
+                     op['valor_centavos'] or rnd.randrange(250_000, 1_200_000, 5_000), rnd.choice(CRM_PERDAS) if etapa == 'oportunidade_perdida' else None, op['id']))
+    for op in con.execute('SELECT id, etapa, orcamento_id, criado_em FROM crm_oportunidades').fetchall():  # tempos realistas: vendas levam dias e o funil aberto anda
+        if op['etapa'] == 'venda_confirmada' and not op['orcamento_id']:
+            antes = (datetime.strptime(op['criado_em'], '%Y-%m-%d %H:%M:%S') - timedelta(days=rnd.randint(2, 25))).strftime('%Y-%m-%d %H:%M:%S')
+            con.execute('UPDATE crm_oportunidades SET criado_em = ? WHERE id = ?', (antes, op['id']))
+            con.execute('UPDATE crm_historico SET criado_em = ? WHERE oportunidade_id = ?', (antes, op['id']))
+        elif op['etapa'] not in ('venda_confirmada', 'oportunidade_perdida') and rnd.random() < .75:
+            con.execute('UPDATE crm_oportunidades SET atualizado_em = ? WHERE id = ?', (quando(rnd.randint(0, 6)), op['id']))
+    for c in clientes + con.execute("SELECT c.id FROM clientes c JOIN usuarios u ON u.id = c.usuario_id WHERE u.email LIKE 'larissa%'").fetchall():
+        if c['nome'] == 'Bruno Teixeira' if 'nome' in c.keys() else False:
+            continue  # o cliente inativo de exemplo fica sem contato recente
+        for _ in range(rnd.randint(1, 3)):
+            canal, texto = rnd.choice(CRM_CONTATOS)
+            con.execute('INSERT INTO crm_contatos (cliente_id, tipo, canal, resumo, autor_id, criado_em) VALUES (?,?,?,?,?,?)',
+                        (c['id'], rnd.choice(['contato', 'contato', 'atendimento']), canal, texto, rnd.choice(equipe), quando(rnd.randint(2, 150))))
+    abertas = [r['id'] for r in con.execute("SELECT id FROM crm_oportunidades WHERE etapa NOT IN ('venda_confirmada', 'oportunidade_perdida') ORDER BY id")]
+    for n, titulo in enumerate(CRM_LEMBRETES):  # vencimentos: atrasados, de hoje e futuros
+        op = con.execute('SELECT id, cliente_id FROM crm_oportunidades WHERE id = ?', (abertas[n % len(abertas)],)).fetchone() if abertas else None
+        cliente = op['cliente_id'] if op else clientes[n % len(clientes)]['id']
+        con.execute('INSERT INTO crm_lembretes (cliente_id, oportunidade_id, titulo, vencimento, feito, responsavel_id) VALUES (?,?,?,?,?,?)',
+                    (cliente, op['id'] if op else None, titulo, (hoje() + timedelta(days=(-4, -1, 0, 0, 2, 5, 9, -8)[n])).isoformat(), int(n == 7), rnd.choice(equipe)))
+    con.commit()

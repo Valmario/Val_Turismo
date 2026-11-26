@@ -20,7 +20,12 @@ CREATE TABLE IF NOT EXISTS clientes (
     data_nascimento     TEXT,
     endereco            TEXT,
     emergencia_nome     TEXT,
-    emergencia_telefone TEXT
+    emergencia_telefone TEXT,
+    cpf                 TEXT,   -- CRM: CPF fictício ou identificador demonstrativo (não é validado como CPF real)
+    whatsapp            TEXT,
+    estado              TEXT CHECK (estado IS NULL OR length(estado) = 2),
+    preferencias        TEXT,   -- texto livre: praia, serra, família, baixa temporada...
+    observacoes         TEXT    -- anotações internas da equipe; o cliente nunca as vê
 );
 
 CREATE TABLE IF NOT EXISTS destinos (
@@ -271,3 +276,55 @@ CREATE TABLE IF NOT EXISTS configuracoes (
     chave TEXT PRIMARY KEY,
     valor TEXT NOT NULL
 );
+
+-- CRM: oportunidades (funil de vendas), registro de contatos, lembretes e histórico de etapas (base dos relatórios de conversão).
+-- Cada oportunidade pode apontar para o orçamento e/ou a reserva que a originaram; esses módulos movem a etapa sozinhos (crm_service.sincronizar).
+CREATE TABLE IF NOT EXISTS crm_oportunidades (
+    id              INTEGER PRIMARY KEY,
+    cliente_id      INTEGER NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    titulo          TEXT    NOT NULL,
+    etapa           TEXT    NOT NULL DEFAULT 'novo_contato' CHECK (etapa IN
+                    ('novo_contato', 'atendimento_iniciado', 'orcamento_enviado', 'negociacao', 'aguardando_pagamento', 'venda_confirmada', 'oportunidade_perdida')),
+    valor_centavos  INTEGER NOT NULL DEFAULT 0 CHECK (valor_centavos >= 0),
+    origem          TEXT    NOT NULL DEFAULT 'outro' CHECK (origem IN ('site', 'whatsapp', 'telefone', 'indicacao', 'redes_sociais', 'outro')),
+    destino_id      INTEGER REFERENCES destinos(id) ON DELETE SET NULL,
+    orcamento_id    INTEGER REFERENCES orcamentos(id) ON DELETE SET NULL,
+    reserva_id      INTEGER REFERENCES reservas(id) ON DELETE SET NULL,
+    motivo_perda    TEXT,
+    responsavel_id  INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    criado_em       TEXT    NOT NULL DEFAULT (datetime('now')),
+    atualizado_em   TEXT    NOT NULL DEFAULT (datetime('now')),
+    fechado_em      TEXT
+);
+CREATE TABLE IF NOT EXISTS crm_historico (
+    id              INTEGER PRIMARY KEY,
+    oportunidade_id INTEGER NOT NULL REFERENCES crm_oportunidades(id) ON DELETE CASCADE,
+    de_etapa        TEXT,
+    para_etapa      TEXT    NOT NULL,
+    autor_id        INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,   -- NULL = movido automaticamente por orçamento, reserva ou pagamento
+    criado_em       TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS crm_contatos (
+    id              INTEGER PRIMARY KEY,
+    cliente_id      INTEGER NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    oportunidade_id INTEGER REFERENCES crm_oportunidades(id) ON DELETE SET NULL,
+    tipo            TEXT    NOT NULL DEFAULT 'contato' CHECK (tipo IN ('contato', 'atendimento')),   -- atendimento = suporte e pós-venda
+    canal           TEXT    NOT NULL CHECK (canal IN ('telefone', 'whatsapp', 'email', 'presencial', 'site', 'outro')),
+    resumo          TEXT    NOT NULL,
+    autor_id        INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    criado_em       TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS crm_lembretes (
+    id              INTEGER PRIMARY KEY,
+    cliente_id      INTEGER NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    oportunidade_id INTEGER REFERENCES crm_oportunidades(id) ON DELETE SET NULL,
+    titulo          TEXT    NOT NULL,
+    vencimento      TEXT    NOT NULL,
+    feito           INTEGER NOT NULL DEFAULT 0 CHECK (feito IN (0, 1)),
+    responsavel_id  INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    criado_em       TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_crm_op_cliente ON crm_oportunidades(cliente_id);
+CREATE INDEX IF NOT EXISTS idx_crm_op_etapa ON crm_oportunidades(etapa);
+CREATE INDEX IF NOT EXISTS idx_crm_contatos_cliente ON crm_contatos(cliente_id, criado_em);
+CREATE INDEX IF NOT EXISTS idx_crm_lembretes ON crm_lembretes(feito, vencimento);

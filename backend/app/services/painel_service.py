@@ -7,7 +7,7 @@ from werkzeug.security import generate_password_hash
 from ..db import conexao, transacao
 from ..errors import Conflito, ErroValidacao, NaoEncontrado, SemPermissao
 from ..validators import Validador, data_iso, hoje
-from . import auth_service, cliente_service, pagamento_service, reserva_service
+from . import auth_service, cliente_service, crm_service, pagamento_service, reserva_service
 
 # (id, rótulo, perfis que veem, perfis que alteram). O atendente consulta o cadastro e atende; o admin faz tudo.
 SECOES = [
@@ -22,13 +22,14 @@ SECOES = [
     ('promocoes', 'Promoções', ('admin',), ('admin',)),
     ('fornecedores', 'Fornecedores', ('admin',), ('admin',)),
     ('atendimento', 'Atendimento', ('atendente', 'admin'), ('atendente', 'admin')),
+    ('crm', 'CRM', ('atendente', 'admin'), ('atendente', 'admin')),
     ('relatorios', 'Relatórios', ('admin',), ()),
     ('usuarios', 'Usuários', ('admin',), ('admin',)),
     ('configuracoes', 'Configurações', ('admin',), ('admin',)),
 ]
 SECAO = {s[0]: s for s in SECOES}
 # Operações destrutivas ou de cadastro dentro de seções que o atendente também edita continuam só do admin.
-SO_ADMIN = {'reservas': ('criar', 'excluir'), 'orcamentos': ('excluir',), 'atendimento': ('excluir',)}
+SO_ADMIN = {'reservas': ('criar', 'excluir'), 'orcamentos': ('excluir',), 'atendimento': ('excluir',), 'crm': ('excluir',)}
 
 
 def menu(usuario):
@@ -151,8 +152,9 @@ def atualizar_cliente(cid, dados):
 
 def excluir_cliente(cid):
     c = obter_cliente(cid)
-    if c['reservas'] or c['orcamentos'] or c['solicitacoes']:
-        raise Conflito('Este cliente tem reservas, pedidos ou atendimentos. Desative a conta em vez de excluir.')
+    crm = conexao().execute('SELECT (SELECT COUNT(*) FROM crm_oportunidades WHERE cliente_id = ?) + (SELECT COUNT(*) FROM crm_contatos WHERE cliente_id = ?)', (cid, cid)).fetchone()[0]
+    if c['reservas'] or c['orcamentos'] or c['solicitacoes'] or crm:
+        raise Conflito('Este cliente tem reservas, pedidos, atendimentos ou histórico no CRM. Desative a conta em vez de excluir.')
     with transacao() as con:
         con.execute('DELETE FROM recuperacoes_senha WHERE usuario_id = ?', (c['usuario_id'],))
         con.execute('DELETE FROM usuarios WHERE id = ?', (c['usuario_id'],))  # clientes sai junto (ON DELETE CASCADE)
@@ -178,6 +180,7 @@ def excluir_reserva(rid):
             for i in r['itens']:  # devolve as vagas como no cancelamento
                 if i['saida_id'] is not None:
                     con.execute('UPDATE saidas SET vagas_disponiveis = vagas_disponiveis + ? WHERE id = ?', (r['pessoas'], i['saida_id']))
+        crm_service.ao_excluir_reserva(con, rid)
         con.execute('UPDATE orcamentos SET reserva_id = NULL WHERE reserva_id = ?', (rid,))
         con.execute('UPDATE solicitacoes SET reserva_id = NULL WHERE reserva_id = ?', (rid,))
         con.execute('DELETE FROM documentos WHERE reserva_id = ?', (rid,))

@@ -10,7 +10,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from ..db import conexao, transacao
 from ..errors import Conflito, ErroValidacao, NaoAutenticado, NaoEncontrado
 from ..validators import Validador, data_iso, hoje
-from . import orcamento_service, reserva_service
+from . import crm_service, orcamento_service, reserva_service
 
 ASSUNTOS = ('duvida', 'alteracao', 'cancelamento', 'pagamento', 'outro')
 AVISO_DEMO = 'Documento demonstrativo, sem valor fiscal ou comercial.'
@@ -190,6 +190,7 @@ def vincular_orcamento(usuario, dados):
         if not o or o['cliente_id'] not in (None, cid):
             raise NaoEncontrado('Não achamos um pedido com esse número e telefone.')
         con.execute('UPDATE orcamentos SET cliente_id = ? WHERE id = ?', (cid, o['id']))
+        crm_service.registrar_orcamento(con, o['id'])
     return {'id': o['id']}
 
 
