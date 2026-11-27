@@ -69,8 +69,8 @@ try:
         pg.locator('tr:has-text("Zeca Teste")').get_by_role('button', name='Excluir').click(); pg.wait_for_function("!document.querySelector('.adm-secao').textContent.includes('Zeca Teste')")
 
         # 3) promoção, fornecedor e usuário da equipe
-        ir(pg, 'promocoes'); pg.click('text=Nova promoção')
-        salvar(pg, titulo='Promo Teste', codigo='teste30', desconto=30, inicio='2026-12-01', fim='2026-12-31')
+        ir(pg, 'promocoes'); pg.click('text=Nova campanha')
+        salvar(pg, titulo='Promo Teste', codigo='teste30', desconto_tipo='percentual', desconto=30, inicio='2026-12-01', fim='2026-12-31')
         pg.wait_for_selector('tr:has-text("TESTE30")'); pg.locator('tr:has-text("TESTE30")').get_by_role('button', name='Excluir').click(); pg.wait_for_function("!document.querySelector('.adm-secao').textContent.includes('TESTE30')")
         ir(pg, 'fornecedores'); pg.click('text=Novo fornecedor')
         salvar(pg, nome='Fornecedor Teste (fictício)', categoria='passeios', contato='Zé', telefone='85930001111', email='f@teste.example', cidade='Fortaleza'); pg.wait_for_selector('tr:has-text("Fornecedor Teste")')

@@ -144,7 +144,7 @@ Todas as respostas são JSON. Erros seguem sempre `{"erro": {"codigo", "mensagem
 | GET · POST · PATCH · DELETE `/api/painel/clientes` · `/usuarios` | equipe / admin | Cadastro de clientes e da equipe |
 | POST · DELETE `/api/painel/reservas` · `/orcamentos` · `/solicitacoes` | equipe / admin | Cadastro e exclusão feitos pelo painel |
 | PATCH `/api/painel/financeiro/<id>` · GET · PUT `/api/painel/configuracoes` | admin | Compensar, recusar ou estornar pagamento; dados da agência |
-| `/api/admin/servicos/fornecedores` · `/promocoes` | admin | CRUD genérico (mesmo motor dos serviços) |
+| `/api/admin/servicos/fornecedores` | admin | CRUD genérico (mesmo motor dos serviços) |
 | POST `/api/auth/recuperar` · `/api/auth/redefinir` | público | Código de recuperação (hash, 30 min, uso único, 5 tentativas) e nova senha |
 | GET `/api/cliente/painel` · GET/PATCH `/api/cliente/perfil` · POST `/api/cliente/senha` | cliente | Painel e dados do próprio cliente |
 | GET `/api/cliente/roteiro/<reserva>/<pacote>` | cliente | Roteiro da viagem (404 se a reserva não é dele) |
@@ -188,12 +188,19 @@ Rotas em `/api/painel/crm/*` (resumo, funil, oportunidades, clientes e ficha, co
 
 Uma tabela, `lancamentos`: `tipo` (receber, pagar, desconto), `categoria`, `valor_centavos`, `competencia`, `vencimento`, `pago_em`, `status` (aberto, pago, cancelado; vencido e pendente são calculados), vínculos opcionais (cliente, pacote, reserva, responsável, fornecedor) e `grupo/parcela/parcelas` para parcelamentos. Um CHECK garante que pago e `pago_em` andam juntos. `financeiro_service` calcula indicadores, gráficos, fluxo e relatórios em memória a partir de `listar` (até 1000 linhas por consulta); `financeiro_export` gera Excel (openpyxl) e PDF (ReportLab, mesmo cabeçalho do PDF da proposta). `sincronizar_reserva` é chamado onde o CRM também é: criação e mudança de status da reserva, pagamento, estorno, exclusão e conversão de proposta. Atalhos: uma venda parcelada é baixada à mão, parcela por parcela; o estorno manual de um pagamento reabre a venda sem gerar reembolso; o banco antigo ganha os lançamentos a partir das reservas existentes.
 
+## Marketing: tabelas e regras
+
+`campanhas` (tipo, título, código opcional e único, `desconto_tipo`/`desconto_valor`, `minimo_centavos`, `teto_centavos`, período, `limite_uso`/`usos`, escopo por `pacote_id` ou `destino_id`, `banner`, `publica`, `status` rascunho/publicada/encerrada) e `campanha_eventos` (visualização, solicitação, conversão; os reais apontam para o pedido e há um índice único por tipo e pedido). `orcamentos` ganhou `campanha_id`, `cupom_codigo` e `desconto_centavos`. Valores em centavos no banco e em reais na API.
+
+`marketing_service` concentra tudo: `_situacao` calcula ativa/agendada/esgotada/expirada; `cupom` valida o código; `avaliar` calcula o desconto de um total para um pacote/destino; `reservar_uso` faz `UPDATE ... WHERE usos < limite_uso` (atômico) e `devolver_uso` desfaz se o pedido falhar. `simulador_service` chama `cupom` e `avaliar` e nunca confia no desconto vindo do navegador. `orcamento_service` registra a conversão quando o pedido vira `fechado` (mesmo ponto onde o CRM é sincronizado). Rotas: `/api/promocoes` e `/api/promocoes/visualizacoes` (públicas, a segunda limitada por IP) e `/api/painel/marketing/...` (seção `promocoes`, só administrador). O antigo cadastro simples de promoções (`/api/admin/servicos/promocoes`) foi substituído; as linhas existentes de bancos antigos viram campanhas do tipo cupom na migração (`seed.completar_marketing`).
+
 ## Testes
 
-- `backend/tests` (131 testes): catálogo, destinos (filtros, rascunho x publicado, administração, migração, cópia estática em dia), consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
+- `backend/tests` (141 testes): catálogo, destinos (filtros, rascunho x publicado, administração, migração, cópia estática em dia), consistência dos dados com o `index.html`, autenticação, bloqueio de login, permissões por papel, validações, reservas, combos, vagas, cancelamento, pagamentos, orçamentos (status, filtros, consulta, limite no banco, migração, reserva) e acesso a arquivos.
 - `backend/tests/test_crm.py`: cadastro e classificação, funil acompanhando pedido, reserva e pagamento, perda com motivo, lembretes, conversão e permissões. `tests/test_crm_live.py` percorre o CRM no navegador.
 - `backend/tests/test_propostas.py`: total e validação, status e histórico, expiração, conversão em reserva, fases e CRM, PDF e permissões. `tests/test_propostas_live.py` percorre lista, editor, PDF e conversão no navegador.
 - `backend/tests/test_financeiro.py`: indicadores, filtros, baixa/estorno, parcelamento, integração com reservas, fluxo, exportação e permissões. `tests/test_financeiro_live.py` percorre as abas, filtros, exportações e o celular.
+- `backend/tests/test_marketing.py`: ciclo da campanha, validações, cupom no simulador (teto, fixo, mínimo, escopo, vencido, esgotado), limite de uso e devolução quando o pedido falha, conversão contada uma vez, visualizações só de campanha pública e permissões. `tests/test_marketing_live.py` percorre banner, página Promoções, cupom no simulador, painel (criar, publicar, encerrar), indicadores e celular.
 - `tests/test_site.py`: front-end no navegador (busca, ordem, planos, combos, popups, reserva).
 
 Testes de navegador (Playwright, da raiz do projeto): `python3 -I tests/test_site.py` (site sem servidor) e `python3 -I tests/test_servicos_live.py` (sobe o servidor e percorre pedido → resposta da equipe → acompanhamento → reserva).

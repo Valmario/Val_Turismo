@@ -5,7 +5,7 @@ from backend.app.validators import hoje
 ADMIN_SO = [('get', '/api/painel/financeiro'), ('get', '/api/painel/relatorios/vendas'), ('get', '/api/painel/usuarios'), ('get', '/api/painel/configuracoes'),
             ('post', '/api/painel/clientes'), ('post', '/api/painel/reservas'), ('delete', '/api/painel/orcamentos/1'), ('delete', '/api/painel/solicitacoes/1'),
             ('delete', '/api/painel/clientes/1'), ('put', '/api/painel/configuracoes'), ('post', '/api/painel/usuarios'), ('get', '/api/admin/servicos/fornecedores'),
-            ('get', '/api/admin/servicos/promocoes'), ('patch', '/api/painel/financeiro/1')]
+            ('get', '/api/painel/marketing/campanhas'), ('patch', '/api/painel/financeiro/1')]
 
 
 def test_menu_e_permissoes_por_perfil(como, anonimo):
@@ -125,7 +125,7 @@ def test_configuracoes(como):
     assert adm.put('/api/painel/configuracoes', json={'telefone': ''}).status_code == 422
 
 
-def test_fornecedores_e_promocoes(como):
+def test_fornecedores(como):
     adm = como('admin')
     forn = {'nome': 'Rede Teste Hotéis (fictícia)', 'categoria': 'hospedagem', 'contato': 'Zé', 'telefone': '(85) 93000-9999', 'email': 'rede@teste.example', 'cidade': 'Fortaleza'}
     f = adm.post('/api/admin/servicos/fornecedores', json=forn)
@@ -134,17 +134,7 @@ def test_fornecedores_e_promocoes(como):
     assert adm.post('/api/admin/servicos/fornecedores', json={**forn, 'nome': 'Outra', 'categoria': 'xx'}).status_code == 422
     assert adm.patch(f"/api/admin/servicos/fornecedores/{f.json['id']}", json={'ativo': False}).json['ativo'] is False
     assert adm.delete(f"/api/admin/servicos/fornecedores/{f.json['id']}", json={}).status_code == 200
-    ini, fim = hoje().isoformat(), (hoje() + timedelta(days=10)).isoformat()
-    promo = {'titulo': 'Teste de verão', 'codigo': 'teste25', 'desconto': 25, 'inicio': ini, 'fim': fim, 'pacote_slug': 'jericoacoara'}
-    p = adm.post('/api/admin/servicos/promocoes', json=promo)
-    assert p.status_code == 201 and p.json['codigo'] == 'TESTE25' and p.json['vigente'] is True and p.json['pacote_slug'] == 'jericoacoara'
-    assert adm.post('/api/admin/servicos/promocoes', json=promo).status_code == 409
-    assert adm.post('/api/admin/servicos/promocoes', json={**promo, 'codigo': 'OUTRO1', 'desconto': 80}).status_code == 422
-    assert adm.post('/api/admin/servicos/promocoes', json={**promo, 'codigo': 'OUTRO2', 'fim': '2020-01-01'}).status_code == 422
-    assert adm.post('/api/admin/servicos/promocoes', json={**promo, 'codigo': 'OUTRO3', 'pacote_slug': 'nao-existe'}).status_code == 422
-    todos = adm.patch(f"/api/admin/servicos/promocoes/{p.json['id']}", json={'pacote_slug': None, 'desconto': 30}).json
-    assert todos['pacote_slug'] is None and todos['desconto'] == 30
-    assert adm.delete(f"/api/admin/servicos/promocoes/{p.json['id']}", json={}).status_code == 200
+    assert adm.get('/api/admin/servicos/promocoes').status_code == 404  # promoções agora são campanhas de marketing (test_marketing.py)
 
 
 def test_excluir_pedido_e_solicitacao_e_cadastro_pela_equipe(como):

@@ -147,25 +147,14 @@ FORNECEDORES = [  # (nome, categoria, contato, telefone, e-mail, cidade, observa
     ('Trans Litoral Turismo (fictícia)', 'transporte', 'Edna Moura', '85930000007', 'fretamento@translitoral.example', 'Fortaleza', 'Ônibus executivo 44 lugares e vans de 15.'),
     ('Seguro Viagem Demo (fictício)', 'outro', 'Caio Ramos', '11930000008', 'parcerias@segurodemo.example', 'São Paulo', 'Apólice demonstrativa; sem cobertura real.'),
 ]
-PROMOCOES = [  # (título, código, desconto, início e fim em dias a partir de hoje, pacote ou None, descrição)
-    ('Verão nos Lençóis', 'VERAO10', 10, -20, 40, 'lencois-maranhenses', 'Dez por cento em saídas de dezembro a fevereiro (demonstrativa).'),
-    ('Semana do Nordeste', 'NORDESTE15', 15, -5, 25, None, 'Quinze por cento em pacotes do Nordeste (demonstrativa).'),
-    ('Lua de mel em Gramado', 'GRAMADO20', 20, 10, 70, 'gramado', 'Casais com saída em julho (demonstrativa).'),
-    ('Black Val', 'BLACKVAL', 25, -90, -60, None, 'Campanha encerrada, mantida para consulta.'),
-    ('Família em viagem', 'FAMILIA10', 10, -30, 60, None, 'Mais 10% para grupos de 4 pessoas ou mais (demonstrativa).'),
-]
 NOMES_DEMO = ['Marina Costa', 'Rafael Lima', 'Júlia Souza', 'Pedro Alves', 'Camila Rocha', 'Lucas Prado', 'Helena Matos', 'Tiago Brandão']
 CIDADES_DEMO = ['Fortaleza', 'Caucaia', 'Maracanaú', 'Eusébio', 'Aquiraz', 'Sobral', 'Juazeiro do Norte', 'Pacatuba']
 
 
 def completar_painel(con):
-    """Fornecedores, promoções e um ano de movimento FICTÍCIO (clientes, reservas, pagamentos, pedidos e atendimentos) para os gráficos do painel."""
+    """Fornecedores e um ano de movimento FICTÍCIO (clientes, reservas, pagamentos, pedidos e atendimentos) para os gráficos do painel."""
     for f in FORNECEDORES:
         con.execute('INSERT OR IGNORE INTO fornecedores (nome, categoria, contato, telefone, email, cidade, observacoes) VALUES (?,?,?,?,?,?,?)', f)
-    pacotes = {r['slug']: r['id'] for r in con.execute('SELECT slug, id FROM pacotes')}
-    for titulo, codigo, desc, ini, fim, slug, texto in PROMOCOES:
-        con.execute('INSERT OR IGNORE INTO promocoes (titulo, codigo, desconto_percentual, inicio, fim, pacote_id, descricao) VALUES (?,?,?,?,?,?,?)',
-                    (titulo, codigo, desc, (hoje() + timedelta(days=ini)).isoformat(), (hoje() + timedelta(days=fim)).isoformat(), pacotes.get(slug), texto))
     if con.execute("SELECT COUNT(*) FROM usuarios WHERE email LIKE '%@demo.valturismo.example'").fetchone()[0]:
         return  # o movimento fictício só é criado uma vez
     rnd = random.Random(2026)
@@ -416,3 +405,58 @@ def completar_financeiro(con):
             venc = date(y, m + 1, d).isoformat()
             novo('receber', 'receita_extra', desc, valor, ini.isoformat(), venc, venc if venc <= h.isoformat() and not (k == 0 and 'Taxa' in desc) else None, 'pix')
     con.commit()
+
+
+CAMPANHAS = [  # campos de marketing_service + datas em dias a partir de hoje; tudo fictício
+    dict(tipo='promocao', titulo='Verão nos Lençóis', codigo='VERAO10', desconto_tipo='percentual', desconto_valor=10, ini=-20, fim=40, pacote='lencois-maranhenses', banner=1, cor='azul',
+         descricao='Dez por cento em saídas de dezembro a fevereiro (demonstrativa).'),
+    dict(tipo='cupom', titulo='Semana do Nordeste', codigo='NORDESTE15', desconto_tipo='percentual', desconto_valor=15, teto=60000, minimo=150000, ini=-5, fim=25, limite=200, banner=1, cor='laranja',
+         descricao='Quinze por cento em qualquer viagem a partir de R$ 1.500, com desconto de até R$ 600 (demonstrativa).'),
+    dict(tipo='sazonal', titulo='Lua de mel em Gramado', codigo='GRAMADO20', desconto_tipo='percentual', desconto_valor=20, ini=10, fim=70, destino='gramado', banner=1, cor='roxo',
+         descricao='Campanha de inverno para casais em Gramado, com início na semana que vem (demonstrativa).'),
+    dict(tipo='cupom', titulo='Black Val', codigo='BLACKVAL', desconto_tipo='percentual', desconto_valor=25, ini=-90, fim=-60, status='encerrada',
+         descricao='Campanha encerrada, mantida para consulta.'),
+    dict(tipo='cupom', titulo='Família em viagem', codigo='FAMILIA10', desconto_tipo='percentual', desconto_valor=10, minimo=300000, ini=-30, fim=60,
+         descricao='Dez por cento em viagens de R$ 3.000 ou mais, pensadas para grupos de 4 pessoas ou mais (demonstrativa).'),
+    dict(tipo='relampago', titulo='Relâmpago de sexta', codigo='RELAMPAGO30', desconto_tipo='percentual', desconto_valor=30, teto=40000, ini=-1, fim=2, limite=30, banner=1, cor='roxo',
+         descricao='Trinta por cento por poucos dias, com desconto de até R$ 400 e só 30 usos (demonstrativa).'),
+    dict(tipo='sazonal', titulo='Natal em Jericoacoara', codigo='NATAL150', desconto_tipo='fixo', desconto_valor=15000, ini=-10, fim=35, destino='jericoacoara', cor='verde',
+         descricao='R$ 150 de desconto em viagens a Jericoacoara para passar o fim de ano na praia (demonstrativa).'),
+    dict(tipo='destaque', titulo='Maragogi em destaque', ini=-10, fim=60, pacote='maragogi', cor='azul', descricao='As piscinas naturais de Maragogi são o destaque da temporada (demonstrativa).'),
+    dict(tipo='promocao', titulo='Carnaval em Salvador', codigo='SALVADOR12', desconto_tipo='percentual', desconto_valor=12, ini=55, fim=85, destino='salvador', status='rascunho',
+         descricao='Rascunho de campanha de carnaval, ainda não publicada (demonstrativa).'),
+    dict(tipo='cupom', titulo='Boas-vindas', codigo='BEMVINDO100', desconto_tipo='fixo', desconto_valor=10000, minimo=80000, ini=-60, fim=120, limite=100, publica=0,
+         descricao='Cupom privado para o primeiro pedido, enviado por e-mail (demonstrativo).'),
+]
+
+
+def completar_marketing(con, promocoes_antigas, demo):
+    """Banco antigo: as promoções simples viram campanhas do tipo cupom. Com `demo`, cria as campanhas fictícias e o movimento (eventos) delas."""
+    if promocoes_antigas:
+        con.execute("""INSERT OR IGNORE INTO campanhas (tipo, titulo, descricao, codigo, desconto_tipo, desconto_valor, inicio, fim, pacote_id, status)
+                       SELECT 'cupom', titulo, descricao, codigo, 'percentual', desconto_percentual, inicio, fim, pacote_id, CASE WHEN ativo = 1 THEN 'publicada' ELSE 'encerrada' END FROM promocoes""")
+    if not demo:
+        return
+    pacotes = {r['slug']: r['id'] for r in con.execute('SELECT slug, id FROM pacotes')}
+    destinos = {r['slug']: r['id'] for r in con.execute('SELECT slug, id FROM destinos')}
+    dia = lambda n: (hoje() + timedelta(days=n)).isoformat()
+    for c in CAMPANHAS:
+        con.execute("""INSERT OR IGNORE INTO campanhas (tipo, titulo, descricao, codigo, desconto_tipo, desconto_valor, minimo_centavos, teto_centavos, inicio, fim, limite_uso,
+                       pacote_id, destino_id, banner, banner_cor, publica, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (c['tipo'], c['titulo'], c['descricao'], c.get('codigo'), c.get('desconto_tipo', 'nenhum'), c.get('desconto_valor', 0), c.get('minimo', 0), c.get('teto'), dia(c['ini']), dia(c['fim']),
+                     c.get('limite'), pacotes.get(c.get('pacote')), destinos.get(c.get('destino')), c.get('banner', 0), c.get('cor', 'azul'), c.get('publica', 1), c.get('status', 'publicada')))
+    rnd = random.Random(2026)
+    sem_movimento = "SELECT * FROM campanhas WHERE status != 'rascunho' AND inicio <= ? AND NOT EXISTS (SELECT 1 FROM campanha_eventos e WHERE e.campanha_id = campanhas.id)"
+    for c in con.execute(sem_movimento, (hoje().isoformat(),)).fetchall():
+        ini, fim = date.fromisoformat(c['inicio']), min(date.fromisoformat(c['fim']), hoje())
+        dias = (fim - ini).days + 1
+        vistas = dias * rnd.randint(10, 35) if c['publica'] else 0
+        pedidos = max(int(max(vistas, dias * 12) * rnd.uniform(.03, .08)), 3)
+        if c['limite_uso']:
+            pedidos = min(pedidos, int(c['limite_uso'] * .8))
+        convertidos = int(pedidos * rnd.uniform(.2, .45))
+        linhas = [(c['id'], t, f"{(ini + timedelta(days=rnd.randrange(dias))).isoformat()} {rnd.randint(8, 22):02d}:{rnd.randint(0, 59):02d}:00")
+                  for t, n in (('visualizacao', vistas), ('solicitacao', pedidos), ('conversao', convertidos)) for _ in range(n)]
+        con.executemany('INSERT INTO campanha_eventos (campanha_id, tipo, quando) VALUES (?,?,?)', linhas)
+        if c['codigo']:
+            con.execute('UPDATE campanhas SET usos = ? WHERE id = ?', (pedidos, c['id']))

@@ -2,7 +2,7 @@ from flask import Blueprint, jsonify, request
 
 from ..security import usuario_atual
 from ..security import corpo_json
-from ..services import catalogo_service as cat, destino_service as dest, simulador_service as sim, servico_busca_service as sb
+from ..services import catalogo_service as cat, destino_service as dest, simulador_service as sim, servico_busca_service as sb, marketing_service as mkt
 
 bp = Blueprint('catalogo', __name__, url_prefix='/api')
 
@@ -53,6 +53,16 @@ def simulacao():
 @bp.post('/simulacao/orcamento')  # público, com o mesmo limite por IP dos demais pedidos de orçamento
 def simulacao_orcamento():
     return jsonify(sim.solicitar(corpo_json())), 201
+
+
+@bp.get('/promocoes')  # público: só campanhas publicadas, listadas e dentro do período
+def promocoes():
+    return jsonify(mkt.publicas(request.args.get('destino'), request.args.get('tipo')))
+
+
+@bp.post('/promocoes/visualizacoes')  # público: o site avisa quais campanhas o visitante viu
+def promocoes_vistas():
+    return jsonify(mkt.registrar_visualizacoes(corpo_json().get('ids')))
 
 
 @bp.get('/servicos/opcoes')

@@ -5,7 +5,7 @@ from flask import Blueprint, Response, jsonify, request
 
 from ..errors import ErroValidacao, SemPermissao
 from ..security import corpo_json, exigir_usuario
-from ..services import crm_service as crm, orcamento_service, painel_service as ps, proposta_service as propostas, proposta_pdf, financeiro_service as fin, financeiro_export
+from ..services import crm_service as crm, orcamento_service, painel_service as ps, proposta_service as propostas, proposta_pdf, financeiro_service as fin, financeiro_export, marketing_service as mkt
 
 bp = Blueprint('painel', __name__, url_prefix='/api/painel')
 
@@ -417,3 +417,48 @@ def fin_exportar(u, nome, formato):
     tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' if formato == 'xlsx' else 'application/pdf'
     dados = financeiro_export.xlsx(r) if formato == 'xlsx' else financeiro_export.pdf(r)
     return Response(dados, mimetype=tipo, headers={'Content-Disposition': f'attachment; filename=financeiro-{nome}.{formato}'})
+
+
+# ---- marketing e promoções (só administrador; a seção `promocoes` de SECOES manda) ----
+@bp.get('/marketing/campanhas')
+@secao('promocoes')
+def mkt_listar(u):
+    a = request.args
+    return jsonify(mkt.listar(a.get('status'), a.get('tipo'), a.get('q')))
+
+
+@bp.get('/marketing/indicadores')
+@secao('promocoes')
+def mkt_indicadores(u):
+    return jsonify(mkt.indicadores(request.args.get('de'), request.args.get('ate')))
+
+
+@bp.post('/marketing/campanhas')
+@secao('promocoes', 'editar')
+def mkt_criar(u):
+    return jsonify(mkt.criar(corpo_json())), 201
+
+
+@bp.patch('/marketing/campanhas/<int:cid>')
+@secao('promocoes', 'editar')
+def mkt_atualizar(u, cid):
+    return jsonify(mkt.atualizar(cid, corpo_json()))
+
+
+@bp.post('/marketing/campanhas/<int:cid>/publicar')
+@secao('promocoes', 'editar')
+def mkt_publicar(u, cid):
+    return jsonify(mkt.publicar(cid))
+
+
+@bp.post('/marketing/campanhas/<int:cid>/encerrar')
+@secao('promocoes', 'editar')
+def mkt_encerrar(u, cid):
+    return jsonify(mkt.encerrar(cid))
+
+
+@bp.delete('/marketing/campanhas/<int:cid>')
+@secao('promocoes', 'editar')
+def mkt_excluir(u, cid):
+    mkt.excluir(cid)
+    return jsonify({'mensagem': 'Campanha excluída.'})

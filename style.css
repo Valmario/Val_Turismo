@@ -3842,3 +3842,42 @@ footer .footer-col .redes a{ display:inline-flex; align-items:center; gap:6px; }
     background: var(--btn-bg);
     color: var(--btn-text);
 }
+
+/* ---------- Marketing e promoções (banner, página de promoções, cupom no simulador) ---------- */
+[data-cor="azul"]{ --camp: #1d4ed8; --camp2: #122A57; }
+[data-cor="laranja"]{ --camp: #c2410c; --camp2: #7c2d12; }
+[data-cor="verde"]{ --camp: #15803d; --camp2: #14532d; }
+[data-cor="roxo"]{ --camp: #6d28d9; --camp2: #3b0f8c; }
+.camp-banner{ position:relative; }
+.camp-slide{ background:linear-gradient(100deg, var(--camp2), var(--camp)); color:#fff; }
+.camp-slide-in{ display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:14px; padding-bottom:14px; }
+.camp-slide-in strong{ display:block; font-size:20px; margin:4px 0 2px; }
+.camp-slide-in p{ margin:0; font-size:15px; max-width:70ch; }
+.camp-selo{ display:inline-block; padding:2px 10px; border-radius:20px; background:rgba(255,255,255,.2); font-size:12px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; }
+.camp-cta{ flex:none; padding:10px 22px; border-radius:30px; background:#fff; color:#122A57; font-weight:700; text-decoration:none; }
+.camp-cta:hover, .camp-cta:focus-visible{ background:#ffedd5; }
+.camp-pontos{ position:absolute; bottom:4px; left:50%; transform:translateX(-50%); display:flex; gap:2px; }
+.camp-pontos button{ width:24px; height:24px; border:0; background:none; cursor:pointer; padding:0; display:grid; place-items:center; }
+.camp-pontos button::before{ content:""; width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.5); }
+.camp-pontos button[aria-current="true"]::before{ background:#fff; }
+.camp-pagina{ flex-direction:column; align-items:stretch; }
+.camp-grupo{ margin:24px 0; }
+.camp-grupo h2{ margin-bottom:14px; }
+.camp-topo{ display:flex; flex-direction:column; gap:6px; padding:14px 16px; background:linear-gradient(100deg, var(--camp2), var(--camp)); color:#fff; }
+.camp-topo strong{ font-size:24px; line-height:1.1; }
+.camp-topo .camp-selo{ align-self:flex-start; }
+.camp-info{ font-size:14px; margin:0; }
+.camp-fim{ font-weight:700; color:var(--accent); margin:4px 0 0; }
+.camp-codigo{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px; padding-top:10px; border-top:1px dashed var(--line); }
+.camp-codigo code{ padding:6px 10px; border:1px dashed var(--accent); border-radius:8px; font-size:16px; font-weight:700; letter-spacing:.06em; }
+.camp-codigo .btn-borda{ padding:6px 14px; font-size:14px; }
+.camp-codigo a{ font-size:14px; color:var(--accent); font-weight:700; }
+.camp-alvo{ outline:3px solid var(--laranja); outline-offset:2px; }
+.sim-cupom{ margin:0 0 6px; font-weight:700; color:#15803d; }
+.sim-cupom strong{ font-size:20px; }
+.sim-cupom-nao{ font-weight:400; color:#b45309; font-size:14px; }
+:root[data-tema="escuro"] .sim-cupom{ color:#86efac; }
+:root[data-tema="escuro"] .sim-cupom-nao{ color:#fdba74; }
+@media (max-width:640px){ .camp-slide-in{ flex-direction:column; align-items:flex-start; padding-bottom:26px; } }
+@media (prefers-reduced-motion:reduce){ .camp-banner *{ transition:none; } }
+#camp-grupos, .camp-grupo{ width:100%; }

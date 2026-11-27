@@ -72,6 +72,8 @@ Painel administrativo, CRM e propostas comerciais:
 
 ![Financeiro demonstrativo](./val-turismo-financeiro.png)
 
+![Marketing: campanhas e indicadores](./val-turismo-marketing-painel.png)
+
 [Assistir ao vídeo do projeto (1 min)](./val-turismo.mp4)
 
 Os prints, o GIF e o vídeo são gerados do projeto como ele está: `python3 -I tools/gerar_midia.py` (precisa de Chrome, Playwright, Pillow e ffmpeg). Refaça sempre que o visual mudar.
@@ -110,9 +112,9 @@ O catálogo mostra 4 pacotes por página (filtro, busca e ordem valem para todas
 
 ## Painel administrativo
 
-Página `admin.html` (login só para a equipe; também há link em "Minha conta"). Menu lateral com 15 seções (as 14 pedidas mais o **CRM**): **Dashboard** (clientes, reservas, orçamentos pendentes, pacotes, faturamento simulado, destinos mais procurados, pacotes mais vendidos e gráficos mensais em SVG), **Clientes**, **Destinos**, **Pacotes** (com saídas e roteiro), **Serviços** (voos, hotéis, veículos e documentos), **Reservas**, **Orçamentos**, **Financeiro** (compensar boleto, recusar, estornar), **Promoções**, **Fornecedores**, **Atendimento**, **Relatórios** (vendas, financeiro, clientes, orçamentos e pacotes; CSV e impressão), **Usuários** (equipe) e **Configurações**. Cada seção consulta, cadastra, edita e exclui de verdade no banco SQLite.
+Página `admin.html` (login só para a equipe; também há link em "Minha conta"). Menu lateral com 15 seções (as 14 pedidas mais o **CRM**): **Dashboard** (clientes, reservas, orçamentos pendentes, pacotes, faturamento simulado, destinos mais procurados, pacotes mais vendidos e gráficos mensais em SVG), **Clientes**, **Destinos**, **Pacotes** (com saídas e roteiro), **Serviços** (voos, hotéis, veículos e documentos), **Reservas**, **Orçamentos**, **Financeiro** (compensar boleto, recusar, estornar), **Marketing** (campanhas e cupons), **Fornecedores**, **Atendimento**, **Relatórios** (vendas, financeiro, clientes, orçamentos e pacotes; CSV e impressão), **Usuários** (equipe) e **Configurações**. Cada seção consulta, cadastra, edita e exclui de verdade no banco SQLite.
 
-**Permissões por perfil** (definidas em `painel_service.SECOES` e aplicadas na API, não só no menu): o *atendente* vê Dashboard, Clientes (consulta), Reservas (muda status), Orçamentos (responde e cadastra) e Atendimento (responde); só o *administrador* cadastra/exclui clientes, cria/exclui reservas, exclui pedidos e solicitações e acessa Destinos, Pacotes, Serviços, Financeiro, Promoções, Fornecedores, Relatórios, Usuários e Configurações. Regras de segurança: ninguém altera o próprio perfil nem exclui a própria conta; cliente com histórico só pode ser desativado; reserva paga precisa ser cancelada (estorna) antes de excluir.
+**Permissões por perfil** (definidas em `painel_service.SECOES` e aplicadas na API, não só no menu): o *atendente* vê Dashboard, Clientes (consulta), Reservas (muda status), Orçamentos (responde e cadastra) e Atendimento (responde); só o *administrador* cadastra/exclui clientes, cria/exclui reservas, exclui pedidos e solicitações e acessa Destinos, Pacotes, Serviços, Financeiro, Marketing, Fornecedores, Relatórios, Usuários e Configurações. Regras de segurança: ninguém altera o próprio perfil nem exclui a própria conta; cliente com histórico só pode ser desativado; reserva paga precisa ser cancelada (estorna) antes de excluir.
 
 Os gráficos usam dados fictícios gerados na primeira execução (8 clientes, 44 reservas ao longo de 12 meses, pagamentos, pedidos e atendimentos). Testes: `backend/tests/test_painel.py` e `python3 -I tests/test_admin_live.py`.
 
@@ -167,6 +169,19 @@ Seção **Financeiro** do painel (só administrador), para estudo: nenhum gatewa
 **Exportação:** cada aba e a aba Relatórios exportam **Excel (.xlsx, valores numéricos)** e **PDF** com a identidade da agência (`GET /api/painel/financeiro/exportar/<relatório>.<xlsx|pdf>`), além de CSV na tela. Relatórios: resumo (DRE simplificada), a receber, a pagar, descontos e reembolsos, comissões, parcelamentos e fluxo de caixa.
 
 **Dados fictícios:** ~170 lançamentos: vendas das reservas, 4 parcelamentos (um com parcela vencida), comissões de 5% em rodízio, descontos, reembolsos, onze meses de despesas e receitas extras, e atrasos de demonstração. Testes: `backend/tests/test_financeiro.py` e `python3 -I tests/test_financeiro_live.py`.
+
+## Marketing e promoções (demonstrativo)
+
+Seção **Marketing** do painel (só administrador) e página pública **Promoções** (`promocoes.html`). Tudo é fictício e roda no próprio banco: nenhuma ferramenta externa de marketing, nenhum rastreador.
+
+- **Campanhas** de cinco tipos: promoção, cupom de desconto, campanha sazonal, oferta relâmpago (no máximo 7 dias) e pacote em destaque. Cada uma tem início, encerramento, escopo (todos os pacotes, um pacote ou um destino), cor do banner e, se quiser, um **código de cupom**.
+- **Regras de desconto**: percentual (1 a 70%) com teto em reais, ou valor fixo; valor mínimo da viagem; **limite de utilização** (o último uso é consumido de forma atômica, então pedidos simultâneos não passam do limite); cupom privado (não aparece no site, só vale para quem sabe o código).
+- **Ciclo**: o administrador cria como *rascunho*, edita, **publica** e **encerra**. A situação mostrada (ativa, agendada, esgotada, expirada) é calculada pelas datas e pelo limite. Campanha já usada não é excluída: encerra-se, para manter o histórico.
+- **Site público**: banner rotativo na página inicial (campanhas marcadas para o banner; respeita "reduzir movimento"), página Promoções com filtros por tipo e destino, contagem regressiva nas ofertas relâmpago, botão de copiar o código e link "Usar no simulador".
+- **Cupom no simulador de orçamento**: campo opcional "Cupom de desconto". O desconto é calculado no servidor para cada pacote (percentual com teto, valor fixo, mínimo, escopo) e mostrado ao lado do total; cupom inexistente, encerrado, vencido, agendado ou esgotado devolve a razão. Ao pedir o orçamento, o uso é consumido e o pedido guarda o cupom e o desconto.
+- **Indicadores demonstrativos**: visualizações (o site avisa que o visitante viu a campanha, uma vez por visita), solicitações (pedidos feitos com o cupom) e conversões (pedido que fecha, contado uma única vez), com taxas, funil, gráficos por mês e desempenho por campanha. Os números da carga inicial são fictícios e se somam aos reais do uso do site.
+
+![Promoções no site](./val-turismo-marketing.png)
 
 ## CRM
 

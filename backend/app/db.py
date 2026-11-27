@@ -55,7 +55,8 @@ def iniciar(app):
         for t, col, ddl in (('clientes', 'data_nascimento', 'TEXT'), ('clientes', 'endereco', 'TEXT'), ('clientes', 'emergencia_nome', 'TEXT'),
                             ('clientes', 'emergencia_telefone', 'TEXT'), ('orcamentos', 'cliente_id', 'INTEGER REFERENCES clientes(id)'),
                             ('clientes', 'cpf', 'TEXT'), ('clientes', 'whatsapp', 'TEXT'), ('clientes', 'estado', 'TEXT'), ('clientes', 'preferencias', 'TEXT'), ('clientes', 'observacoes', 'TEXT'),
-                            ('crm_oportunidades', 'proposta_id', 'INTEGER')):
+                            ('crm_oportunidades', 'proposta_id', 'INTEGER'), ('orcamentos', 'campanha_id', 'INTEGER'), ('orcamentos', 'cupom_codigo', 'TEXT'),
+                            ('orcamentos', 'desconto_centavos', 'INTEGER')):
             if colunas(t) and col not in colunas(t):  # banco antigo: colunas novas da área do cliente
                 con.execute(f'ALTER TABLE {t} ADD COLUMN {col} {ddl}')
         roteiro_novo = not colunas('roteiro_itens')
@@ -63,6 +64,8 @@ def iniciar(app):
         crm_novo = not colunas('crm_oportunidades')  # banco antigo: as oportunidades nascem dos pedidos e reservas que já existem
         propostas_novo = not colunas('propostas')  # banco antigo: as propostas comerciais de demonstração
         financeiro_novo = not colunas('lancamentos')  # banco antigo: lançamentos nascem das reservas e pagamentos que já existem
+        marketing_novo = not colunas('campanhas')  # banco antigo: as promoções simples viram campanhas e ganham dados demonstrativos
+        promocoes_antigas = bool(colunas('promocoes'))
         servicos_novos = not colunas('voos')  # banco antigo: as tabelas de serviços nascem agora e recebem os dados demonstrativos
         con.executescript(SCHEMA.read_text(encoding='utf-8'))
         if refazer:
@@ -111,6 +114,10 @@ def iniciar(app):
             if app.config['SEED_DEMO'] and con.execute('SELECT 1 FROM usuarios LIMIT 1').fetchone():
                 from .seed import completar_financeiro
                 completar_financeiro(con)
+            con.commit()
+        if marketing_novo:
+            from .seed import completar_marketing
+            completar_marketing(con, promocoes_antigas, app.config['SEED_DEMO'] and bool(con.execute('SELECT 1 FROM usuarios LIMIT 1').fetchone()))
             con.commit()
         fechar()
     app.teardown_appcontext(fechar)

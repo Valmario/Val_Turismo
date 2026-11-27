@@ -19,7 +19,7 @@ SECOES = [
     ('reservas', 'Reservas', ('atendente', 'admin'), ('atendente', 'admin')),
     ('orcamentos', 'Orçamentos', ('atendente', 'admin'), ('atendente', 'admin')),
     ('financeiro', 'Financeiro', ('admin',), ('admin',)),
-    ('promocoes', 'Promoções', ('admin',), ('admin',)),
+    ('promocoes', 'Marketing', ('admin',), ('admin',)),
     ('fornecedores', 'Fornecedores', ('admin',), ('admin',)),
     ('atendimento', 'Atendimento', ('atendente', 'admin'), ('atendente', 'admin')),
     ('crm', 'CRM', ('atendente', 'admin'), ('atendente', 'admin')),

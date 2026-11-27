@@ -574,12 +574,76 @@ async function financeiroPagamentos(alvo, p) {
     await carregar();
 }
 
-function secaoPromocoes(alvo, p) {
-    crud(alvo, { titulo: 'Promoções', texto: 'Campanhas e cupons demonstrativos com período de validade. Elas ficam registradas aqui; o preço das reservas não usa o cupom.',
-        ...crudGenerico('promocoes', { novo: 'Nova promoção', nome: x => x.titulo, extras: alternar('promocoes') }), podeEditar: p.editar, podeExcluir: p.editar,
-        colunas: [['Promoção', x => x.titulo], ['Cupom', x => x.codigo], ['Desconto', x => `${x.desconto}%`], ['Validade', x => `${dataBR(x.inicio)} a ${dataBR(x.fim)}`], ['Pacote', x => x.pacote || 'Todos'], ['Situação', x => x.vigente ? selo('Vigente', 'ok') : selo(x.ativo ? 'Fora do período' : 'Inativa', 'aviso')]],
-        campos: [{ n: 'titulo', rotulo: 'Título' }, { n: 'codigo', rotulo: 'Código do cupom (letras e números)' }, { n: 'desconto', rotulo: 'Desconto (%, de 1 a 50)', tipo: 'number' }, { n: 'inicio', rotulo: 'Início', tipo: 'date' }, { n: 'fim', rotulo: 'Fim', tipo: 'date' },
-            { n: 'pacote_slug', rotulo: 'Pacote', tipo: 'select', opcoes: async () => [['', 'Todos os pacotes'], ...await opcoesPacote()], vazio_null: true }, { n: 'descricao', rotulo: 'Descrição', tipo: 'area' }, ATIVO] });
+const TIPOS_MKT = { promocao: 'Promoção', cupom: 'Cupom de desconto', sazonal: 'Campanha sazonal', relampago: 'Oferta relâmpago', destaque: 'Pacote em destaque' };
+const SIT_MKT = { rascunho: ['Rascunho', ''], ativa: ['Ativa', 'ok'], agendada: ['Agendada', 'aviso'], esgotada: ['Esgotada', 'aviso'], expirada: ['Expirada', ''], encerrada: ['Encerrada', ''] };
+const seloMkt = s => selo(...SIT_MKT[s]);
+
+async function secaoPromocoes(alvo, p) {
+    const A = p.editar, abas = [['campanhas', 'Campanhas'], ['indicadores', 'Indicadores']], corpo = el('div');
+    let aba = p.resto[0] === 'indicadores' ? 'indicadores' : 'campanhas';
+    const barra = el('div', { className: 'adm-abas', role: 'tablist' }, ...abas.map(([k, t]) => { const b = el('button', { type: 'button', className: 'adm-btn', textContent: t, onclick: () => { aba = k; mostrar(); } }); b.dataset.k = k; return b; }));
+
+    function campanhas() {
+        const sit = el('select', { ariaLabel: 'Filtrar por situação' }, new Option('Todas as situações', ''), ...Object.entries(SIT_MKT).map(([k, v]) => new Option(v[0], k)));
+        const tipo = el('select', { ariaLabel: 'Filtrar por tipo' }, new Option('Todos os tipos', ''), ...Object.entries(TIPOS_MKT).map(([k, v]) => new Option(v, k)));
+        const rota = x => `/painel/marketing/campanhas/${x.id}`;
+        const cfg = crud(corpo, { titulo: 'Campanhas', filtros: [sit, tipo],
+            texto: 'Crie a campanha como rascunho, confira e publique. Cupons (com código) valem no simulador; a campanha publicada aparece em Promoções e, se marcada, no banner do site. Encerrar tira do site e bloqueia novos usos.',
+            lista: () => api(`/painel/marketing/campanhas?${new URLSearchParams({ status: sit.value, tipo: tipo.value })}`), nome: x => x.titulo, podeEditar: A, podeExcluir: A,
+            novo: { rotulo: 'Nova campanha', salvar: c => api('/painel/marketing/campanhas', { metodo: 'POST', corpo: c }) }, editar: (x, c) => api(rota(x), { metodo: 'PATCH', corpo: c }),
+            excluir: x => api(rota(x), { metodo: 'DELETE' }),
+            extras: (x, tentar, botao) => !A ? [] : [x.status === 'rascunho' && botao('Publicar', () => tentar(() => api(`${rota(x)}/publicar`, { metodo: 'POST' })), 'pri'),
+                x.status === 'publicada' && botao('Encerrar', () => { if (confirm(`Encerrar "${x.titulo}"? Ela sai do site e não aceita novos usos.`)) tentar(() => api(`${rota(x)}/encerrar`, { metodo: 'POST' })); })].filter(Boolean),
+            colunas: [['Campanha', x => x.titulo], ['Tipo', x => x.tipo_rotulo], ['Cupom', x => x.codigo ? el('code', { textContent: x.codigo }) : '—'], ['Desconto', x => x.rotulo_desconto || '—'],
+                ['Período', x => `${dataBR(x.inicio)} a ${dataBR(x.fim)}`], ['Escopo', x => x.pacote || x.destino || 'Todos os pacotes'], ['Uso', x => x.limite_uso ? `${x.usos} de ${x.limite_uso}` : x.usos],
+                ['Situação', x => seloMkt(x.situacao)]],
+            campos: [{ n: 'tipo', rotulo: 'Tipo de campanha', tipo: 'select', opcoes: Object.entries(TIPOS_MKT) }, { n: 'titulo', rotulo: 'Título' }, { n: 'descricao', rotulo: 'Descrição (aparece no site)', tipo: 'area' },
+                { n: 'codigo', rotulo: 'Código do cupom', ajuda: 'Letras e números, sem espaço. Obrigatório para cupom; vale no simulador.', vazio_null: true },
+                { n: 'desconto_tipo', rotulo: 'Regra de desconto', tipo: 'select', opcoes: [['nenhum', 'Sem desconto (só divulgação)'], ['percentual', 'Percentual (%)'], ['fixo', 'Valor fixo (R$)']] },
+                { n: 'desconto', rotulo: 'Desconto', tipo: 'number', passo: '0.01', ajuda: 'Percentual inteiro de 1 a 70, ou valor em reais (a partir de 5).' },
+                { n: 'minimo', rotulo: 'Valor mínimo da viagem (R$)', tipo: 'number', passo: '0.01', ajuda: 'O cupom só vale para totais iguais ou acima disso.' },
+                { n: 'teto', rotulo: 'Desconto máximo (R$, só percentual)', tipo: 'number', passo: '0.01', vazio_null: true },
+                { n: 'inicio', rotulo: 'Início', tipo: 'date' }, { n: 'fim', rotulo: 'Encerramento', tipo: 'date', ajuda: 'Oferta relâmpago: no máximo 7 dias.' },
+                { n: 'limite_uso', rotulo: 'Limite de utilização', tipo: 'number', vazio_null: true, ajuda: 'Vazio = sem limite.' },
+                { n: 'pacote_slug', rotulo: 'Vale só para o pacote', tipo: 'select', opcoes: async () => [['', 'Todos'], ...await opcoesPacote()], vazio_null: true },
+                { n: 'destino_slug', rotulo: 'Ou só para o destino', tipo: 'select', opcoes: async () => [['', 'Todos'], ...await opcoesDestino()], vazio_null: true },
+                { n: 'banner', rotulo: 'Mostrar no banner da página inicial', tipo: 'check' }, { n: 'banner_cor', rotulo: 'Cor do banner', tipo: 'select', opcoes: [['azul', 'Azul'], ['laranja', 'Laranja'], ['verde', 'Verde'], ['roxo', 'Roxo']] },
+                { n: 'publica', rotulo: 'Aparece na área pública de promoções (desmarque para cupom privado)', tipo: 'check', padrao: true }] });
+        [sit, tipo].forEach(f => f.addEventListener('change', () => cfg.recarregar()));
+    }
+
+    async function indicadores() {
+        const de = el('input', { type: 'date', name: 'de' }), ate = el('input', { type: 'date', name: 'ate' });
+        const f = el('form', { className: 'adm-barra-ferramentas', role: 'search', ariaLabel: 'Período dos indicadores' }, el('label', {}, 'De ', de), el('label', {}, 'Até ', ate));
+        const conteudo = el('div');
+        async function carregar() {
+            const q = new URLSearchParams([...new FormData(f)].filter(([, v]) => v));
+            const i = await api(`/painel/marketing/indicadores?${q}`), r = i.resumo;
+            conteudo.replaceChildren(el('p', { className: 'adm-aviso', textContent: i.aviso }),
+                el('div', { className: 'adm-kpis' }, kpiCrm(`${r.campanhas_ativas}`, 'Campanhas ativas', `de ${r.campanhas} cadastradas`), kpiCrm(r.visualizacoes.toLocaleString('pt-BR'), 'Visualizações'),
+                    kpiCrm(r.solicitacoes.toLocaleString('pt-BR'), 'Solicitações', `${pct(r.taxa_solicitacao)} das visualizações`), kpiCrm(r.conversoes.toLocaleString('pt-BR'), 'Conversões', `${pct(r.taxa_conversao)} das solicitações`),
+                    kpiCrm(r.cupons_usados.toLocaleString('pt-BR'), 'Cupons usados')),
+                el('div', { className: 'adm-grade-cartoes' },
+                    cartaoGrafico('Funil de campanhas', barrasH([{ nome: 'Visualizações', valor: r.visualizacoes }, { nome: 'Solicitações', valor: r.solicitacoes }, { nome: 'Conversões', valor: r.conversoes }], v => v.toLocaleString('pt-BR'))),
+                    cartaoGrafico('Conversões por tipo de campanha', barrasH(i.por_tipo.map(t => ({ nome: t.rotulo, valor: t.conversoes })), v => `${v}`)),
+                    cartaoGrafico('Visualizações por mês', html(graficoBarras('Visualizações por mês', i.meses, i.serie.visualizacao, v => String(v)))),
+                    cartaoGrafico('Solicitações e conversões por mês', html(graficoLinhas('Solicitações e conversões por mês', i.meses, [{ nome: 'Solicitações', valores: i.serie.solicitacao }, { nome: 'Conversões', valores: i.serie.conversao }])))),
+                el('h3', { textContent: 'Desempenho por campanha' }),
+                tabelaSimples([['Campanha', x => x.titulo], ['Tipo', x => x.tipo_rotulo], ['Situação', x => seloMkt(x.situacao)], ['Visualizações', x => x.visualizacoes], ['Solicitações', x => x.solicitacoes],
+                    ['Conversões', x => x.conversoes], ['Taxa de solicitação', x => pct(x.taxa_solicitacao)], ['Taxa de conversão', x => pct(x.taxa_conversao)], ['Usos', x => x.limite_uso ? `${x.usos} de ${x.limite_uso}` : x.usos]], i.por_campanha));
+        }
+        f.addEventListener('change', () => carregar().catch(e => { conteudo.textContent = msgErro(e); }));
+        corpo.replaceChildren(f, conteudo);
+        await carregar();
+    }
+
+    async function mostrar() {
+        barra.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.k === aba ? 'page' : 'false'));
+        corpo.replaceChildren();
+        try { await (aba === 'campanhas' ? campanhas() : indicadores()); } catch (e) { corpo.textContent = msgErro(e); }
+    }
+    alvo.replaceChildren(el('h2', { textContent: 'Marketing e promoções' }), el('p', { textContent: 'Campanhas comerciais demonstrativas: promoções, cupons, campanhas sazonais, ofertas relâmpago, banners e pacotes em destaque. Sem ferramentas externas de marketing.' }), barra, corpo);
+    await mostrar();
 }
 
 function secaoFornecedores(alvo, p) {

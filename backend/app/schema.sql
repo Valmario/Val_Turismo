@@ -123,6 +123,41 @@ CREATE TABLE IF NOT EXISTS pagamentos (
     criado_em          TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Marketing e promoções (demonstrativo). Uma campanha pode ter um cupom (`codigo`) usado no simulador. Escopo: todos os pacotes, um pacote ou um destino.
+-- Situação mostrada ao usuário (ativa, agendada, esgotada, expirada) é calculada; `status` guarda só o ciclo do administrador.
+CREATE TABLE IF NOT EXISTS campanhas (
+    id              INTEGER PRIMARY KEY,
+    tipo            TEXT    NOT NULL CHECK (tipo IN ('promocao', 'cupom', 'sazonal', 'relampago', 'destaque')),
+    titulo          TEXT    NOT NULL UNIQUE,
+    descricao       TEXT    NOT NULL DEFAULT '',
+    codigo          TEXT    UNIQUE,
+    desconto_tipo   TEXT    NOT NULL DEFAULT 'nenhum' CHECK (desconto_tipo IN ('nenhum', 'percentual', 'fixo')),
+    desconto_valor  INTEGER NOT NULL DEFAULT 0,          -- percentual (1 a 70) ou centavos
+    minimo_centavos INTEGER NOT NULL DEFAULT 0,          -- valor mínimo da viagem para o cupom valer
+    teto_centavos   INTEGER,                             -- desconto máximo do percentual
+    inicio          TEXT    NOT NULL,
+    fim             TEXT    NOT NULL,
+    limite_uso      INTEGER CHECK (limite_uso > 0),      -- NULL = sem limite
+    usos            INTEGER NOT NULL DEFAULT 0,
+    pacote_id       INTEGER REFERENCES pacotes(id) ON DELETE SET NULL,
+    destino_id      INTEGER REFERENCES destinos(id) ON DELETE SET NULL,
+    banner          INTEGER NOT NULL DEFAULT 0 CHECK (banner IN (0, 1)),   -- aparece no banner do site
+    banner_cor      TEXT    NOT NULL DEFAULT 'azul' CHECK (banner_cor IN ('azul', 'laranja', 'verde', 'roxo')),
+    publica         INTEGER NOT NULL DEFAULT 1 CHECK (publica IN (0, 1)),  -- 0 = cupom privado, só quem sabe o código usa
+    status          TEXT    NOT NULL DEFAULT 'rascunho' CHECK (status IN ('rascunho', 'publicada', 'encerrada')),
+    criado_em       TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Visualizações, solicitações e conversões. As demonstrativas da carga inicial não têm orçamento; as reais apontam para o pedido (um por tipo).
+CREATE TABLE IF NOT EXISTS campanha_eventos (
+    id          INTEGER PRIMARY KEY,
+    campanha_id INTEGER NOT NULL REFERENCES campanhas(id) ON DELETE CASCADE,
+    tipo        TEXT    NOT NULL CHECK (tipo IN ('visualizacao', 'solicitacao', 'conversao')),
+    orcamento_id INTEGER REFERENCES orcamentos(id) ON DELETE SET NULL,
+    quando      TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_camp_ev ON campanha_eventos(campanha_id, tipo, quando);
+
 -- Pedidos de orçamento (serviços de hospedagem e roteiro). Podem vir de quem ainda não tem conta.
 -- noites/quarto valem para hospedagem; viajantes/ritmo, para roteiro. resposta e valor são preenchidos pela equipe.
 CREATE TABLE IF NOT EXISTS orcamentos (
@@ -143,6 +178,9 @@ CREATE TABLE IF NOT EXISTS orcamentos (
     valor_estimado_centavos INTEGER CHECK (valor_estimado_centavos > 0),
     reserva_id              INTEGER REFERENCES reservas(id),
     cliente_id              INTEGER REFERENCES clientes(id),   -- preenchido quando o pedido é feito com o cliente logado
+    campanha_id             INTEGER REFERENCES campanhas(id) ON DELETE SET NULL,   -- cupom aplicado no simulador
+    cupom_codigo            TEXT,
+    desconto_centavos       INTEGER,
     criado_em               TEXT    NOT NULL DEFAULT (datetime('now')),
     atualizado_em           TEXT    NOT NULL DEFAULT (datetime('now'))
 );
@@ -258,18 +296,6 @@ CREATE TABLE IF NOT EXISTS fornecedores (
     cidade      TEXT    NOT NULL,
     observacoes TEXT    NOT NULL DEFAULT '',
     ativo       INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
-);
-
-CREATE TABLE IF NOT EXISTS promocoes (
-    id                  INTEGER PRIMARY KEY,
-    titulo              TEXT    NOT NULL,
-    codigo              TEXT    NOT NULL UNIQUE,
-    desconto_percentual INTEGER NOT NULL CHECK (desconto_percentual BETWEEN 1 AND 50),
-    inicio              TEXT    NOT NULL,
-    fim                 TEXT    NOT NULL,
-    pacote_id           INTEGER REFERENCES pacotes(id) ON DELETE SET NULL,   -- NULL = vale para todos os pacotes
-    descricao           TEXT    NOT NULL DEFAULT '',
-    ativo               INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
 );
 
 CREATE TABLE IF NOT EXISTS configuracoes (
@@ -404,3 +430,4 @@ CREATE TABLE IF NOT EXISTS lancamentos (
 CREATE INDEX IF NOT EXISTS idx_lanc_comp ON lancamentos(competencia);
 CREATE INDEX IF NOT EXISTS idx_lanc_reserva ON lancamentos(reserva_id);
 CREATE INDEX IF NOT EXISTS idx_lanc_status ON lancamentos(status, vencimento);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_camp_ev_orc ON campanha_eventos(tipo, orcamento_id) WHERE orcamento_id IS NOT NULL;

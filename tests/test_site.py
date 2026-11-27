@@ -86,7 +86,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape')
 
     # menu, busca do banner, promoções, diferenciais, depoimentos, orçamento e contato
-    assert [a.inner_text() for a in pg.locator('.list-items a').all()] == ['Quem Somos', 'Serviços', 'Destinos', 'Pacotes', 'Simulador', 'Planos', 'Contato']
+    assert [a.inner_text() for a in pg.locator('.list-items a').all()] == ['Quem Somos', 'Serviços', 'Destinos', 'Pacotes', 'Simulador', 'Promoções', 'Planos', 'Contato']
     for alvo in ('destaques', 'pacotes', 'contato', 'depoimentos', 'diferenciais', 'promocoes'):
         assert pg.locator('#' + alvo).count() == 1, alvo
     assert pg.locator('.diferencial').count() == 8 and pg.locator('#depoimentos .depoimento').count() == 8

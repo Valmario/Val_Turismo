@@ -6,7 +6,7 @@ const dataBR = iso => new Date(`${iso}T12:00`).toLocaleDateString('pt-BR');
 const TRANSPORTE = { aviao: 'Aéreo', onibus: 'Ônibus', translado: 'Translado', local: 'Transporte local' };
 const ROTULO = { nacional: 'Nacional', internacional: 'Internacional', familiar: 'Familiar', romantico: 'Romântico', excursao: 'Excursão', promocional: 'Promocional' };
 const CAMPOS = { origem: 'Origem', destino: 'Destino', ida: 'Data de ida', volta: 'Data de retorno', adultos: 'Adultos', criancas: 'Crianças', idades: 'Idades',
-    hospedagem: 'Hospedagem', transporte: 'Transporte', orcamento: 'Orçamento', pacote: 'Pacote', nome: 'Nome', telefone: 'Telefone' };
+    hospedagem: 'Hospedagem', transporte: 'Transporte', orcamento: 'Orçamento', cupom: 'Cupom', pacote: 'Pacote', nome: 'Nome', telefone: 'Telefone' };
 
 const raiz = document.documentElement, botaoTema = $('.theme-toggle');
 botaoTema.setAttribute('aria-pressed', raiz.dataset.tema === 'escuro');
@@ -49,10 +49,12 @@ form.addEventListener('reset', () => setTimeout(() => { idades(); $('#sim-result
 function corpo() {
     const num = v => v === '' ? null : Number(v);
     return { origem: form.origem.value, destino: form.destino.value, ida: form.ida.value, volta: form.volta.value, adultos: num(form.adultos.value), criancas: num(form.criancas.value),
-        idades: [...form.querySelectorAll('[name=idade]')].map(i => num(i.value)), hospedagem: form.hospedagem.value, transporte: form.transporte.value, orcamento: num(form.orcamento.value) };
+        idades: [...form.querySelectorAll('[name=idade]')].map(i => num(i.value)), hospedagem: form.hospedagem.value, transporte: form.transporte.value, orcamento: num(form.orcamento.value), ...(form.cupom.value.trim() && { cupom: form.cupom.value.trim() }) };
 }
 
 let ultima = null, enviado = null;
+const doLink = new URLSearchParams(location.search).get('cupom');  // vindo da página de promoções
+if (doLink) form.cupom.value = doLink.slice(0, 20).toUpperCase();
 
 form.addEventListener('submit', async e => {
     e.preventDefault(); erro.textContent = '';
@@ -81,6 +83,12 @@ function tabela(est) {
         no('tfoot', {}, no('tr', {}, no('th', { scope: 'row', colSpan: 2, textContent: 'Valor estimado da viagem' }), no('td', { textContent: brl(est.total) }))));
 }
 
+function cupomLinha(c) {
+    if (!c) return [];
+    return [c.aplicavel ? no('p', { className: 'sim-cupom' }, `Cupom ${ultima.cupom.codigo}: −${brl(c.desconto)} → `, no('strong', { textContent: brl(c.total_final) }))
+        : no('p', { className: 'sim-cupom sim-cupom-nao', textContent: c.motivo })];
+}
+
 function cartao(r) {
     const c = r.confere;
     const sinais = no('ul', { className: 'sim-sinais' }, sinal(c.data, 'Na sua data', 'Outra data'), sinal(c.duracao, 'Duração parecida', 'Duração diferente'),
@@ -96,6 +104,7 @@ function cartao(r) {
             no('p', { textContent: `Hospedagem: ${r.hospedagem}. ${r.saida.vagas_disponiveis} vagas na saída.` }),
             sinais,
             no('p', { className: 'sim-valor' }, 'Valor estimado ', no('strong', { textContent: brl(r.estimativa.total) }), no('small', { textContent: ` (pacote ${brl(r.total_pacote)} + extras)` })),
+            ...cupomLinha(r.cupom),
             det,
             no('button', { type: 'button', className: 'btn', textContent: 'Solicitar orçamento', onclick: () => abrirOrcamento(r) })));
 }
@@ -115,7 +124,7 @@ function desenhar() {
     const livre = $('#sim-livre');
     if (!ultima.livre) { livre.replaceChildren(); return; }
     livre.replaceChildren(no('section', { className: 'sim-livre' }, no('h3', { textContent: 'Montar a viagem sem pacote' }),
-        no('p', { textContent: `Estimativa demonstrativa para ${ultima.dias} dias, com os dados do seu pedido.` }), tabela(ultima.livre),
+        no('p', { textContent: `Estimativa demonstrativa para ${ultima.dias} dias, com os dados do seu pedido.` }), tabela(ultima.livre), ...cupomLinha(ultima.livre.cupom),
         no('button', { type: 'button', className: 'btn-borda', textContent: 'Solicitar orçamento sob medida', onclick: () => abrirOrcamento(null) })));
 }
 
@@ -125,7 +134,8 @@ let escolhido = null;
 function abrirOrcamento(r) {
     escolhido = r; fo.reset(); aviso.textContent = '';
     const est = r ? r.estimativa : ultima.livre;
-    $('#dlg-sim-resumo').textContent = `${r ? r.nome : 'Roteiro sob medida'}: valor estimado ${brl(est.total)} (demonstrativo). A equipe confirma os valores reais no orçamento.`;
+    const cup = (r || ultima.livre).cupom, com = cup && cup.aplicavel ? ` Com o cupom ${ultima.cupom.codigo}: ${brl(cup.total_final)}.` : '';
+    $('#dlg-sim-resumo').textContent = `${r ? r.nome : 'Roteiro sob medida'}: valor estimado ${brl(est.total)} (demonstrativo).${com} A equipe confirma os valores reais no orçamento.`;
     dlg.showModal();
 }
 $('#cancelar-orc').addEventListener('click', () => dlg.close());
@@ -133,7 +143,7 @@ fo.addEventListener('submit', async e => {
     e.preventDefault();
     try {
         const r = await api('/simulacao/orcamento', { ...enviado, ...(escolhido && { pacote: escolhido.slug }), nome: fo.nome.value, telefone: fo.telefone.value });
-        aviso.replaceChildren(no('strong', { textContent: `Pedido nº ${r.id} enviado!` }), ' Guarde o número: com ele e o seu telefone você acompanha o orçamento.');
+        aviso.replaceChildren(no('strong', { textContent: `Pedido nº ${r.id} enviado!` }), r.cupom ? ` Cupom ${r.cupom.codigo} aplicado: −${brl(r.cupom.desconto)}.` : '', ' Guarde o número: com ele e o seu telefone você acompanha o orçamento.');
         fo.querySelector('button[type=submit]').hidden = true;
         fo.nome.disabled = fo.telefone.disabled = true;
     } catch (err) { aviso.textContent = msgErro(err); }

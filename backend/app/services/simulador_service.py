@@ -6,7 +6,7 @@ from ..errors import ErroValidacao
 from ..simulador_data import (ALIMENTACAO_DIA, DIARIA, FATOR_REGIAO, OUTROS, PASSEIO, PESO_PACOTE, PREFERENCIAS_TRANSPORTE, TIPOS_HOSPEDAGEM,
                               TRANSPORTE, fator_crianca)
 from ..validators import Validador, data_iso, hoje
-from . import destino_service, orcamento_service
+from . import destino_service, marketing_service, orcamento_service
 from .catalogo_service import _sem_acento, listar_pacotes
 
 JANELA_DIAS = 10  # uma saída até 10 dias da data de ida pedida conta como "na sua data"
@@ -36,6 +36,9 @@ def _validar(dados):
     elif p['criancas'] is not None and len(idades) != p['criancas']:
         v.erro('idades', 'Informe a idade de cada criança.')
     p['idades'] = idades
+    p['cupom'] = None
+    if dados.get('cupom') not in (None, ''):
+        p['cupom'] = v.texto('cupom', 3, 20)
     if p['adultos'] and p['criancas'] is not None and p['adultos'] + p['criancas'] > 10:
         v.erro('criancas', 'O simulador atende grupos de até 10 pessoas. Para mais, peça um orçamento de grupo.')
     v.concluir()
@@ -120,6 +123,7 @@ def buscar(dados):
     alvo = p['destino'] and p['destino'].strip().lower()
     if alvo:  # o destino precisa existir (e estar publicado)
         regiao = destino_service.obter(alvo)['regiao']
+    cup = marketing_service.cupom(p['cupom']) if p['cupom'] else None  # cupom inválido, vencido ou esgotado vira erro no campo "cupom"
     achados = []
     for pac in listar_pacotes():
         if alvo and pac['destino_slug'] != alvo or not _mesmo_transporte(p['transporte'], pac['transporte']):
@@ -134,10 +138,15 @@ def buscar(dados):
         montado = _linhas_livre(p, regiao)
         if montado:
             livre = _estimativa(montado[0], montado[1])
+    if cup:  # o desconto é calculado aqui, nunca vem do navegador
+        for r in achados:
+            r['cupom'] = marketing_service.avaliar(cup, r['estimativa']['total'], r['slug'], r['destino_slug'])
+        if livre:
+            livre['cupom'] = marketing_service.avaliar(cup, livre['total'], None, alvo)
     nota = None if 'fortaleza' in _sem_acento(p['origem']) else 'Nossas saídas são de Fortaleza. O deslocamento da sua cidade até lá não está incluído nem estimado.'
     return {'dias': p['dias'], 'noites': p['dias'] - 1, 'pessoas': p['pessoas'], 'orcamento': p['orcamento'], 'nota_origem': nota,
             'aviso': 'Valores demonstrativos, criados para o projeto de estudo. Não são cotações de companhias aéreas, hotéis ou ônibus.',
-            'resultados': achados, 'livre': livre}
+            'cupom': {'codigo': cup['codigo'], 'titulo': cup['titulo'], 'rotulo': cup['rotulo_desconto']} if cup else None, 'resultados': achados, 'livre': livre}
 
 
 def solicitar(dados):
@@ -151,10 +160,17 @@ def solicitar(dados):
     est = escolhido['estimativa'] if escolhido else r['livre']
     if not est:
         raise ErroValidacao('Não há estimativa para esses dados.', {'destino': 'Escolha um destino para gerar a estimativa.'})
+    cup, aplicado = None, None
+    if p['cupom']:
+        aplicado = (escolhido or r['livre'])['cupom']
+        if not aplicado['aplicavel']:
+            raise ErroValidacao('Cupom não se aplica.', {'cupom': aplicado['motivo']})
+        cup = marketing_service.cupom(p['cupom'])
     idades = ', '.join(f'{i} anos' for i in p['idades'])
     partes = [f"[Simulador] De {p['origem']}, {p['ida']:%d/%m/%Y} a {p['volta']:%d/%m/%Y}, {p['adultos']} adulto(s)" + (f", {p['criancas']} criança(s) ({idades})" if p['criancas'] else ''),
               f"hospedagem {p['hospedagem']}, transporte {p['transporte']}" + (f", orçamento R$ {p['orcamento']}" if p['orcamento'] else ''),
               (f"pacote {escolhido['nome']} (saída {escolhido['saida']['data']})" if escolhido else 'sem pacote, roteiro montado sob medida'),
+              *([f"cupom {cup['codigo']}: desconto R$ {aplicado['desconto']}, total com cupom R$ {aplicado['total_final']}"] if cup else []),
               f"estimativa demonstrativa R$ {est['total']}: " + ', '.join(f"{l['item']} {l['valor']}" for l in est['linhas'])]
     viajantes = 'familia' if p['criancas'] else 'sozinho' if p['adultos'] == 1 else 'casal' if p['adultos'] == 2 else 'grupo'
     pedido = {'servico': 'roteiro', 'nome': dados.get('nome'), 'telefone': dados.get('telefone'), 'pessoas': p['pessoas'], 'viajantes': viajantes,
@@ -162,4 +178,13 @@ def solicitar(dados):
     destino = escolhido['destino_slug'] if escolhido else p['destino']
     if destino:
         pedido['destino'] = destino
-    return orcamento_service.criar(pedido)
+    if not cup:
+        return orcamento_service.criar(pedido)
+    marketing_service.reservar_uso(cup['id'])  # atômico: respeita o limite de usos mesmo com pedidos simultâneos
+    try:
+        criado = orcamento_service.criar(pedido)
+    except Exception:
+        marketing_service.devolver_uso(cup['id'])
+        raise
+    marketing_service.registrar_solicitacao(criado['id'], cup, aplicado['desconto'])
+    return {**criado, 'cupom': {'codigo': cup['codigo'], **aplicado}}

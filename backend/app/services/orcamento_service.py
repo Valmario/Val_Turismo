@@ -7,11 +7,11 @@ from flask import request
 from ..db import conexao, transacao
 from ..errors import Conflito, ErroValidacao, MuitasTentativas, NaoEncontrado
 from ..validators import Validador, data_iso, hoje
-from . import crm_service, reserva_service
+from . import crm_service, marketing_service, reserva_service
 
 STATUS = ('novo', 'em_contato', 'orcado', 'fechado', 'perdido')
 JANELA = 600
-LIMITES = {'criar': 5, 'consulta': 20, 'solicitar': 10, 'recuperar': 5, 'redefinir': 10}  # por IP, a cada 10 minutos
+LIMITES = {'criar': 5, 'consulta': 20, 'solicitar': 10, 'recuperar': 5, 'redefinir': 10, 'vista': 60}  # por IP, a cada 10 minutos
 # shortcut: o IP vem de remote_addr; atrás de proxy reverso configure ProxyFix, senão todos parecem o mesmo IP.
 
 
@@ -155,6 +155,7 @@ def atualizar(orcamento_id, dados):
             raise NaoEncontrado('Pedido não encontrado.')
         con.execute(f"UPDATE orcamentos SET {', '.join(sets)}, atualizado_em = datetime('now') WHERE id = ?", (*args, orcamento_id))
         crm_service.registrar_orcamento(con, orcamento_id)  # move a oportunidade ligada ao pedido
+        marketing_service.registrar_conversao(con, orcamento_id)
     return obter(orcamento_id)
 
 
@@ -183,6 +184,7 @@ def gerar_reserva(orcamento_id, dados):
     with transacao() as con:
         con.execute("UPDATE orcamentos SET reserva_id = ?, status = 'fechado', atualizado_em = datetime('now') WHERE id = ?", (reserva['id'], orcamento_id))
         crm_service.vincular_reserva(con, orcamento_id, reserva['id'])
+        marketing_service.registrar_conversao(con, orcamento_id)
     return {'orcamento': obter(orcamento_id), 'reserva': reserva}
 
 

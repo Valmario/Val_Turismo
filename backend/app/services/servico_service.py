@@ -5,7 +5,7 @@ import sqlite3
 
 from ..db import conexao, transacao
 from ..errors import Conflito, ErroValidacao, NaoEncontrado
-from ..validators import Validador, data_iso, hoje
+from ..validators import Validador
 from .catalogo_service import _sem_acento, _slug
 from .destino_service import _lista
 
@@ -137,40 +137,21 @@ def _fornecedor(d):
     return c
 
 
-def _promocao(d):
-    v = Validador(d)
-    codigo = (v.texto('codigo', 3, 20) or '').upper()
-    if codigo and not re.fullmatch(r'[A-Z0-9]{3,20}', codigo):
-        v.erro('codigo', 'Use só letras e números, sem espaços.')
-    ini, fim = data_iso(d.get('inicio')), data_iso(d.get('fim'))
-    if not ini:
-        v.erro('inicio', 'Use a data no formato AAAA-MM-DD.')
-    if not fim or (ini and fim < ini):
-        v.erro('fim', 'Use uma data de término igual ou depois do início.')
-    c = {'titulo': v.texto('titulo', 3, 80), 'codigo': codigo, 'desconto_percentual': v.inteiro('desconto', 1, 50), 'inicio': d.get('inicio'), 'fim': d.get('fim'),
-         'descricao': v.texto('descricao', 1, 300, obrigatorio=False) or '', 'ativo': _ativo(v)}
-    v.concluir()
-    c['pacote_slug'] = d.get('pacote_slug') or None
-    return c
-
-
 # campos que o cliente pode enviar, na ordem da tela
 CAMPOS = {'voos': ('companhia', 'numero', 'origem', 'destino', 'partida', 'chegada', 'escalas', 'escalas_info', 'bagagem', 'preco', 'ativo'),
           'hoteis': ('nome', 'destino_slug', 'localizacao', 'categoria', 'comodidades', 'quartos', 'avaliacoes', 'ativo'),
           'veiculos': ('categoria', 'modelo', 'cidade', 'locais', 'passageiros', 'malas', 'cambio', 'diaria', 'condicoes', 'ativo'),
           'roteiro': ('pacote_slug', 'dia', 'horario', 'tipo', 'titulo', 'local', 'endereco', 'descricao'),
           'documentos': ('reserva', 'titulo', 'conteudo'),
-          'fornecedores': ('nome', 'categoria', 'contato', 'telefone', 'email', 'cidade', 'observacoes', 'ativo'),
-          'promocoes': ('titulo', 'codigo', 'desconto', 'inicio', 'fim', 'pacote_slug', 'descricao', 'ativo')}
-VALIDAR = {'voos': _voo, 'hoteis': _hotel, 'veiculos': _veiculo, 'roteiro': _roteiro, 'documentos': _documento, 'fornecedores': _fornecedor, 'promocoes': _promocao}
-JSONS = {'voos': (), 'hoteis': ('comodidades', 'quartos', 'avaliacoes'), 'veiculos': ('locais',), 'roteiro': (), 'documentos': (), 'fornecedores': (), 'promocoes': ()}
-ORDEM = {'voos': 'origem, destino, partida', 'hoteis': 'h.destino_id, h.nome', 'veiculos': 'cidade, diaria_centavos', 'roteiro': 'i.pacote_id, i.dia, i.horario, i.id', 'documentos': 'o.id DESC', 'fornecedores': 'categoria, nome', 'promocoes': 'm.fim DESC, m.id'}
+          'fornecedores': ('nome', 'categoria', 'contato', 'telefone', 'email', 'cidade', 'observacoes', 'ativo')}
+VALIDAR = {'voos': _voo, 'hoteis': _hotel, 'veiculos': _veiculo, 'roteiro': _roteiro, 'documentos': _documento, 'fornecedores': _fornecedor}
+JSONS = {'voos': (), 'hoteis': ('comodidades', 'quartos', 'avaliacoes'), 'veiculos': ('locais',), 'roteiro': (), 'documentos': (), 'fornecedores': ()}
+ORDEM = {'voos': 'origem, destino, partida', 'hoteis': 'h.destino_id, h.nome', 'veiculos': 'cidade, diaria_centavos', 'roteiro': 'i.pacote_id, i.dia, i.horario, i.id', 'documentos': 'o.id DESC', 'fornecedores': 'categoria, nome'}
 SELECT = {'voos': 'SELECT * FROM voos', 'veiculos': 'SELECT * FROM veiculos', 'fornecedores': 'SELECT * FROM fornecedores',
           'hoteis': 'SELECT h.*, d.slug AS destino_slug, d.nome AS destino, d.cidade, d.fotos FROM hoteis h JOIN destinos d ON d.id = h.destino_id',
           'roteiro': 'SELECT i.*, p.slug AS pacote_slug, p.nome AS pacote FROM roteiro_itens i JOIN pacotes p ON p.id = i.pacote_id',
-          'documentos': 'SELECT o.*, o.reserva_id AS reserva FROM documentos o',
-          'promocoes': 'SELECT m.*, m.desconto_percentual AS desconto, p.slug AS pacote_slug, p.nome AS pacote FROM promocoes m LEFT JOIN pacotes p ON p.id = m.pacote_id'}
-PREF = {'hoteis': 'h.', 'roteiro': 'i.', 'documentos': 'o.', 'promocoes': 'm.'}
+          'documentos': 'SELECT o.*, o.reserva_id AS reserva FROM documentos o'}
+PREF = {'hoteis': 'h.', 'roteiro': 'i.', 'documentos': 'o.'}
 TABELA = {'roteiro': 'roteiro_itens'}
 
 
@@ -184,8 +165,6 @@ def _saida(tipo, linha):
         r['preco'] = r.pop('preco_centavos') // 100
     if 'diaria_centavos' in r:
         r['diaria'] = r.pop('diaria_centavos') // 100
-    if tipo == 'promocoes':
-        r['vigente'] = r['ativo'] and r['inicio'] <= hoje().isoformat() <= r['fim']
     if tipo == 'hoteis':
         notas = [a['nota'] for a in r['avaliacoes']]
         r['nota'] = round(sum(notas) / len(notas), 1) if notas else None
@@ -234,14 +213,6 @@ def _gravar(con, tipo, c, sid=None):
         if not p:
             raise ErroValidacao('Pacote inexistente.', {'pacote_slug': 'Pacote não encontrado.'})
         c['pacote_id'] = p['id']
-    if tipo == 'promocoes':
-        slug = c.pop('pacote_slug')
-        c.pop('desconto', None)
-        if slug:
-            p = con.execute('SELECT id FROM pacotes WHERE slug = ?', (slug,)).fetchone()
-            if not p:
-                raise ErroValidacao('Pacote inexistente.', {'pacote_slug': 'Pacote não encontrado.'})
-        c['pacote_id'] = p['id'] if slug else None
     if tipo == 'documentos' and not con.execute('SELECT 1 FROM reservas WHERE id = ?', (c['reserva_id'],)).fetchone():
         raise ErroValidacao('Reserva inexistente.', {'reserva': 'Reserva não encontrada.'})
     cols = list(c)

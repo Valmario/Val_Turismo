@@ -696,3 +696,41 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
 
 // Redes sociais fictícias: o link não leva a lugar nenhum.
 document.querySelectorAll('a[data-ficticio]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+
+
+// Banner de promoções: campanhas publicadas com "aparece no banner". Sem servidor ou sem campanhas, o banner fica escondido.
+(async () => {
+    const caixa = document.getElementById('camp-banner');
+    let lista;
+    try {
+        const r = await fetch('/api/promocoes');
+        if (!(r.headers.get('content-type') || '').includes('json')) return;
+        lista = (await r.json()).filter(c => c.banner);
+    } catch (e) { return; }
+    if (!lista.length) return;
+    const el = (tag, props = {}, ...filhos) => { const { dataset, ...resto } = props; const e = Object.assign(document.createElement(tag), resto); Object.assign(e.dataset, dataset); e.append(...filhos); return e; };
+    const slides = lista.map(c => el('div', { className: 'camp-slide', dataset: { cor: c.banner_cor }, hidden: true },
+        el('div', { className: 'flex-container camp-slide-in' },
+            el('div', {}, el('span', { className: 'camp-selo', textContent: c.tipo_rotulo }), el('strong', { textContent: c.titulo }), el('p', { textContent: [c.rotulo_desconto, c.descricao].filter(Boolean).join(' · ') })),
+            el('a', { className: 'camp-cta', href: `./promocoes.html#c-${c.id}`, textContent: 'Ver promoção' }))));
+    const pontos = lista.map((c, i) => el('button', { type: 'button', ariaLabel: `Promoção ${i + 1} de ${lista.length}: ${c.titulo}`, onclick: () => mostrar(i, true) }));
+    let atual = 0, tempo;
+    function mostrar(i, manual) {
+        atual = i;
+        slides.forEach((s, k) => { s.hidden = k !== i; });
+        pontos.forEach((p, k) => p.setAttribute('aria-current', k === i ? 'true' : 'false'));
+        clearInterval(tempo);
+        if (!manual && lista.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) tempo = setInterval(() => mostrar((atual + 1) % lista.length), 6000);
+        else if (manual) tempo = null;
+    }
+    caixa.replaceChildren(...slides, ...(lista.length > 1 ? [el('div', { className: 'camp-pontos' }, ...pontos)] : []));
+    caixa.hidden = false;
+    mostrar(0);
+    try {
+        const vistas = JSON.parse(sessionStorage.getItem('camp-vistas') || '[]'), novas = lista.map(c => c.id).filter(i => !vistas.includes(i));
+        if (novas.length) {
+            sessionStorage.setItem('camp-vistas', JSON.stringify([...vistas, ...novas]));
+            fetch('/api/promocoes/visualizacoes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: novas.slice(0, 20) }) }).catch(() => {});
+        }
+    } catch (e) {}
+})();
