@@ -460,3 +460,17 @@ def completar_marketing(con, promocoes_antigas, demo):
         con.executemany('INSERT INTO campanha_eventos (campanha_id, tipo, quando) VALUES (?,?,?)', linhas)
         if c['codigo']:
             con.execute('UPDATE campanhas SET usos = ? WHERE id = ?', (pedidos, c['id']))
+
+
+def completar_mapa(con):
+    """Pontos demonstrativos do mapa; só entram se a tabela está vazia. Destinos e hotéis aparecem no mapa direto das suas tabelas."""
+    from . import mapa_data as md
+    from .services.catalogo_service import _slug
+    if con.execute('SELECT 1 FROM pontos_mapa').fetchone():
+        return
+    for cat, nome, dest, lat, lon, local, desc in md.PONTOS:
+        d = con.execute('SELECT id, regiao, cidade, uf FROM destinos WHERE slug = ?', (dest,)).fetchone()
+        if not d:
+            continue
+        con.execute('INSERT OR IGNORE INTO pontos_mapa (slug, categoria, nome, destino_id, regiao, descricao, endereco, info, latitude, longitude) VALUES (?,?,?,?,?,?,?,?,?,?)',
+                    (_slug(nome), cat, nome, d['id'], d['regiao'], desc, f"{local}, {d['cidade']}-{d['uf']} (endereço demonstrativo)", md.CATEGORIAS[cat][4], lat, lon))

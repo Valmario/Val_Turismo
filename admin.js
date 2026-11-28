@@ -240,8 +240,9 @@ const crudGenerico = (base, { novo, ...resto }) => ({ lista: () => api(`/admin/s
 const ATIVO = { n: 'ativo', rotulo: 'Ativo', tipo: 'check', padrao: true };
 const alternar = base => (x, tentar, botao) => [botao(x.ativo ? 'Desativar' : 'Ativar', () => tentar(() => api(`/admin/servicos/${base}/${x.id}`, { metodo: 'PATCH', corpo: { ativo: !x.ativo } })))];
 
+const CAT_MAPA = { praia: 'Praia', restaurante: 'Restaurante', parque: 'Parque e natureza', ponto_turistico: 'Ponto turístico', aeroporto: 'Aeroporto', rodoviaria: 'Terminal rodoviário' };
 function secaoServicos(alvo, p) {
-    const abas = { voos: 'Passagens aéreas', hoteis: 'Hospedagens', veiculos: 'Aluguel de veículos', documentos: 'Documentos dos clientes' };
+    const abas = { voos: 'Passagens aéreas', hoteis: 'Hospedagens', veiculos: 'Aluguel de veículos', documentos: 'Documentos dos clientes', pontos: 'Pontos do mapa' };
     const cfgs = {
         voos: crudGenerico('voos', { novo: 'Novo voo', nome: x => `${x.origem} → ${x.destino}`, extras: alternar('voos'),
             colunas: [['Rota', x => `${x.origem} → ${x.destino}`], ['Companhia', x => `${x.companhia} ${x.numero}`], ['Horário', x => `${x.partida}-${x.chegada}`], ['Escalas', x => x.escalas], ['Valor', x => reais(x.preco)], ['Situação', x => ativoSelo(x.ativo)]],
@@ -257,6 +258,14 @@ function secaoServicos(alvo, p) {
             campos: [{ n: 'categoria', rotulo: 'Categoria', tipo: 'select', opcoes: ['economico', 'compacto', 'sedan', 'suv', 'minivan', 'executivo'] }, { n: 'modelo', rotulo: 'Modelo' }, { n: 'cidade', rotulo: 'Cidade' },
                 { n: 'locais', rotulo: 'Locais de retirada e devolução (um por linha)', tipo: 'area' }, { n: 'passageiros', rotulo: 'Passageiros', tipo: 'number' }, { n: 'malas', rotulo: 'Malas', tipo: 'number' },
                 { n: 'cambio', rotulo: 'Câmbio', tipo: 'select', opcoes: ['manual', 'automatico'] }, { n: 'diaria', rotulo: 'Diária (R$)', tipo: 'number' }, { n: 'condicoes', rotulo: 'Condições de locação', tipo: 'area' }, ATIVO] }),
+        pontos: crudGenerico('pontos', { novo: 'Novo ponto', nome: x => x.nome,
+            extras: (x, tentar, botao) => [botao(x.publicado ? 'Despublicar' : 'Publicar', () => tentar(() => api(`/admin/servicos/pontos/${x.id}`, { metodo: 'PATCH', corpo: { publicado: !x.publicado } })))],
+            colunas: [['Ponto', x => x.nome], ['Categoria', x => CAT_MAPA[x.categoria]], ['Destino', x => x.destino || '—'], ['Região', x => x.regiao], ['Posição', x => `${x.latitude.toFixed(3)}, ${x.longitude.toFixed(3)}`], ['Situação', x => selo(x.publicado ? 'Publicado' : 'Rascunho', x.publicado ? 'ok' : 'aviso')]],
+            campos: [{ n: 'nome', rotulo: 'Nome do ponto' }, { n: 'categoria', rotulo: 'Categoria (destinos e hotéis já aparecem no mapa pelos cadastros próprios)', tipo: 'select', opcoes: Object.entries(CAT_MAPA) },
+                { n: 'destino_slug', rotulo: 'Destino relacionado (para foto e pacotes)', tipo: 'select', opcoes: async () => [['', 'Nenhum'], ...await opcoesDestino()] },
+                { n: 'regiao', rotulo: 'Região', tipo: 'select', opcoes: [['ceara', 'Ceará'], ['nordeste', 'Nordeste'], ['brasil', 'Brasil'], ['exterior', 'Exterior']] },
+                { n: 'latitude', rotulo: 'Latitude', tipo: 'number', passo: 'any' }, { n: 'longitude', rotulo: 'Longitude', tipo: 'number', passo: 'any' }, { n: 'endereco', rotulo: 'Endereço (demonstrativo)' },
+                { n: 'descricao', rotulo: 'Descrição', tipo: 'area' }, { n: 'info', rotulo: 'Informações turísticas', tipo: 'area' }, { n: 'publicado', rotulo: 'Publicado no mapa', tipo: 'check', padrao: true }] }),
         documentos: crudGenerico('documentos', { novo: 'Novo documento', nome: x => x.titulo,
             colunas: [['Reserva', x => `#${x.reserva}`], ['Título', x => x.titulo], ['Criado em', x => dataBR(x.criado_em)]],
             campos: [{ n: 'reserva', rotulo: 'Número da reserva', tipo: 'number' }, { n: 'titulo', rotulo: 'Título' }, { n: 'conteudo', rotulo: 'Conteúdo (texto)', tipo: 'area' }] }) };

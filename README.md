@@ -183,6 +183,19 @@ Seção **Marketing** do painel (só administrador) e página pública **Promoç
 
 ![Promoções no site](./val-turismo-marketing.png)
 
+## Mapa interativo (demonstrativo)
+
+Página **Mapa** (`mapa.html`) com [Leaflet](https://leafletjs.com) (código aberto, copiado em `vendor/leaflet/`, sem CDN) e blocos gratuitos do OpenStreetMap, sem chave de API nem serviço pago.
+
+- **Pontos**: 121 lugares em 8 categorias (destinos, praias, hotéis, restaurantes, parques, pontos turísticos, aeroportos e terminais). Destinos e hotéis vêm dos cadastros que já existem; os demais ficam na tabela `pontos_mapa` (dados em `backend/app/mapa_data.py`). Posições aproximadas, restaurantes e hospedagens fictícios.
+- **Ao selecionar um ponto**: nome, foto ilustrativa do destino, descrição, endereço demonstrativo, categoria, informações turísticas, pacotes relacionados e link opcional para o OpenStreetMap.
+- **Filtros** por categoria, região e nome, mais uma lista de pontos como alternativa ao mapa (teclado e leitores de tela).
+- **Integração**: seção "Mapa do destino" na página de cada destino, link "Ver no mapa" nos cards do catálogo e "Mapa da viagem" no Meu roteiro da área do cliente.
+- **Administração**: aba "Pontos do mapa" em Serviços (só administrador): cadastrar, editar, publicar/despublicar e excluir.
+- **Sem internet**: se os blocos do OpenStreetMap não carregarem, aparece um contorno esquemático do Brasil e os pontos continuam clicáveis. Com internet, o navegador busca os blocos em `tile.openstreetmap.org` (uso leve de demonstração, com a atribuição exigida).
+
+![Mapa interativo](./val-turismo-mapa.png)
+
 ## Planejador inteligente de viagens (demonstrativo)
 
 Página pública **Planejador** (`planejador.html`) que mostra como uma IA poderia ajudar a organizar uma viagem, **sem usar nenhuma IA nem API externa**: um motor de regras local (`backend/app/services/planejador_service.py`, dados em `planejador_data.py`) monta o plano a partir dos destinos, hotéis e pacotes cadastrados. Toda sugestão é marcada como demonstrativa.

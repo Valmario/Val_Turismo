@@ -66,6 +66,7 @@ def iniciar(app):
         financeiro_novo = not colunas('lancamentos')  # banco antigo: lançamentos nascem das reservas e pagamentos que já existem
         marketing_novo = not colunas('campanhas')  # banco antigo: as promoções simples viram campanhas e ganham dados demonstrativos
         promocoes_antigas = bool(colunas('promocoes'))
+        mapa_novo = not colunas('pontos_mapa')  # banco antigo: os pontos do mapa nascem agora
         servicos_novos = not colunas('voos')  # banco antigo: as tabelas de serviços nascem agora e recebem os dados demonstrativos
         con.executescript(SCHEMA.read_text(encoding='utf-8'))
         if refazer:
@@ -118,6 +119,10 @@ def iniciar(app):
         if marketing_novo:
             from .seed import completar_marketing
             completar_marketing(con, promocoes_antigas, app.config['SEED_DEMO'] and bool(con.execute('SELECT 1 FROM usuarios LIMIT 1').fetchone()))
+            con.commit()
+        if mapa_novo and app.config['SEED_DEMO']:
+            from .seed import completar_mapa
+            completar_mapa(con)
             con.commit()
         fechar()
     app.teardown_appcontext(fechar)

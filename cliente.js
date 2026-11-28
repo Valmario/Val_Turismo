@@ -250,6 +250,12 @@ function itemRoteiro(i) {
 const secaoRoteiro = (titulo, itens, vazioTxt) => el('section', { className: 'rot-secao' }, el('h4', { textContent: titulo }),
     itens.length ? el('ul', { className: 'rot-lista' }, ...itens.map(itemRoteiro)) : vazio(vazioTxt));
 
+function mapaViagem(slug) {
+    const caixa = el('div', { className: 'rot-mapa' });
+    if (window.ValMapa) setTimeout(() => ValMapa.montar(caixa, { destino: slug, regiao: false, altura: 380 }));
+    return el('section', { className: 'rot-secao' }, el('h4', { textContent: 'Mapa da viagem' }), caixa);
+}
+
 function desenharRoteiro(r) {
     const v = r.viagem;
     const topo = el('div', { className: 'rot-topo' }, el('img', { src: `./${v.capa}`, alt: '', width: 320, height: 200, loading: 'lazy' }),
@@ -259,7 +265,7 @@ function desenharRoteiro(r) {
         d.itens.length ? el('ul', { className: 'rot-lista' }, ...d.itens.map(itemRoteiro)) : vazio('Dia livre.')));
     return el('div', {}, topo, el('p', { className: 'subtitulo', textContent: r.aviso }), el('h4', { textContent: 'Programação diária' }), ...dias,
         secaoRoteiro('Pontos turísticos e endereços', r.pontos_turisticos, 'Nenhum ponto cadastrado.'), secaoRoteiro('Passeios', r.passeios, 'Nenhum passeio cadastrado.'),
-        secaoRoteiro('Informações importantes', r.informacoes, 'Sem informações adicionais.'));
+        secaoRoteiro('Informações importantes', r.informacoes, 'Sem informações adicionais.'), mapaViagem(v.destino_slug));
 }
 
 const PAINEIS = {

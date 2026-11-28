@@ -128,6 +128,28 @@ def _documento(d):
     return c
 
 
+def _num(v, campo, minimo, maximo):
+    x = v.dados.get(campo)
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not minimo <= x <= maximo:
+        v.erro(campo, f'Informe um número entre {minimo} e {maximo}.')
+        return None
+    return float(x)
+
+
+def _ponto(d):
+    v = Validador(d)
+    c = {'nome': v.texto('nome', 3, 80), 'categoria': v.escolha('categoria', ('praia', 'restaurante', 'parque', 'ponto_turistico', 'aeroporto', 'rodoviaria')),
+         'regiao': v.escolha('regiao', ('ceara', 'nordeste', 'brasil', 'exterior')), 'latitude': _num(v, 'latitude', -90, 90), 'longitude': _num(v, 'longitude', -180, 180),
+         'endereco': v.texto('endereco', 3, 160, obrigatorio=False) or '', 'descricao': v.texto('descricao', 3, 400, obrigatorio=False) or '', 'info': v.texto('info', 3, 400, obrigatorio=False) or ''}
+    pub = d.get('publicado', True)
+    if not isinstance(pub, bool):
+        v.erro('publicado', 'Use sim ou não.')
+    c['publicado'] = int(pub is True)
+    c['destino_slug'] = d.get('destino_slug') or None
+    v.concluir()
+    return c
+
+
 def _fornecedor(d):
     v = Validador(d)
     c = {'nome': v.texto('nome', 3, 80), 'categoria': v.escolha('categoria', ('aereo', 'hospedagem', 'veiculos', 'passeios', 'transporte', 'outro')),
@@ -143,24 +165,27 @@ CAMPOS = {'voos': ('companhia', 'numero', 'origem', 'destino', 'partida', 'chega
           'veiculos': ('categoria', 'modelo', 'cidade', 'locais', 'passageiros', 'malas', 'cambio', 'diaria', 'condicoes', 'ativo'),
           'roteiro': ('pacote_slug', 'dia', 'horario', 'tipo', 'titulo', 'local', 'endereco', 'descricao'),
           'documentos': ('reserva', 'titulo', 'conteudo'),
-          'fornecedores': ('nome', 'categoria', 'contato', 'telefone', 'email', 'cidade', 'observacoes', 'ativo')}
-VALIDAR = {'voos': _voo, 'hoteis': _hotel, 'veiculos': _veiculo, 'roteiro': _roteiro, 'documentos': _documento, 'fornecedores': _fornecedor}
-JSONS = {'voos': (), 'hoteis': ('comodidades', 'quartos', 'avaliacoes'), 'veiculos': ('locais',), 'roteiro': (), 'documentos': (), 'fornecedores': ()}
-ORDEM = {'voos': 'origem, destino, partida', 'hoteis': 'h.destino_id, h.nome', 'veiculos': 'cidade, diaria_centavos', 'roteiro': 'i.pacote_id, i.dia, i.horario, i.id', 'documentos': 'o.id DESC', 'fornecedores': 'categoria, nome'}
+          'fornecedores': ('nome', 'categoria', 'contato', 'telefone', 'email', 'cidade', 'observacoes', 'ativo'),
+          'pontos': ('nome', 'categoria', 'destino_slug', 'regiao', 'latitude', 'longitude', 'endereco', 'descricao', 'info', 'publicado')}
+VALIDAR = {'pontos': _ponto, 'voos': _voo, 'hoteis': _hotel, 'veiculos': _veiculo, 'roteiro': _roteiro, 'documentos': _documento, 'fornecedores': _fornecedor}
+JSONS = {'voos': (), 'hoteis': ('comodidades', 'quartos', 'avaliacoes'), 'veiculos': ('locais',), 'roteiro': (), 'documentos': (), 'fornecedores': (), 'pontos': ()}
+ORDEM = {'voos': 'origem, destino, partida', 'hoteis': 'h.destino_id, h.nome', 'veiculos': 'cidade, diaria_centavos', 'roteiro': 'i.pacote_id, i.dia, i.horario, i.id', 'documentos': 'o.id DESC', 'fornecedores': 'categoria, nome', 'pontos': 'p.categoria, p.nome'}
 SELECT = {'voos': 'SELECT * FROM voos', 'veiculos': 'SELECT * FROM veiculos', 'fornecedores': 'SELECT * FROM fornecedores',
           'hoteis': 'SELECT h.*, d.slug AS destino_slug, d.nome AS destino, d.cidade, d.fotos FROM hoteis h JOIN destinos d ON d.id = h.destino_id',
           'roteiro': 'SELECT i.*, p.slug AS pacote_slug, p.nome AS pacote FROM roteiro_itens i JOIN pacotes p ON p.id = i.pacote_id',
-          'documentos': 'SELECT o.*, o.reserva_id AS reserva FROM documentos o'}
-PREF = {'hoteis': 'h.', 'roteiro': 'i.', 'documentos': 'o.'}
-TABELA = {'roteiro': 'roteiro_itens'}
+          'documentos': 'SELECT o.*, o.reserva_id AS reserva FROM documentos o',
+          'pontos': 'SELECT p.*, d.slug AS destino_slug, d.nome AS destino FROM pontos_mapa p LEFT JOIN destinos d ON d.id = p.destino_id'}
+PREF = {'hoteis': 'h.', 'roteiro': 'i.', 'documentos': 'o.', 'pontos': 'p.'}
+TABELA = {'roteiro': 'roteiro_itens', 'pontos': 'pontos_mapa'}
 
 
 def _saida(tipo, linha):
     r = dict(linha)
     for k in JSONS[tipo]:
         r[k] = json.loads(r[k])
-    if 'ativo' in r:
-        r['ativo'] = bool(r['ativo'])
+    for k in ('ativo', 'publicado'):
+        if k in r:
+            r[k] = bool(r[k])
     if 'preco_centavos' in r:
         r['preco'] = r.pop('preco_centavos') // 100
     if 'diaria_centavos' in r:
@@ -204,6 +229,13 @@ def _gravar(con, tipo, c, sid=None):
     c = dict(c)
     if tipo == 'hoteis':
         c['destino_id'] = _destino_id(con, c.pop('destino_slug'))
+        if sid is None:
+            c['slug'] = _slug(c['nome'])
+            if not c['slug']:
+                raise ErroValidacao('Há campos inválidos.', {'nome': 'Use letras no nome.'})
+    if tipo == 'pontos':
+        slug = c.pop('destino_slug')
+        c['destino_id'] = _destino_id(con, slug) if slug else None
         if sid is None:
             c['slug'] = _slug(c['nome'])
             if not c['slug']:

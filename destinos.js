@@ -78,7 +78,8 @@ async function catalogo() {
         no('div', { className: 'destino-info' },
             no('h3', {}, no('a', { href: `./destino.html?slug=${d.slug}`, textContent: d.nome })),
             pLocal(d), tags(d),
-            no('p', { className: 'destino-preco', textContent: d.n_pacotes ? `A partir de ${brl(d.preco_a_partir)} · ${d.n_pacotes} ${d.n_pacotes === 1 ? 'pacote' : 'pacotes'}` : 'Pacotes em breve' })));
+            no('p', { className: 'destino-preco', textContent: d.n_pacotes ? `A partir de ${brl(d.preco_a_partir)} · ${d.n_pacotes} ${d.n_pacotes === 1 ? 'pacote' : 'pacotes'}` : 'Pacotes em breve' }),
+            no('a', { className: 'destino-mapa-link', href: `./mapa.html?destino=${d.slug}`, textContent: 'Ver no mapa' })));
 
     form.addEventListener('input', () => desenhar());
     form.addEventListener('reset', () => { categoria = ''; setTimeout(desenhar); });
@@ -134,10 +135,12 @@ async function pagina() {
                 ['Coordenadas', `${lat.toFixed(4)}, ${lon.toFixed(4)} (aproximadas)`]].filter(([, v]) => v).flatMap(([k, v]) => [no('dt', { textContent: k }), no('dd', { textContent: v })])),
             no('a', { className: 'btn-borda', target: '_blank', rel: 'noopener', textContent: 'Ver no mapa (abre o OpenStreetMap)',
                 href: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=11/${lat}/${lon}` })),
+        secao('Mapa do destino', no('div', { id: 'mapa-destino' })),
         secao('Pacotes relacionados', pacotes));
     $('#destino').replaceChildren(hero, corpo);
     aviso.hidden = true;
     $('#destino').hidden = false;
+    if (window.ValMapa) ValMapa.montar($('#mapa-destino'), { destino: d.slug, regiao: false, altura: 420 });
 
     const lb = $('#lightbox');
     $('#fechar-foto').addEventListener('click', () => lb.close());

@@ -9,7 +9,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 banco = os.path.join(tempfile.mkdtemp(), 'live.db')
 srv = subprocess.Popen([sys.executable, '-c', f'from backend.app import create_app; create_app().run(port={PORTA})'], cwd=RAIZ,
                        env={**os.environ, 'VAL_DATABASE': banco, 'PYTHONPATH': RAIZ}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-TITULOS = ['Sobre o destino', 'Fotografias', 'Pontos turísticos', 'Principais atrações', 'Melhor época para visitar', 'Sugestões de passeios', 'Localização', 'Pacotes relacionados']
+TITULOS = ['Sobre o destino', 'Fotografias', 'Pontos turísticos', 'Principais atrações', 'Melhor época para visitar', 'Sugestões de passeios', 'Localização', 'Mapa do destino', 'Pacotes relacionados']
 
 
 def catalogo(pg, base):
@@ -35,7 +35,7 @@ def pagina(pg, base):
     assert [h.strip() for h in pg.locator('.destino-secao h2').all_inner_texts()] == TITULOS
     assert 'demonstrativas' in pg.inner_text('.aviso-demo')
     pg.evaluate("document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager')"); pg.wait_for_timeout(600)
-    assert pg.locator('.destino-galeria img').count() == 5 and pg.evaluate("[...document.querySelectorAll('#destino img')].filter(i=>!i.naturalWidth).length") == 0
+    assert pg.locator('.destino-galeria img').count() == 5 and pg.evaluate("[...document.querySelectorAll('#destino img:not(.leaflet-container img)')].filter(i=>!i.naturalWidth).length") == 0
     assert pg.evaluate("document.querySelector('.destino-hero > img').getBoundingClientRect().width") >= pg.viewport_size['width'] - 1  # foto do topo ocupa a largura
     pg.click('.destino-galeria button >> nth=1'); assert pg.is_visible('#lightbox'); pg.click('#fechar-foto'); assert not pg.is_visible('#lightbox')
     assert 'openstreetmap.org/?mlat=-29.3788' in pg.get_attribute('.destino-corpo a.btn-borda', 'href')

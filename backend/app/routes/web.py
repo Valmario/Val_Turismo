@@ -9,8 +9,8 @@ from flask import Blueprint, abort, send_from_directory
 from ..config import RAIZ
 
 bp = Blueprint('web', __name__)
-ARQUIVOS = {'index.html', 'style.css', 'script.js', 'conta.html', 'conta.js', 'destinos.html', 'destino.html', 'destinos.js', 'destinos-dados.js', 'pacotes-dados.js', 'simulador.html', 'simulador.js', 'servicos.html', 'servicos.js', 'promocoes.html', 'promocoes.js', 'planejador.html', 'planejador.js', 'cliente.html', 'cliente.js', 'admin.html', 'admin.js'}
-PASTAS = {'images'}
+ARQUIVOS = {'index.html', 'style.css', 'script.js', 'conta.html', 'conta.js', 'destinos.html', 'destino.html', 'destinos.js', 'destinos-dados.js', 'pacotes-dados.js', 'simulador.html', 'simulador.js', 'servicos.html', 'servicos.js', 'promocoes.html', 'promocoes.js', 'planejador.html', 'planejador.js', 'mapa.html', 'mapa.js', 'mapa-pagina.js', 'cliente.html', 'cliente.js', 'admin.html', 'admin.js'}
+PASTAS = {'images', 'vendor'}
 
 
 @bp.get('/')

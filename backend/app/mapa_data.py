@@ -1,0 +1,123 @@
+"""Pontos DEMONSTRATIVOS do mapa interativo. Posições são aproximadas e servem só para ilustrar o módulo; restaurantes e a hospedagem
+são fictícios. Praias, parques, pontos turísticos, aeroportos e terminais usam nomes de lugares reais, mas sem endereço oficial nem horários.
+Destinos e hotéis não estão aqui: vêm das tabelas `destinos` e `hoteis`."""
+
+# id -> (rótulo, plural, ícone, cor, informações turísticas padrão)
+CATEGORIAS = {
+    'destino': ('Destino', 'Destinos', '🧭', '#122A57', 'Veja a página do destino para pontos turísticos, melhor época, passeios e pacotes.'),
+    'praia': ('Praia', 'Praias', '🏖️', '#0284c7', 'Leve protetor solar e água; confira marés e bandeiras de segurança antes de entrar no mar.'),
+    'hotel': ('Hotel', 'Hotéis', '🏨', '#7c3aed', 'Hospedagem cadastrada no site (fictícia). Diárias e quartos estão em Serviços.'),
+    'restaurante': ('Restaurante', 'Restaurantes', '🍽️', '#ea580c', 'Estabelecimento fictício, criado para a demonstração. Pratos e preços são ilustrativos.'),
+    'parque': ('Parque e natureza', 'Parques e natureza', '🌳', '#15803d', 'Use calçado fechado, leve água e respeite as regras de visitação de cada unidade.'),
+    'ponto_turistico': ('Ponto turístico', 'Pontos turísticos', '📍', '#e11d48', 'Chegue cedo para evitar filas e calor. Horários e ingressos reais devem ser confirmados no local.'),
+    'aeroporto': ('Aeroporto', 'Aeroportos', '✈️', '#475569', 'Posição aproximada. Os voos do site são demonstrativos: não use para planejar viagem real.'),
+    'rodoviaria': ('Terminal rodoviário', 'Terminais rodoviários', '🚌', '#a16207', 'Posição aproximada. Horários de ônibus e translados do site são ilustrativos.'),
+}
+REGIOES = {'ceara': 'Ceará', 'nordeste': 'Nordeste', 'brasil': 'Brasil', 'exterior': 'Exterior'}
+
+# (categoria, nome, destino, latitude, longitude, local, descrição)
+PONTOS = [
+    ('praia', 'Praia de Jericoacoara', 'jericoacoara', -2.7930, -40.5136, 'Orla da vila', 'Faixa de areia em frente à vila, ponto de encontro para o pôr do sol e para o kitesurf.'),
+    ('ponto_turistico', 'Pedra Furada', 'jericoacoara', -2.7777, -40.4747, 'Trilha ao leste da vila', 'Arco de rocha esculpido pelo mar, um dos cartões-postais da região.'),
+    ('ponto_turistico', 'Duna do Pôr do Sol', 'jericoacoara', -2.7990, -40.5230, 'Oeste da vila', 'Duna alta onde os visitantes se reúnem no fim da tarde.'),
+    ('parque', 'Lagoa do Paraíso', 'jericoacoara', -2.8500, -40.4300, 'Estrada de buggy para Jijoca', 'Lagoa de água clara cercada de dunas, com redes dentro d’água.'),
+    ('restaurante', 'Restaurante Pôr do Sol (fictício)', 'jericoacoara', -2.7960, -40.5110, 'Rua Principal, vila', 'Frutos do mar e peixe do dia a poucos passos da praia.'),
+    ('aeroporto', 'Aeroporto Regional de Jericoacoara', 'jericoacoara', -2.9067, -40.3573, 'Zona rural de Cruz', 'Aeroporto regional que atende a região, a cerca de uma hora de buggy da vila.'),
+    ('rodoviaria', 'Terminal de Jijoca (demonstrativo)', 'jericoacoara', -2.9519, -40.4572, 'Centro de Jijoca', 'Ponto de embarque dos translados 4x4 até a vila.'),
+
+    ('praia', 'Praia de Iracema', 'fortaleza', -3.7197, -38.5107, 'Orla oeste', 'Praia urbana ligada à vida cultural e à gastronomia da cidade.'),
+    ('praia', 'Praia de Meireles', 'fortaleza', -3.7246, -38.4975, 'Av. Beira-Mar', 'Orla com feirinha de artesanato e calçadão para caminhada.'),
+    ('praia', 'Praia do Futuro', 'fortaleza', -3.7389, -38.4372, 'Zona leste', 'Praia ampla, com barracas de frutos do mar e mar aberto.'),
+    ('ponto_turistico', 'Centro Dragão do Mar', 'fortaleza', -3.7236, -38.5223, 'Praia de Iracema', 'Complexo cultural com museu, cinema, planetário e bares.'),
+    ('ponto_turistico', 'Mercado Central', 'fortaleza', -3.7284, -38.5258, 'Centro', 'Mercado de artesanato, castanha e rendas.'),
+    ('ponto_turistico', 'Ponte dos Ingleses', 'fortaleza', -3.7194, -38.5149, 'Praia de Iracema', 'Antigo cais, hoje um mirante para o pôr do sol.'),
+    ('parque', 'Parque do Cocó', 'fortaleza', -3.7770, -38.4840, 'Zona leste', 'Grande área verde urbana com trilhas e mangue.'),
+    ('restaurante', 'Barraca Maré Cheia (fictícia)', 'fortaleza', -3.7400, -38.4380, 'Praia do Futuro', 'Caranguejo e peixada à beira-mar.'),
+    ('restaurante', 'Cumbuco do Mar (fictício)', 'fortaleza', -3.7240, -38.4990, 'Meireles', 'Cozinha cearense com baião de dois e carne de sol.'),
+    ('aeroporto', 'Aeroporto Internacional Pinto Martins', 'fortaleza', -3.7763, -38.5326, 'Av. Senador Carlos Jereissati', 'Principal aeroporto do Ceará (código FOR).'),
+    ('rodoviaria', 'Rodoviária Engenheiro João Thomé', 'fortaleza', -3.7683, -38.5573, 'Av. Borges de Melo', 'Terminal de ônibus intermunicipais e interestaduais.'),
+
+    ('praia', 'Praia de Canoa Quebrada', 'canoa-quebrada', -4.5290, -37.6985, 'Orla da vila', 'Praia de falésias coloridas e vento constante.'),
+    ('ponto_turistico', 'Broadway', 'canoa-quebrada', -4.5285, -37.6995, 'Rua Dragão do Mar', 'Rua de bares, lojas e música ao vivo.'),
+    ('ponto_turistico', 'Falésias de Canoa', 'canoa-quebrada', -4.5330, -37.6930, 'Ao sul da vila', 'Paredões de areia vermelha e branca, vistos do mirante.'),
+    ('parque', 'Dunas de Canoa Quebrada', 'canoa-quebrada', -4.5380, -37.6880, 'Trilha de buggy', 'Dunas e lagoas para passeio de buggy e sandboard.'),
+    ('restaurante', 'Camarão da Vila (fictício)', 'canoa-quebrada', -4.5280, -37.7000, 'Broadway', 'Camarão e peixe fresco em ambiente simples.'),
+    ('rodoviaria', 'Terminal rodoviário de Aracati', 'canoa-quebrada', -4.5620, -37.7690, 'Centro de Aracati', 'Chegada de ônibus vindos de Fortaleza.'),
+
+    ('parque', 'Parque Ecológico de Guaramiranga (demonstrativo)', 'guaramiranga', -4.2650, -39.0020, 'Estrada da serra', 'Trilhas na mata atlântica de altitude.'),
+    ('ponto_turistico', 'Igreja Matriz de Guaramiranga', 'guaramiranga', -4.2625, -38.9995, 'Centro', 'Igreja no centro da cidade, ponto de partida dos passeios a pé.'),
+    ('ponto_turistico', 'Mirante da Serra', 'guaramiranga', -4.2580, -39.0060, 'Estrada para Pacoti', 'Vista ampla do sertão a partir da serra.'),
+    ('restaurante', 'Café da Serra (fictício)', 'guaramiranga', -4.2615, -39.0010, 'Centro', 'Café colonial e chocolate quente.'),
+    ('rodoviaria', 'Terminal de Guaramiranga (demonstrativo)', 'guaramiranga', -4.2640, -38.9990, 'Centro', 'Ponto de chegada de ônibus vindos de Fortaleza.'),
+
+    ('praia', 'Praia de Porto de Galinhas', 'porto-de-galinhas', -8.5050, -35.0010, 'Orla da vila', 'Praia principal, com saída de jangadas para as piscinas naturais.'),
+    ('praia', 'Praia de Muro Alto', 'porto-de-galinhas', -8.4650, -34.9990, 'Norte do município', 'Praia com recife que forma uma piscina natural calma.'),
+    ('praia', 'Praia de Maracaípe', 'porto-de-galinhas', -8.5475, -35.0050, 'Sul do município', 'Praia conhecida pelas ondas e pelos passeios de cavalo-marinho.'),
+    ('ponto_turistico', 'Piscinas naturais', 'porto-de-galinhas', -8.5030, -34.9960, 'Em frente à praia principal', 'Piscinas formadas por recifes, visitadas de jangada na maré baixa.'),
+    ('restaurante', 'Peixe na Telha (fictício)', 'porto-de-galinhas', -8.5060, -35.0040, 'Vila', 'Peixe na telha e camarão na moranga.'),
+    ('aeroporto', 'Aeroporto Internacional do Recife', 'porto-de-galinhas', -8.1265, -34.9236, 'Boa Viagem, Recife', 'Aeroporto usado por quem vai a Porto de Galinhas (código REC), a cerca de 60 km.'),
+    ('rodoviaria', 'Terminal de Ipojuca (demonstrativo)', 'porto-de-galinhas', -8.4000, -35.0600, 'Centro de Ipojuca', 'Ponto de ônibus que liga a cidade às praias.'),
+
+    ('parque', 'Parque Nacional dos Lençóis Maranhenses', 'lencois-maranhenses', -2.5900, -43.0300, 'Barreirinhas', 'Campo de dunas brancas com lagoas de água da chuva.'),
+    ('ponto_turistico', 'Lagoa Azul', 'lencois-maranhenses', -2.5600, -42.9500, 'Dentro do parque', 'Uma das lagoas mais visitadas, formada na época das chuvas.'),
+    ('ponto_turistico', 'Lagoa Bonita', 'lencois-maranhenses', -2.5300, -42.9800, 'Dentro do parque', 'Lagoa cercada de dunas e vegetação de restinga.'),
+    ('praia', 'Atins', 'lencois-maranhenses', -2.5560, -42.7350, 'Vila de Atins', 'Vila de pescadores entre o mar e as dunas, acessada de barco ou 4x4.'),
+    ('ponto_turistico', 'Rio Preguiças', 'lencois-maranhenses', -2.7500, -42.8200, 'Porto de Barreirinhas', 'Passeio de barco até Vassouras e Caburé.'),
+    ('restaurante', 'Cuxá do Rio (fictício)', 'lencois-maranhenses', -2.7580, -42.8260, 'Beira-rio, Barreirinhas', 'Arroz de cuxá e peixe com molho de coco.'),
+    ('aeroporto', 'Aeroporto de Barreirinhas', 'lencois-maranhenses', -2.7569, -42.8236, 'Barreirinhas', 'Pista regional para voos de pequeno porte.'),
+    ('rodoviaria', 'Terminal de Barreirinhas (demonstrativo)', 'lencois-maranhenses', -2.7570, -42.8240, 'Centro', 'Chegada de ônibus vindos de São Luís.'),
+
+    ('praia', 'Praia do Porto da Barra', 'salvador', -13.0100, -38.5330, 'Barra', 'Praia de águas calmas, boa para o pôr do sol.'),
+    ('ponto_turistico', 'Pelourinho', 'salvador', -12.9715, -38.5100, 'Centro Histórico', 'Conjunto de casarões coloniais, igrejas e música nas ruas.'),
+    ('ponto_turistico', 'Elevador Lacerda', 'salvador', -12.9740, -38.5130, 'Praça Tomé de Souza', 'Liga a Cidade Alta à Cidade Baixa com vista da Baía de Todos os Santos.'),
+    ('ponto_turistico', 'Igreja do Bonfim', 'salvador', -12.9290, -38.5070, 'Colina Sagrada', 'Igreja famosa pelas fitas coloridas.'),
+    ('ponto_turistico', 'Farol da Barra', 'salvador', -13.0100, -38.5320, 'Barra', 'Farol e museu náutico com vista para o mar.'),
+    ('parque', 'Parque de Pituaçu', 'salvador', -12.9990, -38.4170, 'Pituaçu', 'Parque com lago, pista de caminhada e área verde.'),
+    ('restaurante', 'Acarajé da Baiana (fictício)', 'salvador', -12.9720, -38.5110, 'Pelourinho', 'Acarajé, moqueca e cocada.'),
+    ('aeroporto', 'Aeroporto Internacional de Salvador', 'salvador', -12.9086, -38.3225, 'São Cristóvão', 'Principal aeroporto da Bahia (código SSA).'),
+    ('rodoviaria', 'Rodoviária de Salvador', 'salvador', -12.9770, -38.4707, 'Iguatemi', 'Terminal de ônibus intermunicipais e interestaduais.'),
+
+    ('praia', 'Praia de Maragogi', 'maragogi', -9.0100, -35.2180, 'Orla central', 'Praia de águas calmas e mornas, em frente às galés.'),
+    ('praia', 'Praia de São Bento', 'maragogi', -9.0400, -35.2170, 'Sul de Maragogi', 'Praia tranquila, com coqueiral e poucas construções.'),
+    ('praia', 'Praia de Antunes', 'maragogi', -9.0700, -35.2000, 'Sul de Maragogi', 'Praia extensa e pouco movimentada.'),
+    ('ponto_turistico', 'Galés de Maragogi', 'maragogi', -9.0000, -35.1900, 'Mar aberto', 'Piscinas naturais de águas claras, visitadas de catamarã na maré baixa.'),
+    ('restaurante', 'Frutos do Mar de Maragogi (fictício)', 'maragogi', -9.0120, -35.2230, 'Orla', 'Peixe com pirão e sururu.'),
+    ('aeroporto', 'Aeroporto Internacional de Maceió', 'maragogi', -9.5108, -35.7917, 'Rio Largo', 'Aeroporto mais usado para chegar a Maragogi (código MCZ), a cerca de 130 km.'),
+    ('rodoviaria', 'Terminal de Maragogi (demonstrativo)', 'maragogi', -9.0090, -35.2250, 'Centro', 'Ponto de chegada de ônibus vindos de Maceió e Recife.'),
+
+    ('praia', 'Praia de Copacabana', 'rio-de-janeiro', -22.9711, -43.1822, 'Zona Sul', 'Praia famosa, com calçadão em ondas e forte ao fundo.'),
+    ('praia', 'Praia de Ipanema', 'rio-de-janeiro', -22.9869, -43.2050, 'Zona Sul', 'Praia conhecida pelo pôr do sol e pelo Arpoador.'),
+    ('ponto_turistico', 'Cristo Redentor', 'rio-de-janeiro', -22.9519, -43.2105, 'Corcovado', 'Estátua no alto do Corcovado, com vista da cidade.'),
+    ('ponto_turistico', 'Pão de Açúcar', 'rio-de-janeiro', -22.9486, -43.1566, 'Urca', 'Morro com bondinho e vista da Baía de Guanabara.'),
+    ('ponto_turistico', 'Escadaria Selarón', 'rio-de-janeiro', -22.9153, -43.1789, 'Lapa', 'Escadaria coberta de azulejos coloridos.'),
+    ('parque', 'Parque Nacional da Tijuca', 'rio-de-janeiro', -22.9500, -43.2830, 'Floresta da Tijuca', 'Maior floresta urbana do país, com trilhas e cachoeiras.'),
+    ('restaurante', 'Botequim da Lapa (fictício)', 'rio-de-janeiro', -22.9140, -43.1800, 'Lapa', 'Bolinho de bacalhau, feijoada e chope.'),
+    ('aeroporto', 'Aeroporto Santos Dumont', 'rio-de-janeiro', -22.9105, -43.1631, 'Centro', 'Aeroporto central, usado em voos nacionais (código SDU).'),
+    ('aeroporto', 'Aeroporto Internacional do Galeão', 'rio-de-janeiro', -22.8100, -43.2506, 'Ilha do Governador', 'Principal aeroporto internacional da cidade (código GIG).'),
+    ('rodoviaria', 'Rodoviária Novo Rio', 'rio-de-janeiro', -22.8970, -43.2090, 'Santo Cristo', 'Principal terminal de ônibus interestaduais.'),
+
+    ('parque', 'Parque Nacional do Iguaçu (Cataratas)', 'foz-do-iguacu', -25.6953, -54.4367, 'Rodovia das Cataratas', 'Conjunto de quedas d’água cercadas por mata atlântica.'),
+    ('parque', 'Parque das Aves', 'foz-do-iguacu', -25.6100, -54.4800, 'Rodovia das Cataratas', 'Parque com aves de várias regiões em áreas de mata.'),
+    ('ponto_turistico', 'Marco das Três Fronteiras', 'foz-do-iguacu', -25.5960, -54.5900, 'Encontro dos rios Iguaçu e Paraná', 'Mirante onde se avistam Brasil, Argentina e Paraguai.'),
+    ('ponto_turistico', 'Usina de Itaipu', 'foz-do-iguacu', -25.4087, -54.5890, 'Foz do Iguaçu', 'Uma das maiores usinas hidrelétricas do mundo, com visita guiada.'),
+    ('restaurante', 'Churrasco do Marco (fictício)', 'foz-do-iguacu', -25.5200, -54.5850, 'Centro', 'Churrasco e peixes de rio.'),
+    ('aeroporto', 'Aeroporto Internacional de Foz do Iguaçu', 'foz-do-iguacu', -25.5961, -54.4872, 'Rodovia das Cataratas', 'Aeroporto que atende a região (código IGU).'),
+    ('rodoviaria', 'Terminal Rodoviário de Foz (demonstrativo)', 'foz-do-iguacu', -25.5250, -54.5700, 'Centro', 'Chegada de ônibus de longa distância.'),
+
+    ('parque', 'Lago Negro', 'gramado', -29.3790, -50.8680, 'Perto do centro', 'Lago cercado de floresta plantada, com pedalinhos.'),
+    ('parque', 'Parque Knorr', 'gramado', -29.3700, -50.8750, 'Centro', 'Parque com jardins e trilhas curtas.'),
+    ('ponto_turistico', 'Rua Coberta', 'gramado', -29.3780, -50.8740, 'Centro', 'Calçadão coberto com lojas, cafés e eventos.'),
+    ('ponto_turistico', 'Mini Mundo', 'gramado', -29.3810, -50.8890, 'Av. das Hortênsias', 'Parque de miniaturas de cidades europeias.'),
+    ('ponto_turistico', 'Igreja Matriz São Pedro', 'gramado', -29.3775, -50.8760, 'Centro', 'Igreja de pedra, ponto de referência da cidade.'),
+    ('restaurante', 'Fondue da Serra (fictício)', 'gramado', -29.3790, -50.8730, 'Centro', 'Fondue de queijo e galeto com polenta.'),
+    ('aeroporto', 'Aeroporto de Caxias do Sul', 'gramado', -29.1971, -51.1875, 'Caxias do Sul', 'Aeroporto da serra gaúcha (código CXJ), a cerca de 80 km.'),
+    ('rodoviaria', 'Rodoviária de Gramado (demonstrativo)', 'gramado', -29.3730, -50.8750, 'Centro', 'Chegada de ônibus de Porto Alegre e da serra.'),
+
+    ('parque', 'Estância Mimosa', 'bonito', -21.2400, -56.6000, 'Zona rural', 'Área de cachoeiras e poços de água cristalina.'),
+    ('ponto_turistico', 'Gruta do Lago Azul', 'bonito', -21.2850, -56.5850, 'Zona rural', 'Caverna com lago de água azul-turquesa.'),
+    ('ponto_turistico', 'Rio Sucuri', 'bonito', -21.1800, -56.4600, 'Zona rural', 'Rio de água muito clara, usado para flutuação.'),
+    ('praia', 'Praia da Figueira', 'bonito', -21.1300, -56.4700, 'Rio Formoso', 'Balneário de rio com água clara e deck.'),
+    ('restaurante', 'Pacu na Brasa (fictício)', 'bonito', -21.1270, -56.4830, 'Centro', 'Peixes de rio e arroz carreteiro.'),
+    ('aeroporto', 'Aeroporto de Bonito', 'bonito', -21.2473, -56.4527, 'Zona rural', 'Pista regional (código BYO).'),
+    ('rodoviaria', 'Terminal rodoviário de Bonito (demonstrativo)', 'bonito', -21.1280, -56.4890, 'Centro', 'Chegada de ônibus de Campo Grande.'),
+]

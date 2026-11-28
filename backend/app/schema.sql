@@ -442,3 +442,20 @@ CREATE TABLE IF NOT EXISTS roteiros_salvos (
     criado_em   TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_roteiros_cliente ON roteiros_salvos(cliente_id);
+
+-- Mapa interativo (demonstrativo): pontos de interesse. Destinos e hotéis também aparecem no mapa, mas vêm das tabelas `destinos` e `hoteis`.
+CREATE TABLE IF NOT EXISTS pontos_mapa (
+    id          INTEGER PRIMARY KEY,
+    slug        TEXT NOT NULL UNIQUE,
+    categoria   TEXT NOT NULL CHECK (categoria IN ('praia', 'restaurante', 'parque', 'ponto_turistico', 'aeroporto', 'rodoviaria')),
+    nome        TEXT NOT NULL,
+    destino_id  INTEGER REFERENCES destinos(id) ON DELETE SET NULL,
+    regiao      TEXT NOT NULL CHECK (regiao IN ('ceara', 'nordeste', 'brasil', 'exterior')),
+    descricao   TEXT NOT NULL DEFAULT '',
+    endereco    TEXT NOT NULL DEFAULT '',
+    info        TEXT NOT NULL DEFAULT '',
+    latitude    REAL NOT NULL CHECK (latitude BETWEEN -90 AND 90),
+    longitude   REAL NOT NULL CHECK (longitude BETWEEN -180 AND 180),
+    publicado   INTEGER NOT NULL DEFAULT 1 CHECK (publicado IN (0, 1))
+);
+CREATE INDEX IF NOT EXISTS idx_pontos_destino ON pontos_mapa(destino_id);
