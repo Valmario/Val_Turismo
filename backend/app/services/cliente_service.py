@@ -155,7 +155,8 @@ def painel(usuario):
             pagamentos.append(dict(g) | {'valor': g['valor_centavos'] / 100})
     orc = _orcamentos(con, usuario)
     sol = solicitacoes(usuario)
-    return {'perfil': p, 'viagens': viagens, 'reservas': reservas, 'orcamentos': orc, 'pagamentos': pagamentos, 'comprovantes': _comprovantes(con, usuario),
+    from . import planejador_service  # import tardio: o planejador também usa este módulo
+    return {'roteiros': planejador_service.listar(usuario), 'perfil': p, 'viagens': viagens, 'reservas': reservas, 'orcamentos': orc, 'pagamentos': pagamentos, 'comprovantes': _comprovantes(con, usuario),
             'documentos': _documentos(con, usuario, viagens), 'solicitacoes': sol, 'aviso': AVISO_DEMO,
             'resumo': {'proximas': sum(v['grupo'] == 'proximas' for v in viagens), 'historico': sum(v['grupo'] == 'historico' for v in viagens),
                        'reservas': len(reservas), 'orcamentos': len(orc), 'solicitacoes_abertas': sum(s['status'] != 'resolvida' for s in sol)}}

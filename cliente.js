@@ -76,7 +76,7 @@ const TIPOS = { atividade: 'Atividade', passeio: 'Passeio', ponto: 'Ponto turís
 
 const ABAS = [['visao', 'Visão geral'], ['proximas', 'Próximas viagens'], ['historico', 'Histórico'], ['reservas', 'Minhas reservas'], ['orcamentos', 'Meus orçamentos'],
     ['pagamentos', 'Pagamentos'], ['comprovantes', 'Comprovantes'], ['vouchers', 'Vouchers'], ['documentos', 'Documentos'], ['atendimento', 'Atendimento'],
-    ['roteiro', 'Meu roteiro'], ['dados', 'Meus dados']];
+    ['roteiro', 'Meu roteiro'], ['roteiros', 'Roteiros salvos'], ['dados', 'Meus dados']];
 
 const vazio = t => el('p', { className: 'cli-vazio', textContent: t });
 const selo = (texto, cls = '') => el('span', { className: `estado ${cls}`, textContent: texto });
@@ -275,6 +275,11 @@ const PAINEIS = {
         el('p', {}, el('strong', { textContent: `Pedido #${o.id} ` }), selo(STATUS_ORC[o.status] || o.status)),
         linha('Serviço', o.servico), linha('Enviado em', dataBR(o.criado_em)), ...(o.mensagem ? [el('p', { textContent: o.mensagem })] : []),
         ...(o.valor_estimado ? [linha('Valor estimado', brl(o.valor_estimado))] : []), ...(o.resposta ? [linha('Resposta da equipe', o.resposta)] : []))) : [vazio('Nenhum pedido de orçamento ainda.')]), vincular()],
+    roteiros: () => [el('h3', { textContent: 'Roteiros salvos' }), el('p', { className: 'aviso-demo', textContent: 'Gerados pelo planejador demonstrativo (regras locais, sem IA externa). Valores e lugares são ilustrativos.' }),
+        ...(P.roteiros.length ? P.roteiros.map(r => cartao(el('p', {}, el('strong', { textContent: r.titulo })), linha('Destino', r.destino), linha('Salvo em', dataBR(r.criado_em)), linha('Custo estimado', brl(r.total)),
+            el('div', { className: 'conta-acoes' }, el('a', { className: 'btn btn-sec', href: `./planejador.html?roteiro=${r.id}`, textContent: 'Abrir roteiro' }),
+                el('button', { type: 'button', className: 'btn-borda', textContent: 'Excluir', onclick: async () => { if (!confirm('Excluir este roteiro?')) return; try { await api(`/planejador/roteiros/${r.id}`, { metodo: 'DELETE' }); await recarregar(); } catch (e) { alert(msgErro(e)); } } })))) : [vazio('Você ainda não salvou roteiros.')]),
+        el('p', {}, el('a', { href: './planejador.html', textContent: 'Planejar uma nova viagem' }))],
     pagamentos: () => [el('h3', { textContent: 'Pagamentos demonstrativos' }), ...(P.pagamentos.length ? P.pagamentos.map(p => cartao(
         el('p', {}, el('strong', { textContent: `${brl(p.valor)} ` }), selo(PAG[p.status] || p.status, p.status)),
         linha('Reserva', `#${p.reserva_id}`), linha('Forma', METODOS[p.metodo] + (p.cartao_final ? ` final ${p.cartao_final}` : '')), linha('Data', dataBR(p.criado_em)), linha('Código', p.codigo_transacao))) : [vazio('Nenhum pagamento registrado.')])],

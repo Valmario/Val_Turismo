@@ -431,3 +431,14 @@ CREATE INDEX IF NOT EXISTS idx_lanc_comp ON lancamentos(competencia);
 CREATE INDEX IF NOT EXISTS idx_lanc_reserva ON lancamentos(reserva_id);
 CREATE INDEX IF NOT EXISTS idx_lanc_status ON lancamentos(status, vencimento);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_camp_ev_orc ON campanha_eventos(tipo, orcamento_id) WHERE orcamento_id IS NOT NULL;
+
+-- Planejador de viagens (demonstrativo): roteiros que o cliente salvou no perfil. `plano` é um instantâneo gerado pelo servidor.
+CREATE TABLE IF NOT EXISTS roteiros_salvos (
+    id          INTEGER PRIMARY KEY,
+    cliente_id  INTEGER NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    titulo      TEXT    NOT NULL,
+    entrada     TEXT    NOT NULL,
+    plano       TEXT    NOT NULL,
+    criado_em   TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_roteiros_cliente ON roteiros_salvos(cliente_id);

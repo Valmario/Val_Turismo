@@ -60,8 +60,8 @@ def test_so_admin_mexe_em_pacotes_e_saidas(como, anonimo):
 
 def test_admin_gere_datas_e_vagas_das_saidas(como, anonimo):
     adm = como('admin')
-    s = adm.post('/api/admin/saidas', json={'pacote': 'maragogi', 'data': FUTURO(40), 'vagas': 10}).json
-    assert adm.patch(f"/api/admin/saidas/{s['id']}", json={'vagas': 12, 'data': FUTURO(41)}).json['vagas_disponiveis'] == 12
+    s = adm.post('/api/admin/saidas', json={'pacote': 'maragogi', 'data': FUTURO(400), 'vagas': 10}).json
+    assert adm.patch(f"/api/admin/saidas/{s['id']}", json={'vagas': 12, 'data': FUTURO(401)}).json['vagas_disponiveis'] == 12
     cliente = como('davi')
     assert cliente.post('/api/reservas', json={'pessoas': 3, 'itens': [{'pacote': 'maragogi', 'saida_id': s['id']}]}).status_code == 201
     assert adm.patch(f"/api/admin/saidas/{s['id']}", json={'vagas': 2}).status_code == 409  # já há 3 reservadas

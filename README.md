@@ -183,6 +183,17 @@ Seção **Marketing** do painel (só administrador) e página pública **Promoç
 
 ![Promoções no site](./val-turismo-marketing.png)
 
+## Planejador inteligente de viagens (demonstrativo)
+
+Página pública **Planejador** (`planejador.html`) que mostra como uma IA poderia ajudar a organizar uma viagem, **sem usar nenhuma IA nem API externa**: um motor de regras local (`backend/app/services/planejador_service.py`, dados em `planejador_data.py`) monta o plano a partir dos destinos, hotéis e pacotes cadastrados. Toda sugestão é marcada como demonstrativa.
+
+- **Entrada**: cidade de origem, destino (ou "sugerir para mim"), orçamento total, viajantes (e crianças), dias, mês da viagem, tipo de viagem e preferências.
+- **Saída**: nota de 0 a 100 para cada destino (tipo de viagem 35, preferências 20, orçamento 30, época 15), destino principal com fotos, mapa esquemático do Brasil, estimativa de gastos (transporte por distância, hospedagem dos hotéis cadastrados, alimentação, passeios e 10% de imprevistos; alta e baixa temporada), hospedagem, alimentação (pratos e tipos de lugar, sem estabelecimentos reais), programação dia a dia e quatro outros destinos sugeridos. O painel "Como o planejador decidiu" explica as regras. É determinístico: a mesma entrada dá o mesmo plano.
+- **Salvar**: o cliente logado salva o roteiro no perfil (aba **Roteiros salvos** da área do cliente; abrir, excluir; até 20). O servidor refaz o plano a partir da entrada e nunca confia no plano enviado pelo navegador.
+- **Limites conhecidos**: o mapa é esquemático (sem geografia real); os links "Ver no mapa" abrem o OpenStreetMap só quando o visitante clica; preços e lugares são inventados; a geração tem limite por IP (30 a cada 10 minutos).
+
+![Planejador de viagens](./val-turismo-planejador.png)
+
 ## CRM
 
 Seção **CRM** do painel (`admin.html#crm`, atendente e administrador). Quatro abas:

@@ -1,5 +1,5 @@
 """Gera os prints, o GIF e o vídeo do README a partir do projeto como ele está agora. Rode da raiz: python3 -I tools/gerar_midia.py
-Saídas na raiz: val-turismo.png, val-turismo-escuro.png, val-turismo.gif, val-turismo-painel.png, val-turismo-crm.png, val-turismo-propostas.png, val-turismo-financeiro.png, val-turismo-marketing.png, val-turismo-marketing-painel.png e val-turismo.mp4 (precisa de ffmpeg).
+Saídas na raiz: val-turismo.png, val-turismo-escuro.png, val-turismo.gif, val-turismo-painel.png, val-turismo-crm.png, val-turismo-propostas.png, val-turismo-financeiro.png, val-turismo-marketing.png, val-turismo-marketing-painel.png, val-turismo-planejador.png e val-turismo.mp4 (precisa de ffmpeg).
 Sobe um servidor próprio com banco temporário de demonstração (porta 5068)."""
 import datetime, io, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
@@ -66,6 +66,9 @@ def prints_do_painel(b):
     pg.screenshot(path=f'{RAIZ}/val-turismo-marketing-painel.png', full_page=True)
     pg.goto(B + '/promocoes.html'); pg.wait_for_selector('.camp-card'); pg.wait_for_timeout(600)
     pg.screenshot(path=f'{RAIZ}/val-turismo-marketing.png', full_page=True)
+    pg.goto(B + '/planejador.html'); pg.wait_for_selector('#form-plan [name=origem] option', state='attached'); pg.select_option('#form-plan [name=destino]', 'jericoacoara'); pg.check('#plan-prefs input[value=gastronomia]')
+    pg.click('#form-plan button[type=submit]'); pg.wait_for_selector('.plan-dia'); pg.wait_for_timeout(800)
+    pg.screenshot(path=f'{RAIZ}/val-turismo-planejador.png', full_page=True)
 
 
 def rolar(pg, total, passos=6, ms=450):
@@ -104,6 +107,7 @@ def video(b):
     pg.click('.adm-abas button:has-text("Fluxo de caixa")'); pg.wait_for_selector('.adm-svg svg'); pausa(1800)
     pg.click('#adm-menu a[data-id=promocoes]'); pg.wait_for_selector('.adm-tabela tbody tr'); pausa(1500); pg.click('.adm-abas button:has-text("Indicadores")'); pg.wait_for_selector('.adm-svg svg'); pausa(1500); rolar(pg, 900, 3, 600)
     pg.goto(B + '/promocoes.html'); pg.wait_for_selector('.camp-card'); pausa(1500); rolar(pg, 1200, 4, 600); pausa(600)
+    pg.goto(B + '/planejador.html'); pg.wait_for_selector('#form-plan [name=origem] option', state='attached'); pg.select_option('#form-plan [name=destino]', 'jericoacoara'); pausa(800); pg.click('#form-plan button[type=submit]'); pg.wait_for_selector('.plan-dia'); pausa(1200); rolar(pg, 2400, 6, 600); pausa(600)
     pg.goto(B + '/admin.html'); pg.wait_for_selector('#adm-menu a'); pg.wait_for_selector('.adm-svg svg')
     pg.click('#adm-menu a[data-id=crm]'); pg.wait_for_selector('.adm-funil .adm-op'); pausa(800)
     pg.locator('.adm-coluna.novo_contato .adm-op').first.locator('select').select_option('negociacao'); pausa(1800)
