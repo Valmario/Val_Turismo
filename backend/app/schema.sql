@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS clientes (
     whatsapp            TEXT,
     estado              TEXT CHECK (estado IS NULL OR length(estado) = 2),
     preferencias        TEXT,   -- texto livre: praia, serra, família, baixa temporada...
-    observacoes         TEXT    -- anotações internas da equipe; o cliente nunca as vê
+    observacoes         TEXT,   -- anotações internas da equipe; o cliente nunca as vê
+    codigo_indicacao    TEXT    -- código individual do programa de indicação, criado na primeira vez que o cliente o abre (índice único em db.py)
 );
 
 CREATE TABLE IF NOT EXISTS destinos (
@@ -459,3 +460,77 @@ CREATE TABLE IF NOT EXISTS pontos_mapa (
     publicado   INTEGER NOT NULL DEFAULT 1 CHECK (publicado IN (0, 1))
 );
 CREATE INDEX IF NOT EXISTS idx_pontos_destino ON pontos_mapa(destino_id);
+
+-- Avaliações (demonstrativo). `item_id` UNIQUE: uma avaliação por viagem, e só de reserva concluída do próprio cliente (conferido no serviço).
+-- Nasce pendente; só a moderação publica. Fotos ficam no banco, já reduzidas pelo navegador, e só saem se a avaliação estiver aprovada.
+CREATE TABLE IF NOT EXISTS avaliacoes (
+    id                INTEGER PRIMARY KEY,
+    item_id           INTEGER NOT NULL UNIQUE REFERENCES reserva_itens(id) ON DELETE CASCADE,
+    cliente_id        INTEGER NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    destino_id        INTEGER NOT NULL REFERENCES destinos(id),
+    pacote_id         INTEGER NOT NULL REFERENCES pacotes(id),
+    nota              INTEGER NOT NULL CHECK (nota BETWEEN 1 AND 5),
+    nota_hospedagem   INTEGER CHECK (nota_hospedagem IS NULL OR nota_hospedagem BETWEEN 1 AND 5),
+    nota_atendimento  INTEGER CHECK (nota_atendimento IS NULL OR nota_atendimento BETWEEN 1 AND 5),
+    nota_passeios     INTEGER CHECK (nota_passeios IS NULL OR nota_passeios BETWEEN 1 AND 5),
+    comentario        TEXT    NOT NULL,
+    status            TEXT    NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aprovada', 'rejeitada')),
+    motivo            TEXT,
+    moderado_por      INTEGER REFERENCES usuarios(id),
+    moderado_em       TEXT,
+    criado_em         TEXT    NOT NULL,
+    atualizado_em     TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_avaliacoes_destino ON avaliacoes(destino_id, status);
+CREATE TABLE IF NOT EXISTS avaliacao_fotos (
+    id           INTEGER PRIMARY KEY,
+    avaliacao_id INTEGER NOT NULL REFERENCES avaliacoes(id) ON DELETE CASCADE,
+    tipo         TEXT    NOT NULL CHECK (tipo IN ('image/jpeg', 'image/png', 'image/webp')),
+    dados        BLOB    NOT NULL
+);
+
+-- Programa de indicação (demonstrativo). Uma linha de regras (id 1) que o administrador edita. Valores em centavos; em `percentual`, `valor_indicador` é o percentual.
+CREATE TABLE IF NOT EXISTS indicacao_regras (
+    id                       INTEGER PRIMARY KEY CHECK (id = 1),
+    ativo                    INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
+    tipo                     TEXT    NOT NULL DEFAULT 'fixo' CHECK (tipo IN ('fixo', 'percentual')),
+    valor_indicador          INTEGER NOT NULL DEFAULT 10000,
+    teto_centavos            INTEGER,
+    valor_indicado_centavos  INTEGER NOT NULL DEFAULT 5000,
+    minimo_centavos          INTEGER NOT NULL DEFAULT 0,
+    limite_por_indicador     INTEGER NOT NULL DEFAULT 10,
+    validade_dias            INTEGER NOT NULL DEFAULT 180,
+    aprovacao_manual         INTEGER NOT NULL DEFAULT 0 CHECK (aprovacao_manual IN (0, 1)),
+    atualizado_em            TEXT
+);
+INSERT OR IGNORE INTO indicacao_regras (id) VALUES (1);
+-- Quem indicou quem. O indicado é uma conta nova (código só vale no cadastro): UNIQUE impede indicar a mesma pessoa duas vezes.
+-- `convertida` só acontece quando uma reserva do indicado, feita depois da indicação, está paga e confirmada (ver indicacao_service.sincronizar).
+CREATE TABLE IF NOT EXISTS indicacoes (
+    id              INTEGER PRIMARY KEY,
+    indicador_id    INTEGER NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    indicado_id     INTEGER NOT NULL UNIQUE REFERENCES clientes(id) ON DELETE CASCADE,
+    codigo          TEXT    NOT NULL,
+    status          TEXT    NOT NULL DEFAULT 'cadastrada' CHECK (status IN ('cadastrada', 'convertida', 'cancelada', 'recusada')),
+    motivo          TEXT,
+    reserva_id      INTEGER REFERENCES reservas(id),
+    venda_centavos  INTEGER,
+    criado_em       TEXT    NOT NULL,
+    convertida_em   TEXT,
+    CHECK (indicador_id <> indicado_id)
+);
+CREATE TABLE IF NOT EXISTS beneficios (
+    id              INTEGER PRIMARY KEY,
+    indicacao_id    INTEGER NOT NULL REFERENCES indicacoes(id) ON DELETE CASCADE,
+    cliente_id      INTEGER NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    papel           TEXT    NOT NULL CHECK (papel IN ('indicador', 'indicado')),
+    valor_centavos  INTEGER NOT NULL CHECK (valor_centavos > 0),
+    status          TEXT    NOT NULL CHECK (status IN ('pendente', 'liberado', 'utilizado', 'cancelado', 'expirado')),
+    criado_em       TEXT    NOT NULL,
+    liberado_em     TEXT,
+    utilizado_em    TEXT,
+    validade        TEXT    NOT NULL,
+    observacao      TEXT,
+    UNIQUE (indicacao_id, papel)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_clientes_codigo ON clientes(codigo_indicacao);

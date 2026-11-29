@@ -5,7 +5,7 @@ from flask import Blueprint, Response, jsonify, request
 
 from ..errors import ErroValidacao, SemPermissao
 from ..security import corpo_json, exigir_usuario
-from ..services import crm_service as crm, orcamento_service, painel_service as ps, proposta_service as propostas, proposta_pdf, financeiro_service as fin, financeiro_export, marketing_service as mkt
+from ..services import avaliacao_service as av, indicacao_service as ind, crm_service as crm, orcamento_service, painel_service as ps, proposta_service as propostas, proposta_pdf, financeiro_service as fin, financeiro_export, marketing_service as mkt
 
 bp = Blueprint('painel', __name__, url_prefix='/api/painel')
 
@@ -462,3 +462,34 @@ def mkt_encerrar(u, cid):
 def mkt_excluir(u, cid):
     mkt.excluir(cid)
     return jsonify({'mensagem': 'Campanha excluída.'})
+
+
+# ---- avaliações e indicações ----
+@bp.get('/avaliacoes')
+@secao('avaliacoes')
+def avaliacoes(u):
+    return jsonify(av.painel(request.args.get('status')))
+
+
+@bp.post('/avaliacoes/<int:aid>/moderar')
+@secao('avaliacoes', 'editar')
+def moderar(u, aid):
+    return jsonify(av.moderar(u, aid, corpo_json()))
+
+
+@bp.get('/indicacoes')
+@secao('indicacoes')
+def indicacoes(u):
+    return jsonify(ind.painel(request.args.get('status')))
+
+
+@bp.put('/indicacoes/regras')
+@secao('indicacoes', 'editar')
+def regras(u):
+    return jsonify(ind.atualizar_regras(corpo_json()))
+
+
+@bp.post('/indicacoes/beneficios/<int:bid>')
+@secao('indicacoes', 'editar')
+def beneficio(u, bid):
+    return jsonify(ind.alterar_beneficio(bid, corpo_json()))

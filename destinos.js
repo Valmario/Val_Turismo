@@ -136,15 +136,37 @@ async function pagina() {
             no('a', { className: 'btn-borda', target: '_blank', rel: 'noopener', textContent: 'Ver no mapa (abre o OpenStreetMap)',
                 href: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=11/${lat}/${lon}` })),
         secao('Mapa do destino', no('div', { id: 'mapa-destino' })),
+        secao('Avaliações de clientes', no('div', { id: 'avaliacoes-destino' }, no('p', { textContent: 'Carregando avaliações...' }))),
         secao('Pacotes relacionados', pacotes));
     $('#destino').replaceChildren(hero, corpo);
     aviso.hidden = true;
     $('#destino').hidden = false;
     if (window.ValMapa) ValMapa.montar($('#mapa-destino'), { destino: d.slug, regiao: false, altura: 420 });
+    avaliacoes(d);
 
     const lb = $('#lightbox');
     $('#fechar-foto').addEventListener('click', () => lb.close());
     lb.addEventListener('click', e => { if (e.target === lb) lb.close(); });
+}
+
+const estrelas = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+// Avaliações aprovadas pela equipe; o servidor só entrega as publicadas, com nome e inicial do autor.
+async function avaliacoes(d) {
+    const alvo = $('#avaliacoes-destino');
+    let j;
+    try { j = await (await fetch(`/api/destinos/${encodeURIComponent(d.slug)}/avaliacoes`)).json(); } catch (e) { j = null; }
+    if (!j || j.total === undefined) { alvo.replaceChildren(no('p', { textContent: 'Não foi possível carregar as avaliações agora.' })); return; }
+    if (!j.total) { alvo.replaceChildren(no('p', { textContent: 'Este destino ainda não tem avaliações. Quem viajar e concluir a viagem poderá avaliar na área do cliente.' })); return; }
+    const asp = [['hospedagem', 'Hospedagem'], ['atendimento', 'Atendimento'], ['passeios', 'Passeios']].filter(([k]) => j.aspectos[k] !== null);
+    const topo = no('div', { className: 'dest-aval-topo' },
+        no('div', {}, no('div', { className: 'dest-aval-nota', textContent: j.media.toFixed(1).replace('.', ',') }), no('div', { className: 'estrelas-txt', ariaLabel: `Nota média ${j.media} de 5`, textContent: estrelas(j.media) }), no('small', { textContent: `${j.total} ${j.total > 1 ? 'avaliações' : 'avaliação'}` })),
+        no('div', { className: 'dest-aval-barras' }, ...Object.entries(j.distribuicao).map(([n, q]) => no('div', {}, no('span', { textContent: `${n} ★` }), no('i', {}, Object.assign(no('b'), { style: `width:${100 * q / j.total}%` })), no('span', { textContent: q })))),
+        asp.length ? no('ul', { className: 'destino-lista ok' }, ...asp.map(([k, r]) => no('li', { textContent: `${r}: ${String(j.aspectos[k]).replace('.', ',')} de 5` }))) : '');
+    const itens = j.avaliacoes.map(a => no('article', { className: 'dest-aval-item' },
+        no('p', {}, no('strong', { textContent: `${a.autor} ` }), no('span', { className: 'estrelas-txt', ariaLabel: `${a.nota} de 5`, textContent: estrelas(a.nota) }), no('small', { textContent: `  ${a.pacote} · ${new Date(a.data + 'T12:00').toLocaleDateString('pt-BR')}` })),
+        no('p', { textContent: a.comentario }),
+        a.fotos.length ? no('div', { className: 'av-fotos' }, ...a.fotos.map(u => no('img', { src: u, alt: `Foto enviada por ${a.autor} após a viagem`, loading: 'lazy' }))) : ''));
+    alvo.replaceChildren(topo, ...itens, no('small', { textContent: 'Avaliações de clientes com viagem concluída, revisadas pela equipe antes de aparecerem aqui (dados demonstrativos).' }));
 }
 
 (async () => { try { await ($('#catalogo') ? catalogo() : pagina()); } catch (e) { const a = $('#destino-aviso'); if (a) a.textContent = 'Não foi possível carregar o destino.'; console.error(e); } })();

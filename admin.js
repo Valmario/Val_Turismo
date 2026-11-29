@@ -918,8 +918,65 @@ async function crmConversao(alvo, ctx) {
     await gerar();
 }
 
+// ----- avaliações: moderação -----
+const SIT_AV = { pendente: ['Aguardando moderação', 'aviso'], aprovada: ['Publicada', 'ok'], rejeitada: ['Rejeitada', 'perigo'] };
+async function secaoAvaliacoes(alvo, p) {
+    const lista = el('div'), topo = el('div'), aviso = el('p', { role: 'status', className: 'adm-aviso' });
+    const filtro = el('select', { ariaLabel: 'Filtrar por situação' }, new Option('Todas', ''), new Option('Aguardando moderação', 'pendente'), new Option('Publicadas', 'aprovada'), new Option('Rejeitadas', 'rejeitada'));
+    async function carregar() {
+        const r = await api(`/painel/avaliacoes${filtro.value ? `?status=${filtro.value}` : ''}`), k = r.kpis;
+        topo.replaceChildren(el('div', { className: 'adm-kpis' }, kpiCrm(k.pendentes, 'Aguardando moderação'), kpiCrm(k.aprovadas, 'Publicadas'), kpiCrm(k.rejeitadas, 'Rejeitadas'), kpiCrm(k.media ? String(k.media).replace('.', ',') : '—', 'Nota média publicada')));
+        const decidir = (a, acao) => async () => {
+            if (acao === 'aprovar') { try { await api(`/painel/avaliacoes/${a.id}/moderar`, { metodo: 'POST', corpo: { acao } }); await carregar(); } catch (e) { aviso.textContent = msgErro(e); } return; }
+            abrirForm('Rejeitar avaliação', [{ n: 'motivo', rotulo: 'Motivo (o cliente vê)', tipo: 'area' }], {}, async v => { await api(`/painel/avaliacoes/${a.id}/moderar`, { metodo: 'POST', corpo: { acao, motivo: v.motivo } }); await carregar(); });
+        };
+        lista.replaceChildren(...(r.itens.length ? r.itens.map(a => el('article', { className: 'adm-cartao' },
+            el('p', {}, el('strong', { textContent: `${a.autor} ` }), el('small', { textContent: `${a.email} · ${a.destino} · ${a.pacote} · ${dataBR(a.criado_em)} ` }), selo(...SIT_AV[a.status])),
+            el('p', { className: 'estrelas-txt', textContent: `${'★'.repeat(a.nota)}${'☆'.repeat(5 - a.nota)}  ${a.nota}/5` }),
+            el('p', {}, ...['hospedagem', 'atendimento', 'passeios'].filter(x => a[x]).map(x => el('span', { textContent: `${x}: ${a[x]}/5  ` }))),
+            el('p', { textContent: a.comentario }),
+            ...(a.fotos.length ? [el('div', { className: 'av-fotos' }, ...a.fotos.map(u => el('img', { src: u, alt: 'Foto enviada pelo cliente', loading: 'lazy' })))] : []),
+            ...(a.motivo ? [el('p', {}, el('strong', { textContent: 'Motivo da rejeição: ' }), a.motivo)] : []),
+            ...(p.editar ? [el('p', {}, ...(a.status !== 'aprovada' ? [el('button', { type: 'button', className: 'adm-btn pri', textContent: 'Aprovar e publicar', onclick: decidir(a, 'aprovar') }), ' '] : []),
+                ...(a.status !== 'rejeitada' ? [el('button', { type: 'button', className: 'adm-btn', textContent: a.status === 'aprovada' ? 'Despublicar' : 'Rejeitar', onclick: decidir(a, 'rejeitar') })] : []))] : []))) : [el('p', { textContent: 'Nenhuma avaliação neste filtro.' })]));
+    }
+    filtro.addEventListener('change', () => carregar().catch(e => { aviso.textContent = msgErro(e); }));
+    alvo.replaceChildren(el('h2', { textContent: 'Avaliações' }), el('p', { textContent: 'Só viagens concluídas são avaliadas. Nada aparece nas páginas dos destinos antes da aprovação. Dados fictícios.' }), topo, el('div', { className: 'adm-barra-ferramentas' }, filtro), aviso, lista);
+    await carregar();
+}
+
+// ----- programa de indicação -----
+const SIT_IND = { cadastrada: ['Cadastrada', 'aviso'], convertida: ['Convertida', 'ok'], cancelada: ['Venda cancelada', 'perigo'], recusada: ['Recusada', 'perigo'] };
+const SIT_BEN = { pendente: ['A aprovar', 'aviso'], liberado: ['Disponível', 'ok'], utilizado: ['Utilizado', ''], cancelado: ['Cancelado', 'perigo'], expirado: ['Expirado', 'perigo'] };
+async function secaoIndicacoes(alvo, p) {
+    const topo = el('div'), corpo = el('div'), aviso = el('p', { role: 'status', className: 'adm-aviso' });
+    const filtro = el('select', { ariaLabel: 'Filtrar indicações' }, new Option('Todas as indicações', ''), ...Object.entries(SIT_IND).map(([v, [t]]) => new Option(t, v)));
+    const campos = [{ n: 'ativo', rotulo: 'Programa ativo', tipo: 'check' }, { n: 'tipo', rotulo: 'Tipo do bônus do indicador', tipo: 'select', opcoes: [['fixo', 'Valor fixo (R$)'], ['percentual', 'Percentual da venda (%)']] },
+        { n: 'valor_indicador', rotulo: 'Bônus do indicador (R$ ou %)', tipo: 'number', passo: '0.01' }, { n: 'teto', rotulo: 'Teto do bônus do indicador em R$ (opcional)', tipo: 'number', passo: '0.01' },
+        { n: 'valor_indicado', rotulo: 'Bônus de boas-vindas do indicado (R$)', tipo: 'number', passo: '0.01' }, { n: 'minimo', rotulo: 'Venda mínima para valer (R$)', tipo: 'number', passo: '0.01' },
+        { n: 'limite_por_indicador', rotulo: 'Máximo de indicações por cliente', tipo: 'number' }, { n: 'validade_dias', rotulo: 'Validade do benefício (dias)', tipo: 'number' },
+        { n: 'aprovacao_manual', rotulo: 'Aprovar bônus manualmente antes de liberar', tipo: 'check' }];
+    async function carregar() {
+        const r = await api(`/painel/indicacoes${filtro.value ? `?status=${filtro.value}` : ''}`), k = r.kpis, g = r.regras;
+        topo.replaceChildren(el('div', { className: 'adm-kpis' }, kpiCrm(k.indicacoes, 'Indicações'), kpiCrm(k.convertidas, 'Convertidas em venda', `${pct(k.taxa)} de conversão`), kpiCrm(reais(k.vendas), 'Vendas geradas'),
+            kpiCrm(reais(k.a_aprovar), 'Bônus a aprovar'), kpiCrm(reais(k.liberado), 'Bônus disponíveis'), kpiCrm(reais(k.utilizado), 'Bônus utilizados')),
+            el('section', { className: 'adm-cartao' }, el('h3', { textContent: 'Regras do programa' }),
+                el('p', { textContent: `${g.ativo ? 'Ativo' : 'Pausado'} · indicador ganha ${g.tipo === 'percentual' ? `${pct(g.valor_indicador)} da venda${g.teto ? ` (teto ${reais(g.teto)})` : ''}` : reais(g.valor_indicador)} · indicado ganha ${reais(g.valor_indicado)} · venda mínima ${reais(g.minimo)} · até ${g.limite_por_indicador} indicações por cliente · validade ${g.validade_dias} dias · ${g.aprovacao_manual ? 'bônus aprovado manualmente' : 'bônus liberado automaticamente'}` }),
+                ...(p.editar ? [el('button', { type: 'button', className: 'adm-btn pri', textContent: 'Editar regras', onclick: () => abrirForm('Regras do programa de indicação', campos, g, async v => { await api('/painel/indicacoes/regras', { metodo: 'PUT', corpo: v }); await carregar(); }) })] : [])));
+        const mudar = (b, status) => async () => { try { await api(`/painel/indicacoes/beneficios/${b.id}`, { metodo: 'POST', corpo: { status } }); await carregar(); } catch (e) { aviso.textContent = msgErro(e); } };
+        const acoes = b => el('span', {}, ...(p.editar ? [['pendente', 'liberado', 'Liberar'], ['liberado', 'utilizado', 'Marcar usado'], ['pendente', 'cancelado', 'Cancelar'], ['liberado', 'cancelado', 'Cancelar']].filter(([de]) => de === b.status).map(([, para, t]) => el('button', { type: 'button', className: 'adm-btn', textContent: t, onclick: mudar(b, para) })) : []));
+        corpo.replaceChildren(
+            cartaoGrafico('Quem mais indica', tabelaSimples([['Cliente', x => x.nome], ['Indicados', x => x.indicados], ['Convertidos', x => x.convertidas]], r.ranking, 'Sem indicações ainda.')),
+            cartaoGrafico('Indicações', tabelaSimples([['Data', x => dataBR(x.data)], ['Indicador', x => x.indicador], ['Indicado', x => x.indicado], ['Código', x => x.codigo], ['Situação', x => selo(...SIT_IND[x.status])], ['Venda', x => x.venda ? reais(x.venda) : '—'], ['Observação', x => x.motivo || '']], r.indicacoes, 'Nenhuma indicação neste filtro.')),
+            cartaoGrafico('Benefícios', tabelaSimples([['Cliente', x => x.cliente], ['Origem', x => x.papel === 'indicador' ? 'Indicador' : 'Indicado'], ['Valor', x => reais(x.valor)], ['Situação', x => selo(...SIT_BEN[x.status])], ['Validade', x => dataBR(x.validade)], ['', acoes]], r.beneficios, 'Nenhum benefício ainda.')));
+    }
+    filtro.addEventListener('change', () => carregar().catch(e => { aviso.textContent = msgErro(e); }));
+    alvo.replaceChildren(el('h2', { textContent: 'Indicações' }), el('p', { textContent: 'Bônus só nascem quando o indicado paga uma reserva própria; cadastro sozinho não rende nada. Benefícios são registrados, sem desconto real. Dados fictícios.' }), topo, el('div', { className: 'adm-barra-ferramentas' }, filtro), aviso, corpo);
+    await carregar();
+}
+
 const SECOES = { dashboard, clientes: secaoClientes, destinos: secaoDestinos, pacotes: secaoPacotes, servicos: secaoServicos, reservas: secaoReservas, orcamentos: secaoOrcamentos, financeiro: secaoFinanceiro,
-    promocoes: secaoPromocoes, fornecedores: secaoFornecedores, atendimento: secaoAtendimento, crm: secaoCRM, relatorios: secaoRelatorios, usuarios: secaoUsuarios, configuracoes: secaoConfiguracoes };
+    promocoes: secaoPromocoes, avaliacoes: secaoAvaliacoes, indicacoes: secaoIndicacoes, fornecedores: secaoFornecedores, atendimento: secaoAtendimento, crm: secaoCRM, relatorios: secaoRelatorios, usuarios: secaoUsuarios, configuracoes: secaoConfiguracoes };
 
 // ---------- navegação e sessão ----------
 let MENU = [], ordem = 0;

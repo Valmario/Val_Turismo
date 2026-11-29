@@ -10,6 +10,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from ..db import transacao
 from ..errors import Conflito, ErroValidacao, MuitasTentativas, NaoAutenticado, NaoEncontrado, SemPermissao
 from ..validators import Validador
+from . import indicacao_service
 
 # shortcut: contador de falhas em memória (zera ao reiniciar e não é compartilhado entre processos); em produção use Redis ou o banco.
 _falhas = {}
@@ -20,12 +21,15 @@ def cadastrar(dados, papel='cliente'):
     v = Validador(dados)
     nome, email, senha, telefone = v.texto('nome', 2, 100), v.email(), v.senha(), v.telefone()
     cidade = v.texto('cidade', 2, 80, obrigatorio=False)
+    codigo = v.texto('codigo_indicacao', 4, 20, obrigatorio=False) if papel == 'cliente' else None
     v.concluir()
     try:
         with transacao() as con:
             uid = con.execute('INSERT INTO usuarios (nome, email, senha_hash, papel) VALUES (?, ?, ?, ?)',
                               (nome, email, generate_password_hash(senha), papel)).lastrowid
-            con.execute('INSERT INTO clientes (usuario_id, telefone, cidade) VALUES (?, ?, ?)', (uid, telefone, cidade))
+            cid = con.execute('INSERT INTO clientes (usuario_id, telefone, cidade) VALUES (?, ?, ?)', (uid, telefone, cidade)).lastrowid
+            if codigo:
+                indicacao_service.registrar(con, cid, codigo, telefone)
     except sqlite3.IntegrityError:
         raise Conflito('Já existe uma conta com este e-mail.', {'email': 'E-mail já cadastrado.'})
     return uid

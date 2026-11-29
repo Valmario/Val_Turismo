@@ -9,7 +9,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 banco = os.path.join(tempfile.mkdtemp(), 'live.db')
 srv = subprocess.Popen([sys.executable, '-c', f'from backend.app import create_app; create_app().run(port={PORTA})'], cwd=RAIZ,
                        env={**os.environ, 'VAL_DATABASE': banco, 'PYTHONPATH': RAIZ}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-TITULOS = ['Sobre o destino', 'Fotografias', 'Pontos turísticos', 'Principais atrações', 'Melhor época para visitar', 'Sugestões de passeios', 'Localização', 'Mapa do destino', 'Pacotes relacionados']
+TITULOS = ['Sobre o destino', 'Fotografias', 'Pontos turísticos', 'Principais atrações', 'Melhor época para visitar', 'Sugestões de passeios', 'Localização', 'Mapa do destino', 'Avaliações de clientes', 'Pacotes relacionados']
 
 
 def catalogo(pg, base):

@@ -76,7 +76,7 @@ const TIPOS = { atividade: 'Atividade', passeio: 'Passeio', ponto: 'Ponto turís
 
 const ABAS = [['visao', 'Visão geral'], ['proximas', 'Próximas viagens'], ['historico', 'Histórico'], ['reservas', 'Minhas reservas'], ['orcamentos', 'Meus orçamentos'],
     ['pagamentos', 'Pagamentos'], ['comprovantes', 'Comprovantes'], ['vouchers', 'Vouchers'], ['documentos', 'Documentos'], ['atendimento', 'Atendimento'],
-    ['roteiro', 'Meu roteiro'], ['roteiros', 'Roteiros salvos'], ['dados', 'Meus dados']];
+    ['roteiro', 'Meu roteiro'], ['roteiros', 'Roteiros salvos'], ['avaliar', 'Avaliações'], ['indicacao', 'Indicações'], ['dados', 'Meus dados']];
 
 const vazio = t => el('p', { className: 'cli-vazio', textContent: t });
 const selo = (texto, cls = '') => el('span', { className: `estado ${cls}`, textContent: texto });
@@ -269,6 +269,8 @@ function desenharRoteiro(r) {
 }
 
 const PAINEIS = {
+    avaliar: () => painelAssincrono('Avaliações', desenharAvaliacoes),
+    indicacao: () => painelAssincrono('Programa de indicação', desenharIndicacao),
     visao: () => [el('h3', { textContent: 'Visão geral' }), el('div', { className: 'orc-resumo' },
         ...[[P.resumo.proximas, 'próximas viagens'], [P.resumo.reservas, 'reservas'], [P.resumo.orcamentos, 'orçamentos'], [P.resumo.solicitacoes_abertas, 'solicitações abertas']]
             .map(([n, t]) => el('div', { className: 'kpi' }, el('strong', { textContent: n }), el('span', { textContent: t })))),
@@ -306,6 +308,118 @@ const PAINEIS = {
     roteiro: () => { const alvo = el('div', {}); painelRoteiro().then(f => alvo.replaceChildren(...f)); return [alvo]; },
     dados: formDados,
 };
+
+// ---- avaliações e indicação ----
+const painelAssincrono = (titulo, fn) => {
+    const caixa = el('div', { 'aria-live': 'polite' }, vazio('Carregando...'));
+    fn(caixa).catch(e => caixa.replaceChildren(vazio(msgErro(e))));
+    return [el('h3', { textContent: titulo }), caixa];
+};
+const estrelasTxt = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+const ESTADO_AV = { pendente: ['Em análise', 'pendente'], aprovada: ['Publicada', ''], rejeitada: ['Não publicada', 'cancelada'] };
+const ESTADO_IND = { cadastrada: 'Cadastrou-se', convertida: 'Comprou (convertida)', cancelada: 'Venda cancelada', recusada: 'Recusada' };
+const ESTADO_BEN = { pendente: 'Aguardando aprovação', liberado: 'Disponível', utilizado: 'Utilizado', cancelado: 'Cancelado', expirado: 'Expirado' };
+
+function seletorNota(rotulo, obrigatorio) {
+    let v = 0;
+    const bs = [1, 2, 3, 4, 5].map(n => el('button', { type: 'button', className: 'estrela', textContent: '☆', title: `${n} de 5`, onclick: () => { v = v === n && !obrigatorio ? 0 : n; pintar(); } }));
+    const grupo = el('div', { className: 'estrelas', role: 'group' }, ...bs);
+    grupo.setAttribute('aria-label', rotulo);
+    bs.forEach((b, i) => b.setAttribute('aria-label', `${rotulo}: ${i + 1} de 5`));
+    const pintar = () => bs.forEach((b, i) => { b.textContent = i < v ? '★' : '☆'; b.setAttribute('aria-pressed', String(i + 1 === v)); });
+    grupo.valor = () => v;
+    return grupo;
+}
+
+// Reduz e reenvia a foto como JPEG: limita o tamanho e descarta os metadados (localização, câmera) que a foto original traz.
+async function reduzirFoto(arq) {
+    let img;
+    try { img = await createImageBitmap(arq); } catch (e) { throw { mensagem: `"${arq.name}" não é uma imagem válida.` }; }
+    const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const c = el('canvas', { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return new Promise((ok, erro) => c.toBlob(b => b ? ok(b) : erro({ mensagem: 'Não consegui preparar a foto.' }), 'image/jpeg', 0.8));
+}
+async function enviarFoto(aid, blob) {
+    const r = await fetch(`/api/cliente/avaliacoes/${aid}/fotos`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+    if (!r.ok) throw (await r.json().catch(() => ({}))).erro || { mensagem: 'Não consegui enviar a foto.' };
+}
+
+function formAvaliar(e, caixa, max) {
+    const geral = seletorNota('Nota geral', true), hosp = seletorNota('Hospedagem'), aten = seletorNota('Atendimento'), pass = seletorNota('Passeios');
+    const texto = el('textarea', { rows: 4, maxLength: 1000, required: true, placeholder: 'Conte como foi a viagem (mínimo de 20 caracteres, sem links).' });
+    const fotos = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', multiple: true });
+    const msg = el('p', { className: 'reserva-resumo', role: 'alert' });
+    const campo = (r, c) => el('div', { className: 'campo' }, el('span', { textContent: r }), c);
+    return el('form', { className: 'reserva av-form', noValidate: true, onsubmit: async ev => {
+        ev.preventDefault(); msg.textContent = '';
+        const arqs = [...fotos.files];
+        if (arqs.length > max) { msg.textContent = `Escolha no máximo ${max} fotos.`; return; }
+        try {
+            const corpo = { item_id: e.item_id, nota: geral.valor(), comentario: texto.value };
+            [['hospedagem', hosp], ['atendimento', aten], ['passeios', pass]].forEach(([k, s]) => { if (s.valor()) corpo[k] = s.valor(); });
+            const blobs = await Promise.all(arqs.map(reduzirFoto));  // valida as fotos antes de criar a avaliação
+            const { id } = await api('/cliente/avaliacoes', { metodo: 'POST', corpo });
+            for (const b of blobs) await enviarFoto(id, b);
+            await desenharAvaliacoes(caixa);
+        } catch (err) { msg.textContent = msgErro(err); }
+    } }, campo('Nota geral (obrigatória)', geral), campo('Hospedagem (opcional)', hosp), campo('Atendimento (opcional)', aten), campo('Passeios (opcional)', pass),
+        el('label', { className: 'campo' }, 'Comentário', texto), el('label', { className: 'campo' }, `Fotos da viagem (opcional, até ${max})`, fotos),
+        el('small', { textContent: 'As fotos são reduzidas no seu navegador e só aparecem no site depois que a equipe aprovar a avaliação.' }),
+        el('button', { type: 'submit', className: 'btn', textContent: 'Enviar avaliação' }), msg);
+}
+
+async function desenharAvaliacoes(caixa) {
+    const d = await api('/cliente/avaliacoes');
+    const cartaoAv = a => cartao(el('p', {}, el('strong', { textContent: `${a.pacote} ` }), selo(...ESTADO_AV[a.status])),
+        el('p', { className: 'estrelas-txt', textContent: `${estrelasTxt(a.nota)}  ${a.nota}/5` }),
+        ...['hospedagem', 'atendimento', 'passeios'].filter(k => a[k]).map(k => linha(k[0].toUpperCase() + k.slice(1), `${estrelasTxt(a[k])}`)),
+        el('p', { textContent: a.comentario }),
+        ...(a.fotos.length ? [el('div', { className: 'av-fotos' }, ...a.fotos.map(u => el('img', { src: u, alt: `Foto da sua viagem a ${a.destino}`, loading: 'lazy' })))] : []),
+        ...(a.status === 'rejeitada' && a.motivo ? [linha('Motivo', a.motivo)] : []),
+        el('div', { className: 'conta-acoes' }, el('button', { type: 'button', className: 'btn-borda', textContent: 'Excluir', onclick: async () => { if (!confirm('Excluir esta avaliação?')) return; await api(`/cliente/avaliacoes/${a.id}`, { metodo: 'DELETE' }); await desenharAvaliacoes(caixa); } })));
+    caixa.replaceChildren(
+        el('p', { className: 'aviso-demo', textContent: 'Só viagens concluídas podem ser avaliadas, uma avaliação por viagem. A equipe revisa antes de publicar na página do destino.' }),
+        el('h4', { textContent: 'Viagens para avaliar' }),
+        ...(d.elegiveis.length ? d.elegiveis.map(e => { const f = el('div', { hidden: true }); return cartao(el('p', {}, el('strong', { textContent: `${e.pacote} ` }), `(${e.destino})`), linha('Reserva', `#${e.reserva_id}`),
+            el('button', { type: 'button', className: 'btn btn-sec', textContent: 'Avaliar esta viagem', onclick: ev => { if (f.hidden) { f.replaceChildren(formAvaliar(e, caixa, d.max_fotos)); } f.hidden = !f.hidden; ev.target.setAttribute('aria-expanded', String(!f.hidden)); } }), f); })
+            : [vazio('Nenhuma viagem concluída aguardando avaliação.')]),
+        el('h4', { textContent: 'Minhas avaliações' }), ...(d.avaliacoes.length ? d.avaliacoes.map(cartaoAv) : [vazio('Você ainda não avaliou nenhuma viagem.')]));
+}
+
+async function desenharIndicacao(caixa) {
+    const d = await api('/cliente/indicacao'), r = d.regras;
+    const link = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}cliente.html?indicacao=${d.codigo}`;
+    const bonus = r.tipo === 'percentual' ? `${r.valor_indicador}% da venda${r.teto ? ` (até ${brl(r.teto)})` : ''}` : brl(r.valor_indicador);
+    const texto = `Viaje com a Val Turismos! Crie sua conta com o meu código ${d.codigo} e ganhe ${brl(r.valor_indicado)} em benefício: ${link}`;
+    const msg = el('small', { role: 'status' });
+    const copiar = el('button', { type: 'button', className: 'btn', textContent: 'Copiar código', onclick: async () => { try { await navigator.clipboard.writeText(d.codigo); msg.textContent = 'Código copiado.'; } catch (e) { msg.textContent = 'Copie manualmente: ' + d.codigo; } } });
+    const acoes = el('div', { className: 'conta-acoes' }, copiar,
+        el('button', { type: 'button', className: 'btn btn-sec', textContent: 'Copiar link', onclick: async () => { try { await navigator.clipboard.writeText(link); msg.textContent = 'Link copiado.'; } catch (e) { msg.textContent = link; } } }),
+        el('a', { className: 'btn btn-sec', href: `https://wa.me/?text=${encodeURIComponent(texto)}`, target: '_blank', rel: 'noopener', textContent: 'Enviar por WhatsApp' }));
+    caixa.replaceChildren(
+        el('p', { className: 'aviso-demo', textContent: 'Programa demonstrativo: os benefícios são só registrados aqui, sem desconto real. O bônus só é liberado quando o indicado paga uma reserva.' }),
+        cartao(el('p', { textContent: 'Seu código de indicação' }), el('p', { className: 'ind-codigo', textContent: d.codigo }), acoes, msg,
+            ...(r.ativo ? [el('p', { textContent: `Quando um indicado pagar a primeira reserva${r.minimo ? ` (a partir de ${brl(r.minimo)})` : ''}, você ganha ${bonus}${r.valor_indicado ? ` e ele ganha ${brl(r.valor_indicado)}` : ''}. Benefícios valem por ${r.validade_dias} dias.` })] : [el('p', { textContent: 'O programa está pausado no momento.' })])),
+        ...(d.indicado_por ? [el('p', { textContent: `Você entrou por indicação de ${d.indicado_por}.` })] : []),
+        el('div', { className: 'orc-resumo' }, ...[[d.resumo.indicados, 'indicados'], [d.resumo.convertidas, 'convertidas'], [brl(d.resumo.disponivel), 'disponível'], [brl(d.resumo.pendente), 'a aprovar'], [brl(d.resumo.utilizado), 'utilizado']]
+            .map(([n, t]) => el('div', { className: 'kpi' }, el('strong', { textContent: n }), el('span', { textContent: t })))),
+        el('h4', { textContent: 'Quem você indicou' }), ...(d.indicados.length ? d.indicados.map(i => cartao(el('p', {}, el('strong', { textContent: `${i.nome} ` }), selo(ESTADO_IND[i.status], i.status === 'convertida' ? '' : i.status === 'cadastrada' ? 'pendente' : 'cancelada')), linha('Desde', dataBR(i.data)))) : [vazio('Ninguém usou seu código ainda.')]),
+        el('h4', { textContent: 'Histórico de benefícios' }), ...(d.beneficios.length ? d.beneficios.map(b => cartao(el('p', {}, el('strong', { textContent: `${brl(b.valor)} ` }), selo(ESTADO_BEN[b.status], b.status === 'liberado' ? '' : b.status === 'pendente' ? 'pendente' : 'cancelada')),
+            linha('Origem', b.papel === 'indicador' ? 'Indicação convertida' : 'Bônus de boas-vindas'), linha('Criado em', dataBR(b.criado_em)), linha('Validade', dataBR(b.validade)), ...(b.observacao ? [linha('Observação', b.observacao)] : []))) : [vazio('Seus benefícios aparecem aqui.')]));
+}
+
+// Link de indicação: abre "Criar conta" com o código já preenchido.
+(async () => {
+    const cod = new URLSearchParams(location.search).get('indicacao');
+    if (!cod) return;
+    $('#form-criar [name=codigo_indicacao]').value = cod.slice(0, 20);
+    document.querySelector('[data-aba="criar"]').click();
+    try {
+        const v = await api(`/indicacao/${encodeURIComponent(cod)}`);
+        $('#msg-indicacao').textContent = v.valido ? `Código válido: indicação de ${v.indicador}.${v.beneficio ? ` Depois da sua primeira compra paga você ganha ${brl(v.beneficio)}.` : ''}` : 'Este código não é válido ou o programa está pausado.';
+    } catch (e) { /* sem rede: o servidor valida no cadastro */ }
+})();
 
 async function iniciar() {
     let eu = null;

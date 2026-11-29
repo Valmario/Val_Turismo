@@ -474,3 +474,51 @@ def completar_mapa(con):
             continue
         con.execute('INSERT OR IGNORE INTO pontos_mapa (slug, categoria, nome, destino_id, regiao, descricao, endereco, info, latitude, longitude) VALUES (?,?,?,?,?,?,?,?,?,?)',
                     (_slug(nome), cat, nome, d['id'], d['regiao'], desc, f"{local}, {d['cidade']}-{d['uf']} (endereço demonstrativo)", md.CATEGORIAS[cat][4], lat, lon))
+
+
+COMENTARIOS_DEMO = [
+    'Viagem muito bem organizada, o guia conhecia cada detalhe do roteiro e os horários foram cumpridos.',
+    'A hospedagem superou o esperado: quarto limpo, café da manhã farto e equipe sempre disponível.',
+    'Passeios incríveis! Só achei o tempo em alguns pontos curto, mas voltaria com certeza.',
+    'O atendimento da agência foi rápido antes e durante a viagem, resolveram tudo pelo WhatsApp.',
+    'Boa experiência no geral. O transporte atrasou um pouco na ida, mas compensou na estadia.',
+    'Paisagens lindas e roteiro equilibrado entre descanso e aventura. Recomendo para casais.',
+    'Fomos em família e as crianças adoraram. Tudo muito seguro e com bom custo-benefício.',
+    'Hotel bem localizado e passeios nos horários certos. Faltou só mais opções de restaurantes.',
+]
+
+
+def completar_social(con):
+    """Avaliações e indicações de demonstração, a partir das reservas que já existem. Só semeia se as tabelas estão vazias."""
+    from datetime import datetime
+    from .services import indicacao_service
+    agora = datetime.now().isoformat(timespec='seconds')
+    if not con.execute('SELECT 1 FROM avaliacoes').fetchone():
+        itens = con.execute('''SELECT i.id, i.pacote_id, p.destino_id, r.cliente_id FROM reserva_itens i JOIN reservas r ON r.id = i.reserva_id
+                               JOIN pacotes p ON p.id = i.pacote_id WHERE r.status = 'concluida' ORDER BY i.id LIMIT 24''').fetchall()
+        for n, it in enumerate(itens):
+            nota = (5, 5, 4, 5, 4, 3, 5, 4)[n % 8]
+            status = 'rejeitada' if n == 7 else 'pendente' if n in (5, 11, 17) else 'aprovada'
+            con.execute('''INSERT INTO avaliacoes (item_id, cliente_id, destino_id, pacote_id, nota, nota_hospedagem, nota_atendimento, nota_passeios, comentario, status, motivo, criado_em, atualizado_em)
+                           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                        (it['id'], it['cliente_id'], it['destino_id'], it['pacote_id'], nota, min(5, nota + (n % 2)), 5 if n % 3 else 4, max(1, nota - (n % 2)),
+                         COMENTARIOS_DEMO[n % 8], status, 'Comentário fora do tema (demonstração).' if status == 'rejeitada' else None, agora, agora))
+            if status == 'aprovada':
+                con.execute("UPDATE avaliacoes SET moderado_em = ? WHERE item_id = ?", (agora, it['id']))
+    if not con.execute('SELECT 1 FROM indicacoes').fetchone():
+        pagos = [r[0] for r in con.execute("SELECT DISTINCT r.cliente_id FROM reservas r JOIN pagamentos p ON p.reserva_id = r.id AND p.status = 'aprovado' ORDER BY r.cliente_id")]
+        todos = [r[0] for r in con.execute('SELECT id FROM clientes ORDER BY id')]
+        sem = [c for c in todos if c not in pagos]
+        if len(pagos) >= 5 and len(sem) >= 2:
+            ind_a, ind_b = pagos[0], pagos[1]
+            for c in (ind_a, ind_b):
+                indicacao_service.codigo_do(con, c)
+            plano = [(ind_a, pagos[2], 'convertida'), (ind_a, pagos[3], 'convertida'), (ind_b, pagos[4], 'convertida'), (ind_a, sem[0], 'cadastrada'), (ind_b, sem[1], 'recusada')]
+            for a, b, st in plano:
+                cod = con.execute('SELECT codigo_indicacao FROM clientes WHERE id = ?', (a,)).fetchone()[0]
+                con.execute('INSERT INTO indicacoes (indicador_id, indicado_id, codigo, status, motivo, criado_em) VALUES (?,?,?,?,?,?)',
+                            (a, b, cod, 'recusada' if st == 'recusada' else 'cadastrada', 'Mesmo telefone de quem indicou (demonstração).' if st == 'recusada' else None, '2020-01-01T00:00:00'))
+            indicacao_service.sincronizar(con)
+            b = con.execute("SELECT id FROM beneficios WHERE status = 'liberado' ORDER BY id LIMIT 1").fetchone()
+            if b:
+                con.execute("UPDATE beneficios SET status = 'utilizado', utilizado_em = ? WHERE id = ?", (agora, b['id']))

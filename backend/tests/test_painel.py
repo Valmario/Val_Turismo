@@ -11,11 +11,11 @@ ADMIN_SO = [('get', '/api/painel/financeiro'), ('get', '/api/painel/relatorios/v
 def test_menu_e_permissoes_por_perfil(como, anonimo):
     assert anonimo.get('/api/painel/menu').status_code == 401 and como('cliente').get('/api/painel/menu').status_code == 403
     adm = como('admin').get('/api/painel/menu').json['secoes']
-    assert [s['id'] for s in adm] == ['dashboard', 'clientes', 'destinos', 'pacotes', 'servicos', 'reservas', 'orcamentos', 'financeiro', 'promocoes', 'fornecedores',
+    assert [s['id'] for s in adm] == ['dashboard', 'clientes', 'destinos', 'pacotes', 'servicos', 'reservas', 'orcamentos', 'financeiro', 'promocoes', 'avaliacoes', 'indicacoes', 'fornecedores',
                                       'atendimento', 'crm', 'relatorios', 'usuarios', 'configuracoes'] and all(s['editar'] or s['id'] in ('dashboard', 'relatorios') for s in adm)
     eq = como('atendente')
     sec = {s['id']: s for s in eq.get('/api/painel/menu').json['secoes']}
-    assert list(sec) == ['dashboard', 'clientes', 'reservas', 'orcamentos', 'atendimento', 'crm'] and not sec['clientes']['editar'] and sec['reservas']['editar']
+    assert list(sec) == ['dashboard', 'clientes', 'reservas', 'orcamentos', 'avaliacoes', 'atendimento', 'crm'] and not sec['clientes']['editar'] and sec['reservas']['editar']
     assert sec['reservas']['so_admin'] == ['criar', 'excluir']
     for metodo, url in ADMIN_SO:
         assert getattr(eq, metodo)(url, json={}).status_code == 403, (metodo, url)

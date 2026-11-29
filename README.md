@@ -196,6 +196,27 @@ Página **Mapa** (`mapa.html`) com [Leaflet](https://leafletjs.com) (código abe
 
 ![Mapa interativo](./val-turismo-mapa.png)
 
+## Avaliações e programa de indicação (demonstrativo)
+
+**Avaliações** (aba "Avaliações" da área do cliente; moderação em Painel > Avaliações; exibição em cada página de destino):
+
+- **Quem avalia**: só o cliente com viagem **concluída** (status `concluida`, marcado pela equipe), do próprio cadastro, **uma avaliação por viagem**. Viagem de outro cliente responde "não encontrada", sem revelar que existe.
+- **Conteúdo**: nota geral de 1 a 5 estrelas, notas opcionais de hospedagem, atendimento e passeios, comentário (20 a 1000 caracteres, sem links, e-mails ou `@`) e até 3 fotos. O navegador reduz cada foto para JPEG de até 1280 px, o que também descarta os metadados (GPS, câmera); o servidor ainda confere os bytes (JPEG, PNG ou WebP), limita a 700 KB e guarda a imagem no banco.
+- **Moderação**: toda avaliação nasce `pendente`. Só atendente ou administrador aprova ou rejeita (rejeitar exige motivo, que o cliente vê). Antes da aprovação nem o texto nem as fotos saem do servidor, a não ser para o dono e a equipe. A página do destino mostra média, distribuição, médias por aspecto e as avaliações aprovadas, só com nome e inicial do sobrenome.
+- **Limite por IP** de 20 envios a cada 10 minutos.
+
+**Programa de indicação** (aba "Indicações" da área do cliente; painel em Painel > Indicações, só administrador):
+
+- **Código individual** (`VAL-XXXXXX`, sem caracteres ambíguos) criado na primeira vez que o cliente abre a aba; copiar código, copiar link (`cliente.html?indicacao=CÓDIGO`, que abre o cadastro já preenchido) e enviar por WhatsApp.
+- **Registro**: o código só vale **no cadastro** de uma conta nova (campo opcional "Código de indicação"). Código inexistente ou programa pausado barra o cadastro; o indicado só entra uma vez.
+- **Conversão validada**: a bonificação só nasce quando o indicado tem uma reserva **própria, feita depois da indicação, confirmada, com pagamento aprovado** e acima do valor mínimo da regra. Cadastro sozinho não rende nada. Se a reserva é cancelada ou o pagamento estornado, os benefícios ainda não usados são cancelados. A conferência roda ao abrir as telas (`sincronizar`), é idempotente e não paga duas vezes.
+- **Antifraude**: indicação com o mesmo telefone de quem indicou e indicações acima do limite por cliente ficam `recusada`, sem benefício.
+- **Regras configuráveis pelo administrador**: programa ativo, bônus do indicador fixo (R$) ou percentual da venda com teto, bônus de boas-vindas do indicado, venda mínima, máximo de indicações por cliente, validade em dias e aprovação manual do bônus (`pendente` até o administrador liberar).
+- **Histórico de benefícios** para o cliente (disponível, a aprovar, utilizado, cancelado, expirado) e painel do administrador com indicações, taxa de conversão, vendas geradas, ranking de quem mais indica e ações sobre cada benefício.
+- **Limites conhecidos**: benefícios são só registrados; não há desconto automático no pagamento. O envio de fotos é validado pelo conteúdo, mas não há varredura de imagens impróprias. Dados e valores são fictícios.
+
+![Avaliações no destino](./val-turismo-avaliacoes.png)
+
 ## Planejador inteligente de viagens (demonstrativo)
 
 Página pública **Planejador** (`planejador.html`) que mostra como uma IA poderia ajudar a organizar uma viagem, **sem usar nenhuma IA nem API externa**: um motor de regras local (`backend/app/services/planejador_service.py`, dados em `planejador_data.py`) monta o plano a partir dos destinos, hotéis e pacotes cadastrados. Toda sugestão é marcada como demonstrativa.

@@ -54,7 +54,7 @@ def iniciar(app):
                 con.execute(f'ALTER TABLE {t} RENAME TO {t}_v1')
         for t, col, ddl in (('clientes', 'data_nascimento', 'TEXT'), ('clientes', 'endereco', 'TEXT'), ('clientes', 'emergencia_nome', 'TEXT'),
                             ('clientes', 'emergencia_telefone', 'TEXT'), ('orcamentos', 'cliente_id', 'INTEGER REFERENCES clientes(id)'),
-                            ('clientes', 'cpf', 'TEXT'), ('clientes', 'whatsapp', 'TEXT'), ('clientes', 'estado', 'TEXT'), ('clientes', 'preferencias', 'TEXT'), ('clientes', 'observacoes', 'TEXT'),
+                            ('clientes', 'cpf', 'TEXT'), ('clientes', 'whatsapp', 'TEXT'), ('clientes', 'estado', 'TEXT'), ('clientes', 'preferencias', 'TEXT'), ('clientes', 'observacoes', 'TEXT'), ('clientes', 'codigo_indicacao', 'TEXT'),
                             ('crm_oportunidades', 'proposta_id', 'INTEGER'), ('orcamentos', 'campanha_id', 'INTEGER'), ('orcamentos', 'cupom_codigo', 'TEXT'),
                             ('orcamentos', 'desconto_centavos', 'INTEGER')):
             if colunas(t) and col not in colunas(t):  # banco antigo: colunas novas da área do cliente
@@ -66,6 +66,7 @@ def iniciar(app):
         financeiro_novo = not colunas('lancamentos')  # banco antigo: lançamentos nascem das reservas e pagamentos que já existem
         marketing_novo = not colunas('campanhas')  # banco antigo: as promoções simples viram campanhas e ganham dados demonstrativos
         promocoes_antigas = bool(colunas('promocoes'))
+        social_novo = not colunas('avaliacoes')  # banco antigo: avaliações e indicações de demonstração nascem agora
         mapa_novo = not colunas('pontos_mapa')  # banco antigo: os pontos do mapa nascem agora
         servicos_novos = not colunas('voos')  # banco antigo: as tabelas de serviços nascem agora e recebem os dados demonstrativos
         con.executescript(SCHEMA.read_text(encoding='utf-8'))
@@ -123,6 +124,10 @@ def iniciar(app):
         if mapa_novo and app.config['SEED_DEMO']:
             from .seed import completar_mapa
             completar_mapa(con)
+            con.commit()
+        if social_novo and app.config['SEED_DEMO']:
+            from .seed import completar_social
+            completar_social(con)
             con.commit()
         fechar()
     app.teardown_appcontext(fechar)

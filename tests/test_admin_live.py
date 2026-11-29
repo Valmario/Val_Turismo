@@ -10,7 +10,7 @@ SHOTS = os.environ.get('SHOTS')
 banco = os.path.join(tempfile.mkdtemp(), 'live.db')
 srv = subprocess.Popen([sys.executable, '-c', f'from backend.app import create_app; create_app().run(port={PORTA})'], cwd=RAIZ,
                        env={**os.environ, 'VAL_DATABASE': banco, 'PYTHONPATH': RAIZ}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-SECOES = ['dashboard', 'clientes', 'destinos', 'pacotes', 'servicos', 'reservas', 'orcamentos', 'financeiro', 'promocoes', 'fornecedores', 'atendimento', 'crm', 'relatorios', 'usuarios', 'configuracoes']
+SECOES = ['dashboard', 'clientes', 'destinos', 'pacotes', 'servicos', 'reservas', 'orcamentos', 'financeiro', 'promocoes', 'avaliacoes', 'indicacoes', 'fornecedores', 'atendimento', 'crm', 'relatorios', 'usuarios', 'configuracoes']
 
 
 def entrar(pg, email, senha, largura=1280):
@@ -100,7 +100,7 @@ try:
         # 5) atendente: só 6 seções e nenhuma operação de admin
         a = b.new_page(viewport={'width': 1280, 'height': 900}); a.on('pageerror', lambda e: erros.append(str(e)))
         entrar(a, 'atendente@valturismo.example', 'Atende@2026demo')
-        assert [x.get_attribute('data-id') for x in a.query_selector_all('#adm-menu a')] == ['dashboard', 'clientes', 'reservas', 'orcamentos', 'atendimento', 'crm']
+        assert [x.get_attribute('data-id') for x in a.query_selector_all('#adm-menu a')] == ['dashboard', 'clientes', 'reservas', 'orcamentos', 'avaliacoes', 'atendimento', 'crm']
         a.goto(B + '/admin.html#financeiro'); a.wait_for_selector('#adm-menu a'); a.wait_for_timeout(500); assert a.inner_text('#adm-titulo') == 'Dashboard'  # seção que não é dele cai no dashboard
         ir(a, 'clientes'); assert a.locator('text=Novo cliente').count() == 0 and a.locator('button:has-text("Excluir")').count() == 0
         ir(a, 'reservas'); assert a.locator('text=Nova reserva').count() == 0 and a.locator('button:has-text("Excluir")').count() == 0 and a.locator('button:has-text("Cancelar")').count() > 0

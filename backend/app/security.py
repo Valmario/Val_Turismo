@@ -53,7 +53,8 @@ def papel_requerido(*papeis):
 def exigir_json():
     """Defesa contra CSRF: um formulário de outro site não consegue enviar application/json sem pré-validação (CORS)."""
     if request.method in ('POST', 'PATCH', 'PUT', 'DELETE') and request.path.startswith('/api/'):
-        if not request.is_json:
+        # image/* também exige pré-validação CORS (um <form> não envia esse tipo), então vale como defesa contra CSRF; o envio de foto usa isso
+        if not request.is_json and request.mimetype not in ('image/jpeg', 'image/png', 'image/webp'):
             raise AppError('Envie o corpo como application/json.')
 
 

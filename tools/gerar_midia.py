@@ -71,6 +71,10 @@ def prints_do_painel(b):
     pg.screenshot(path=f'{RAIZ}/val-turismo-planejador.png', full_page=True)
     pg.goto(B + '/mapa.html'); pg.wait_for_selector('.mapa-area .leaflet-marker-icon'); pg.fill('.mapa-filtros [name=q]', 'Pedra Furada'); pg.locator('.mapa-item').first.click(); pg.wait_for_selector('#mapa-nome'); pg.fill('.mapa-filtros [name=q]', ''); pg.wait_for_timeout(1200)
     pg.screenshot(path=f'{RAIZ}/val-turismo-mapa.png', full_page=True)
+    pg.goto(B + '/destino.html?slug=jericoacoara'); pg.wait_for_selector('.dest-aval-item'); pg.locator('#avaliacoes-destino').scroll_into_view_if_needed(); pg.wait_for_timeout(500)
+    pg.locator('#avaliacoes-destino').screenshot(path=f'{RAIZ}/val-turismo-avaliacoes.png')
+    pg.goto(B + '/admin.html#indicacoes'); pg.wait_for_selector('#adm-menu a'); pg.wait_for_selector('text=Quem mais indica'); pg.wait_for_timeout(600)
+    pg.screenshot(path=f'{RAIZ}/val-turismo-indicacoes.png', full_page=True)
 
 
 def rolar(pg, total, passos=6, ms=450):
@@ -99,6 +103,8 @@ def video(b):
     entrar(pg, '/cliente.html', 'cliente@valturismo.example', 'Cliente@2026demo', '#cli-area:visible'); pausa(1500)
     for aba in ('Minhas reservas', 'Meu roteiro'):
         pg.click(f'#cli-abas >> text={aba}'); pausa(1500); rolar(pg, 500, 2)
+    pg.click('#cli-abas >> text=Indicações'); pg.wait_for_selector('.ind-codigo'); pausa(1500); rolar(pg, 900, 3)
+    pg.goto(B + '/destino.html?slug=jericoacoara'); pg.wait_for_selector('.dest-aval-item'); pg.locator('#avaliacoes-destino').scroll_into_view_if_needed(); pausa(1800); rolar(pg, 600, 2)
     # painel e CRM
     entrar(pg, '/admin.html', 'admin@valturismo.example', 'Admin@2026demo', '#adm-menu a'); pg.wait_for_selector('.adm-svg svg'); pausa(1500); rolar(pg, 500, 2, 600)
     for sec in ('clientes', 'reservas', 'financeiro'):
@@ -109,6 +115,8 @@ def video(b):
     pg.click('.adm-abas button:has-text("Fluxo de caixa")'); pg.wait_for_selector('.adm-svg svg'); pausa(1800)
     pg.click('#adm-menu a[data-id=promocoes]'); pg.wait_for_selector('.adm-tabela tbody tr'); pausa(1500); pg.click('.adm-abas button:has-text("Indicadores")'); pg.wait_for_selector('.adm-svg svg'); pausa(1500); rolar(pg, 900, 3, 600)
     pg.goto(B + '/promocoes.html'); pg.wait_for_selector('.camp-card'); pausa(1500); rolar(pg, 1200, 4, 600); pausa(600)
+    pg.goto(B + '/admin.html#avaliacoes'); pg.wait_for_selector('.adm-cartao'); pausa(1500); rolar(pg, 700, 2, 600)
+    pg.click('#adm-menu a[data-id=indicacoes]'); pg.wait_for_selector('text=Quem mais indica'); pausa(1500); rolar(pg, 900, 3, 600)
     pg.goto(B + '/planejador.html'); pg.wait_for_selector('#form-plan [name=origem] option', state='attached'); pg.select_option('#form-plan [name=destino]', 'jericoacoara'); pausa(800); pg.click('#form-plan button[type=submit]'); pg.wait_for_selector('.plan-dia'); pausa(1200); rolar(pg, 2400, 6, 600); pausa(600)
     pg.goto(B + '/mapa.html'); pg.wait_for_selector('.mapa-area .leaflet-marker-icon'); pausa(1000); pg.fill('.mapa-filtros [name=q]', 'Cristo'); pg.locator('.mapa-item').first.click(); pausa(1500); rolar(pg, 1200, 3, 600); pausa(600)
     pg.goto(B + '/admin.html'); pg.wait_for_selector('#adm-menu a'); pg.wait_for_selector('.adm-svg svg')
