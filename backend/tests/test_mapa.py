@@ -6,8 +6,8 @@ PONTO = {'nome': 'Praia de Teste', 'categoria': 'praia', 'destino_slug': 'fortal
 def test_lista_publica_cobre_as_oito_categorias_e_regioes(anonimo):
     j = anonimo.get('/api/mapa').json
     assert {c['id'] for c in j['categorias'] if c['total']} == CATEGORIAS and len(j['pontos']) >= 100 and 'demonstrativ' in j['aviso'].lower()
-    assert {r['id'] for r in j['regioes'] if r['total']} == {'ceara', 'nordeste', 'brasil'}
-    assert all(-34 < p['lat'] < 6 and -75 < p['lon'] < -34 for p in j['pontos']) and len({p['slug'] for p in j['pontos']}) == len(j['pontos'])
+    assert {r['id'] for r in j['regioes'] if r['total']} == {'ceara', 'nordeste', 'brasil', 'exterior'}
+    assert all(-90 < p['lat'] < 90 and -180 < p['lon'] < 180 for p in j['pontos']) and len({p['slug'] for p in j['pontos']}) == len(j['pontos'])
 
 
 def test_filtro_por_destino(anonimo):

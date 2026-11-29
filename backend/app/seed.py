@@ -1,5 +1,6 @@
 """Dados FICTÍCIOS de demonstração. As senhas abaixo são públicas de propósito e servem só para estudo."""
 import json
+import os
 import random
 from datetime import date, datetime, time, timedelta
 
@@ -522,3 +523,38 @@ def completar_social(con):
             b = con.execute("SELECT id FROM beneficios WHERE status = 'liberado' ORDER BY id LIMIT 1").fetchone()
             if b:
                 con.execute("UPDATE beneficios SET status = 'utilizado', utilizado_em = ? WHERE id = ?", (agora, b['id']))
+
+
+LEGENDAS_MACEIO = ['Orla da Praia de Pajuçara, em Maceió, com coqueiral, quiosques e mar de cor turquesa, vista de cima',
+                   'Vista aérea da orla de Ponta Verde, em Maceió, com o mirante Marco dos Corais avançando sobre os recifes e o mar azul-esverdeado',
+                   'Jangadas coloridas e banhistas sobre os recifes das piscinas naturais de Pajuçara, em Maceió, vistas de cima']
+
+
+def completar_fotos_maceio(con):
+    """Maceió ganha capa (Pajuçara) e 2 fotos de galeria enviadas pelo cliente (images/destinos/maceio, ver CREDITOS.md). Só vale enquanto o destino ainda não tem fotos."""
+    con.execute('UPDATE destinos SET fotos = 2, legendas = ? WHERE slug = ? AND fotos = 0', (json.dumps(LEGENDAS_MACEIO, ensure_ascii=False), 'maceio'))
+
+
+DESTAQUES_EXPANSAO = ('paris', 'roma', 'lisboa', 'nova-york', 'toquio', 'buenos-aires', 'cidade-do-cabo', 'sydney', 'pipa', 'fernando-de-noronha', 'chapada-diamantina', 'paraty')
+
+
+def completar_expansao(con):
+    """Expansão do catálogo: 186 destinos (81 do Brasil, 105 do exterior) lidos de destinos_expansao.json, sem fotos (as imagens dependem de fontes
+    externas e licenças). Roda uma vez, quando o banco ainda não tem a coluna `continente`; destino que já existe com o mesmo endereço (slug) é preservado."""
+    from .services.catalogo_service import _slug
+    from .services.destino_service import UFS, _regiao_pacotes
+    con.execute("UPDATE destinos SET continente = 'América do Sul' WHERE pais = 'Brasil' AND continente = ''")
+    arquivo = os.path.join(os.path.dirname(__file__), 'destinos_expansao.json')
+    with open(arquivo, encoding='utf-8') as f:
+        dados = json.load(f)
+    for d in dados:
+        slug = _slug(d['nome'])
+        existe = con.execute('SELECT 1 FROM destinos WHERE slug = ? OR (lower(nome) = lower(?) AND pais = ?)', (slug, d['nome'], d['pais'])).fetchone()
+        if existe:
+            continue
+        estado = UFS[d['uf']][0] if d['uf'] else d['estado']
+        con.execute('''INSERT INTO destinos (slug, nome, pais, uf, estado, cidade, regiao, descricao, categorias, pontos, atracoes, melhor_epoca, passeios, latitude, longitude,
+                       fotos, publicado, continente, duracao, experiencia, destaque) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,1,?,?,?,?)''',
+                    (slug, d['nome'], d['pais'], d['uf'], estado, d['cidade'], _regiao_pacotes(d['pais'], d['uf']), d['descricao'], json.dumps(d['cats']),
+                     json.dumps(d['pontos'], ensure_ascii=False), json.dumps(d['atracoes'], ensure_ascii=False), d['epoca'], json.dumps(d['passeios'], ensure_ascii=False),
+                     d['lat'], d['lon'], d['continente'], d['duracao'], d['exp'], int(slug in DESTAQUES_EXPANSAO)))

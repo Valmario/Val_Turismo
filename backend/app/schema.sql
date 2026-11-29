@@ -47,7 +47,12 @@ CREATE TABLE IF NOT EXISTS destinos (
     latitude      REAL CHECK (latitude IS NULL OR latitude BETWEEN -90 AND 90),
     longitude     REAL CHECK (longitude IS NULL OR longitude BETWEEN -180 AND 180),
     fotos         INTEGER NOT NULL DEFAULT 0 CHECK (fotos BETWEEN 0 AND 12),  -- imagens numeradas em images/destinos/<slug>/
-    publicado     INTEGER NOT NULL DEFAULT 1 CHECK (publicado IN (0, 1))
+    publicado     INTEGER NOT NULL DEFAULT 1 CHECK (publicado IN (0, 1)),
+    continente    TEXT NOT NULL DEFAULT '',   -- agrupa os destinos internacionais; no Brasil é 'América do Sul'
+    duracao       TEXT NOT NULL DEFAULT '',   -- duração recomendada, texto livre
+    experiencia   TEXT NOT NULL DEFAULT '',   -- tipo de experiência, texto livre
+    destaque      INTEGER NOT NULL DEFAULT 0 CHECK (destaque IN (0, 1)),
+    legendas      TEXT    NOT NULL DEFAULT '[]'  -- textos alternativos das fotos: capa primeiro, depois a galeria
 );
 
 CREATE TABLE IF NOT EXISTS pacotes (

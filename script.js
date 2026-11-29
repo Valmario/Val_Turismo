@@ -465,6 +465,16 @@ document.querySelectorAll('[data-servico]').forEach(b => b.addEventListener('cli
 }));
 fecharAoClicar(orcamento);
 
+// Vindo da página de um destino (index.html?orcar=slug&nome=Nome): abre o pedido de roteiro já com o destino escolhido, mesmo que ele ainda não tenha pacote.
+{
+    const p = new URLSearchParams(location.search), slug = p.get('orcar');
+    if (slug) {
+        if (![...formOrc.destino.options].some(o => o.value === slug)) formOrc.destino.append(new Option((p.get('nome') || slug).slice(0, 60), slug));
+        formOrc.destino.value = slug;
+        document.querySelector('[data-servico=roteiro]')?.click();
+    }
+}
+
 function sucessoOrcamento(id, telefone) {
     formOrc.hidden = true;
     okOrc.replaceChildren(

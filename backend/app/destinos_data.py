@@ -2,7 +2,8 @@
 Coordenadas aproximadas do centro de cada destino. `fotos` = quantas imagens numeradas existem em images/destinos/<slug>/."""
 
 CATEGORIAS = {'praias': 'Praias', 'serras': 'Serras', 'natureza': 'Natureza', 'aventura': 'Aventura',
-              'cultural': 'Turismo cultural', 'romantico': 'Viagens românticas', 'familia': 'Viagens em família'}
+              'cultural': 'Turismo cultural', 'romantico': 'Viagens românticas', 'familia': 'Viagens em família',
+              'urbano': 'Cidades e capitais', 'ilhas': 'Ilhas'}
 
 DESTINOS = {
     'jericoacoara': dict(

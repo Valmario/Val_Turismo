@@ -66,7 +66,7 @@ def validar(d):
     prefs = d.get('preferencias', [])
     if not isinstance(prefs, list) or any(p not in P.PREFERENCIAS for p in prefs) or len(set(prefs)) != len(prefs):
         v.erro('preferencias', 'Preferências inválidas.')
-    if dest and not conexao().execute('SELECT 1 FROM destinos WHERE slug = ? AND publicado = 1', (dest,)).fetchone():
+    if dest and not conexao().execute('SELECT 1 FROM destinos WHERE slug = ? AND publicado = 1 AND EXISTS (SELECT 1 FROM hoteis h WHERE h.destino_id = destinos.id)', (dest,)).fetchone():
         v.erro('destino', 'Destino não encontrado.')
     v.concluir()
     return {'origem': d['origem'], 'destino': dest, 'orcamento': d['orcamento'], 'viajantes': d['viajantes'], 'criancas': cri, 'dias': d['dias'],
@@ -76,7 +76,7 @@ def validar(d):
 def _destinos():
     con = conexao()
     out = []
-    for r in con.execute('SELECT * FROM destinos WHERE publicado = 1 AND latitude IS NOT NULL ORDER BY id'):
+    for r in con.execute('SELECT * FROM destinos WHERE publicado = 1 AND latitude IS NOT NULL AND EXISTS (SELECT 1 FROM hoteis h WHERE h.destino_id = destinos.id) ORDER BY id'):
         d = dict(r)
         for k in ('categorias', 'pontos', 'atracoes', 'passeios'):
             d[k] = json.loads(d[k])
@@ -278,7 +278,7 @@ def gerar(dados, limitar=True):
 
 def opcoes():
     return {'origens': list(P.ORIGENS), 'tipos': [{'id': k, 'nome': v[0]} for k, v in P.TIPOS_VIAGEM.items()], 'preferencias': [{'id': k, 'nome': v[0]} for k, v in P.PREFERENCIAS.items()],
-            'destinos': [{'slug': r['slug'], 'nome': r['nome']} for r in conexao().execute('SELECT slug, nome FROM destinos WHERE publicado = 1 AND latitude IS NOT NULL ORDER BY nome')], 'aviso': P.AVISO}
+            'destinos': [{'slug': r['slug'], 'nome': r['nome']} for r in conexao().execute('SELECT slug, nome FROM destinos WHERE publicado = 1 AND latitude IS NOT NULL AND EXISTS (SELECT 1 FROM hoteis h WHERE h.destino_id = destinos.id) ORDER BY nome')], 'aviso': P.AVISO}
 
 
 # ---- roteiros salvos (só do cliente logado) ----

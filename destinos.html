@@ -47,14 +47,15 @@
     <main>
     <section class="flex-container destinos-topo">
         <h1>Destinos</h1>
-        <p class="subtitulo">Praias, serras, natureza e cultura. Escolha um destino e veja pontos turísticos, melhor época e pacotes.</p>
+        <p class="subtitulo">Destinos nacionais e internacionais, de praias e serras a grandes cidades. Escolha um destino e veja pontos turísticos, melhor época e pacotes.</p>
         <p class="aviso-demo">Informações demonstrativas, escritas para o projeto de estudo. Não vêm de fonte oficial.</p>
         <p><a class="btn-borda" href="./mapa.html">Ver todos os destinos no mapa interativo</a></p>
     </section>
     <section class="flex-container destinos-catalogo" id="catalogo">
+        <div class="filtros" id="areas" role="group" aria-label="Área do catálogo"></div>
         <form id="filtros-destinos" class="destinos-filtros" role="search" aria-label="Filtrar destinos">
             <label>Buscar <input type="search" name="q" placeholder="Destino, cidade ou ponto turístico" maxlength="60"></label>
-            <label>Região <select name="regiao"></select></label>
+            <label>Região ou continente <select name="regiao"></select></label>
             <label>País <select name="pais"></select></label>
             <label>Estado <select name="estado"></select></label>
             <button type="reset" class="btn-borda">Limpar filtros</button>
@@ -62,6 +63,7 @@
         <div class="filtros" id="categorias" role="group" aria-label="Categoria turística"></div>
         <p id="destinos-total" role="status" aria-live="polite"></p>
         <div class="list-destinos" id="lista-destinos"></div>
+        <p class="destinos-mais"><button type="button" class="btn-borda" id="destinos-mais" hidden>Mostrar mais destinos</button></p>
         <p id="destinos-vazio" hidden>Nenhum destino encontrado com esses filtros. Tente limpar a busca.</p>
     </section>
     </main>

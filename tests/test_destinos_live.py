@@ -9,24 +9,48 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 banco = os.path.join(tempfile.mkdtemp(), 'live.db')
 srv = subprocess.Popen([sys.executable, '-c', f'from backend.app import create_app; create_app().run(port={PORTA})'], cwd=RAIZ,
                        env={**os.environ, 'VAL_DATABASE': banco, 'PYTHONPATH': RAIZ}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-TITULOS = ['Sobre o destino', 'Fotografias', 'Pontos turísticos', 'Principais atrações', 'Melhor época para visitar', 'Sugestões de passeios', 'Localização', 'Mapa do destino', 'Avaliações de clientes', 'Pacotes relacionados']
+TITULOS = ['Sobre o destino', 'Fotografias', 'Pontos turísticos', 'Principais atrações', 'Melhor época para visitar', 'Sugestões de passeios', 'Localização', 'Mapa do destino', 'Avaliações de clientes', 'Destinos relacionados', 'Pacotes relacionados']
+
+
+def cards(pg):
+    for _ in range(8):  # a lista é paginada: abre tudo antes de contar
+        if not pg.is_visible('#destinos-mais'): break
+        pg.click('#destinos-mais')
+    return pg.locator('.destino-card').count()
 
 
 def catalogo(pg, base):
     pg.goto(base + 'destinos.html'); pg.wait_for_selector('.destino-card')
-    assert pg.locator('.destino-card').count() == 12 and '12 destinos' in pg.inner_text('#destinos-total')
-    pg.select_option('[name=regiao]', 'sul'); assert pg.locator('.destino-card').count() == 2
-    assert pg.locator('[name=estado] option').all_inner_texts() == ['Todos os estados', 'Paraná', 'Rio Grande do Sul']  # estados só da região
-    pg.select_option('[name=estado]', 'Rio Grande do Sul'); assert pg.inner_text('.destino-card h3') == 'Gramado'
-    pg.click('[type=reset]'); pg.wait_for_function("document.querySelectorAll('.destino-card').length == 12")  # o 'Limpar' redesenha no próximo ciclo
-    pg.click('#categorias >> text=Serras'); assert pg.locator('.destino-card').count() == 2
-    assert pg.get_attribute('#categorias >> text=Serras', 'aria-pressed') == 'true'
-    pg.click('#categorias >> text=Todas'); pg.fill('[name=q]', 'cristo'); assert pg.inner_text('.destino-card h3') == 'Rio de Janeiro'
+    assert '198 destinos' in pg.inner_text('#destinos-total') and pg.locator('.destino-card').count() == 36  # paginado de 36 em 36
+    assert cards(pg) == 198
+    pg.click('#areas >> text=Destinos nacionais'); assert cards(pg) == 93
+    pg.select_option('[name=regiao]', 'sul'); assert pg.locator('.destino-card').count() == 11
+    pg.select_option('[name=estado]', 'Rio Grande do Sul'); assert 'Gramado' in pg.locator('.destino-card h3').all_inner_texts() and pg.locator('.destino-card').count() == 4
+    pg.click('[type=reset]'); pg.wait_for_function("document.querySelectorAll('.destino-card').length == 36")  # o 'Limpar' redesenha no próximo ciclo
+    pg.click('#areas >> text=Destinos internacionais'); pg.select_option('[name=regiao]', 'europa'); assert pg.locator('.destino-card').count() == 15
+    pg.select_option('[name=pais]', 'Portugal'); assert sorted(pg.locator('.destino-card h3').all_inner_texts()) == ['Lisboa', 'Porto']
+    pg.click('[type=reset]'); pg.wait_for_function("document.querySelectorAll('.destino-card').length == 36")
+    pg.click('#categorias >> text=Serras'); assert pg.get_attribute('#categorias >> text=Serras', 'aria-pressed') == 'true'
+    assert {'Gramado', 'Guaramiranga'} <= set(pg.locator('.destino-card h3').all_inner_texts())
+    pg.click('#categorias >> text=Todas'); pg.fill('[name=q]', 'cristo'); assert 'Rio de Janeiro' in pg.locator('.destino-card h3').all_inner_texts()
     pg.fill('[name=q]', 'zzz'); assert pg.is_visible('#destinos-vazio') and pg.locator('.destino-card').count() == 0
-    pg.fill('[name=q]', ''); pg.select_option('[name=pais]', 'Brasil'); assert pg.locator('.destino-card').count() == 12
-    # as imagens dos 12 cards carregam
+    pg.fill('[name=q]', 'torre eiffel'); assert pg.locator('.destino-card h3').all_inner_texts() == ['Paris']  # busca por atração
+    pg.fill('[name=q]', 'peru'); assert 'Cusco' in pg.locator('.destino-card h3').all_inner_texts()  # busca por país
+    pg.fill('[name=q]', 'maceió'); pg.evaluate("document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager')"); pg.wait_for_timeout(600)
+    assert pg.locator('.destino-card h3').all_inner_texts().count('Maceió') == 1 and pg.evaluate("[...document.querySelectorAll('.destino-foto img')].filter(i=>!i.naturalWidth).length") == 0
+    pg.fill('[name=q]', 'paris'); assert pg.locator('.destino-sem-foto').count() >= 1  # destinos novos ainda sem foto mostram o nome, sem imagem quebrada
+
+
+def expansao(pg, base):
+    pg.goto(base + 'destino.html?slug=paris'); pg.wait_for_selector('#destino:visible')
+    assert pg.inner_text('h1') == 'Paris' and pg.is_visible('.destino-sem-galeria') and pg.locator('.destino-relacionados a').count() >= 1
+    pg.goto(base + 'destino.html?slug=maceio'); pg.wait_for_selector('#destino:visible')
     pg.evaluate("document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager')"); pg.wait_for_timeout(600)
-    assert pg.evaluate("[...document.querySelectorAll('.destino-foto img')].filter(i=>!i.naturalWidth).length") == 0
+    assert pg.locator('.destino-galeria img').count() == 2 and 'Pajuçara' in pg.get_attribute('.destino-hero > img', 'alt')
+    assert all(len(a) > 40 for a in pg.locator('.destino-galeria img').evaluate_all('l => l.map(i => i.alt)'))
+    assert pg.evaluate("[...document.querySelectorAll('#destino img:not(.leaflet-container img)')].filter(i=>!i.naturalWidth).length") == 0
+    pg.set_viewport_size({'width': 390, 'height': 800}); pg.goto(base + 'destinos.html'); pg.wait_for_selector('.destino-card')
+    assert pg.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'); pg.set_viewport_size({'width': 1100, 'height': 900})
 
 
 def pagina(pg, base):
@@ -50,10 +74,10 @@ try:
         except OSError: time.sleep(.2)
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
-        pg = b.new_page(viewport={'width': 1100, 'height': 900}); erros = []
+        pg = b.new_page(viewport={'width': 1100, 'height': 900}); pg.set_default_timeout(8000); erros = []
         pg.on('pageerror', lambda e: erros.append(str(e)))
-        catalogo(pg, B + '/'); pagina(pg, B + '/'); print('com servidor ok')
-        catalogo(pg, pathlib.Path(RAIZ).as_uri() + '/'); pagina(pg, pathlib.Path(RAIZ).as_uri() + '/'); print('cópia estática (sem servidor) ok')
+        catalogo(pg, B + '/'); pagina(pg, B + '/'); expansao(pg, B + '/'); print('com servidor ok')
+        catalogo(pg, pathlib.Path(RAIZ).as_uri() + '/'); pagina(pg, pathlib.Path(RAIZ).as_uri() + '/'); expansao(pg, pathlib.Path(RAIZ).as_uri() + '/'); print('cópia estática (sem servidor) ok')
 
         # celular: sem rolagem lateral
         m = b.new_page(viewport={'width': 390, 'height': 800})
@@ -68,27 +92,27 @@ try:
         pg.wait_for_selector('#conta-area:visible'); assert not pg.is_visible('#destinos-area')  # cliente não vê a administração
         pg.click('#sair'); pg.wait_for_selector('#form-entrar:visible')
         pg.fill('#form-entrar [name=email]', 'admin@valturismo.example'); pg.fill('#form-entrar [name=senha]', 'Admin@2026demo'); pg.click('#form-entrar button[type=submit]')
-        pg.wait_for_selector('#lista-destinos-adm .conta-reserva'); assert pg.locator('#lista-destinos-adm .conta-reserva').count() == 12
+        pg.wait_for_selector('#lista-destinos-adm .conta-reserva'); assert pg.locator('#lista-destinos-adm .conta-reserva').count() == 198
         pg.click('#novo-destino'); f = '#form-destino '
         pg.click(f + 'button[type=submit]'); pg.wait_for_function("document.querySelector('#form-destino .reserva-resumo').textContent.includes('nome:')")  # erro por campo
-        pg.fill(f + '[name=nome]', 'Florença'); pg.fill(f + '[name=pais]', 'Itália'); assert pg.is_visible(f + '[name=estado]') and not pg.is_visible(f + '[name=uf]')
-        pg.fill(f + '[name=estado]', 'Toscana'); pg.fill(f + '[name=cidade]', 'Florença')
+        pg.fill(f + '[name=nome]', 'Siena'); pg.fill(f + '[name=pais]', 'Itália'); assert pg.is_visible(f + '[name=estado]') and not pg.is_visible(f + '[name=uf]')
+        pg.fill(f + '[name=estado]', 'Toscana'); pg.fill(f + '[name=cidade]', 'Siena')
         pg.fill(f + '[name=descricao]', 'Cidade renascentista com museus e praças. Destino demonstrativo.')
-        pg.check(f + '[value=cultural]'); pg.fill(f + '[name=pontos]', 'Duomo\nPonte Vecchio'); pg.fill(f + '[name=atracoes]', 'Galeria Uffizi'); pg.fill(f + '[name=passeios]', 'Caminhada pelo centro')
-        pg.fill(f + '[name=melhor_epoca]', 'De abril a junho.'); pg.fill(f + '[name=latitude]', '43.7696'); pg.fill(f + '[name=longitude]', '11.2558')
+        pg.check(f + '[value=cultural]'); pg.fill(f + '[name=pontos]', 'Duomo\nPiazza del Campo'); pg.fill(f + '[name=atracoes]', 'Torre del Mangia'); pg.fill(f + '[name=passeios]', 'Caminhada pelo centro')
+        pg.fill(f + '[name=melhor_epoca]', 'De abril a junho.'); pg.fill(f + '[name=latitude]', '43.3188'); pg.fill(f + '[name=longitude]', '11.3308')
         pg.click(f + 'button[type=submit]'); pg.wait_for_selector('#dlg-destino', state='hidden')
-        card = pg.locator('#lista-destinos-adm .conta-reserva', has_text='Florença'); assert 'Rascunho' in card.inner_text()
-        assert urllib.request.urlopen(B + '/api/destinos').read().count(b'Floren') == 0  # rascunho não aparece para o público
+        card = pg.locator('#lista-destinos-adm .conta-reserva', has_text='Siena'); assert 'Rascunho' in card.inner_text()
+        assert 'siena' not in {d['slug'] for d in __import__('json').load(urllib.request.urlopen(B + '/api/destinos'))}  # rascunho não aparece para o público
         card.get_by_role('button', name='Publicar').click(); pg.wait_for_function("document.querySelector('#lista-destinos-adm').textContent.includes('Despublicar')")
-        pg.goto(B + '/destinos.html?pais=It%C3%A1lia'); pg.wait_for_selector('.destino-card'); assert pg.inner_text('.destino-card h3') == 'Florença'
-        pg.goto(B + '/destino.html?slug=florenca'); pg.wait_for_selector('#destino:visible'); assert 'Pacotes' in pg.inner_text('#destino') and not pg.locator('.destino-galeria').count()
+        pg.goto(B + '/destinos.html?pais=It%C3%A1lia'); pg.wait_for_selector('.destino-card'); assert 'Siena' in pg.locator('.destino-card h3').all_inner_texts()
+        pg.goto(B + '/destino.html?slug=siena'); pg.wait_for_selector('#destino:visible'); assert 'Pacotes' in pg.inner_text('#destino') and not pg.locator('.destino-galeria').count()
         pg.goto(B + '/conta.html'); pg.wait_for_selector('#lista-destinos-adm .conta-reserva')
-        card = pg.locator('#lista-destinos-adm .conta-reserva', has_text='Florença'); card.get_by_role('button', name='Editar').click()
-        pg.fill(f + '[name=cidade]', 'Firenze'); pg.click(f + 'button[type=submit]'); pg.wait_for_selector('#dlg-destino', state='hidden')
-        assert 'Firenze' in pg.inner_text('#lista-destinos-adm')
+        card = pg.locator('#lista-destinos-adm .conta-reserva', has_text='Siena'); card.get_by_role('button', name='Editar').click()
+        pg.fill(f + '[name=cidade]', 'Sena'); pg.click(f + 'button[type=submit]'); pg.wait_for_selector('#dlg-destino', state='hidden')
+        assert 'Sena' in pg.inner_text('#lista-destinos-adm')
         pg.once('dialog', lambda d: d.accept())
-        pg.locator('#lista-destinos-adm .conta-reserva', has_text='Florença').get_by_role('button', name='Excluir').click()
-        pg.wait_for_function("!document.querySelector('#lista-destinos-adm').textContent.includes('Firenze')")
+        pg.locator('#lista-destinos-adm .conta-reserva', has_text='Siena').get_by_role('button', name='Excluir').click()
+        pg.wait_for_function("!document.querySelector('#lista-destinos-adm').textContent.includes('Sena')")
         pg.once('dialog', lambda d: d.accept())  # destino com pacote não pode ser excluído: mostra o motivo
         pg.locator('#lista-destinos-adm .conta-reserva', has_text='Gramado').get_by_role('button', name='Excluir').click()
         pg.wait_for_function("document.querySelector('#destinos-aviso').textContent.includes('Despublique')")

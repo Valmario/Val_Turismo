@@ -52,11 +52,16 @@ def iniciar(app):
             con.execute('PRAGMA legacy_alter_table = ON')  # o RENAME não pode reescrever as chaves estrangeiras de quem aponta para a tabela
             for t in refazer:
                 con.execute(f'ALTER TABLE {t} RENAME TO {t}_v1')
+        expansao_nova = 'continente' not in colunas('destinos')  # banco antigo (ou novo): o catálogo ganha os 186 destinos da expansão uma única vez
+        legendas_novas = 'legendas' not in colunas('destinos')  # banco antigo (ou novo): Maceió recebe as fotos enviadas pelo cliente uma única vez
         for t, col, ddl in (('clientes', 'data_nascimento', 'TEXT'), ('clientes', 'endereco', 'TEXT'), ('clientes', 'emergencia_nome', 'TEXT'),
                             ('clientes', 'emergencia_telefone', 'TEXT'), ('orcamentos', 'cliente_id', 'INTEGER REFERENCES clientes(id)'),
                             ('clientes', 'cpf', 'TEXT'), ('clientes', 'whatsapp', 'TEXT'), ('clientes', 'estado', 'TEXT'), ('clientes', 'preferencias', 'TEXT'), ('clientes', 'observacoes', 'TEXT'), ('clientes', 'codigo_indicacao', 'TEXT'),
                             ('crm_oportunidades', 'proposta_id', 'INTEGER'), ('orcamentos', 'campanha_id', 'INTEGER'), ('orcamentos', 'cupom_codigo', 'TEXT'),
-                            ('orcamentos', 'desconto_centavos', 'INTEGER')):
+                            ('orcamentos', 'desconto_centavos', 'INTEGER'),
+                            ('destinos', 'continente', "TEXT NOT NULL DEFAULT ''"), ('destinos', 'duracao', "TEXT NOT NULL DEFAULT ''"),
+                            ('destinos', 'experiencia', "TEXT NOT NULL DEFAULT ''"), ('destinos', 'destaque', 'INTEGER NOT NULL DEFAULT 0'),
+                            ('destinos', 'legendas', "TEXT NOT NULL DEFAULT '[]'")):
             if colunas(t) and col not in colunas(t):  # banco antigo: colunas novas da área do cliente
                 con.execute(f'ALTER TABLE {t} ADD COLUMN {col} {ddl}')
         roteiro_novo = not colunas('roteiro_itens')
@@ -124,6 +129,14 @@ def iniciar(app):
         if mapa_novo and app.config['SEED_DEMO']:
             from .seed import completar_mapa
             completar_mapa(con)
+            con.commit()
+        if expansao_nova and app.config['SEED_DEMO']:
+            from .seed import completar_expansao
+            completar_expansao(con)
+            con.commit()
+        if legendas_novas and app.config['SEED_DEMO']:
+            from .seed import completar_fotos_maceio
+            completar_fotos_maceio(con)
             con.commit()
         if social_novo and app.config['SEED_DEMO']:
             from .seed import completar_social

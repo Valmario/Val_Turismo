@@ -20,7 +20,7 @@ def conteudos():
             destinos = [destino_service.obter(d['slug']) for d in destino_service.listar()]
             pacotes = catalogo_service.listar_pacotes()
     for d in destinos:
-        d.pop('id'), [p.pop('preco_centavos') for p in d['pacotes']]
+        d.pop('id'), d.pop('relacionados', None), [p.pop('preco_centavos') for p in d['pacotes']]
     for p in pacotes:
         [p.pop(k, None) for k in DE_HOJE]
     js = lambda nome, dados: f'{AVISO}window.{nome} = {json.dumps(dados, ensure_ascii=False, indent=1)};\n'

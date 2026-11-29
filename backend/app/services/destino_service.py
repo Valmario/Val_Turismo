@@ -18,9 +18,11 @@ UFS = {  # sigla: (estado, região do Brasil)
     'PI': ('Piauí', 'nordeste'), 'RJ': ('Rio de Janeiro', 'sudeste'), 'RN': ('Rio Grande do Norte', 'nordeste'),
     'RS': ('Rio Grande do Sul', 'sul'), 'RO': ('Rondônia', 'norte'), 'RR': ('Roraima', 'norte'),
     'SC': ('Santa Catarina', 'sul'), 'SP': ('São Paulo', 'sudeste'), 'SE': ('Sergipe', 'nordeste'), 'TO': ('Tocantins', 'norte')}
+CONTINENTES = {'america-do-sul': 'América do Sul', 'europa': 'Europa', 'america-do-norte': 'América do Norte', 'america-central': 'América Central',
+               'asia': 'Ásia', 'africa': 'África', 'oceania': 'Oceania'}
 LISTAS = ('categorias', 'pontos', 'atracoes', 'passeios')
 CAMPOS = ('nome', 'pais', 'uf', 'estado', 'cidade', 'regiao', 'descricao', 'categorias', 'pontos', 'atracoes', 'melhor_epoca',
-          'passeios', 'latitude', 'longitude', 'fotos', 'publicado')
+          'passeios', 'latitude', 'longitude', 'fotos', 'publicado', 'continente', 'duracao', 'experiencia', 'destaque')
 
 
 def _regiao_pacotes(pais, uf):
@@ -30,10 +32,10 @@ def _regiao_pacotes(pais, uf):
 
 def _destino(linha):
     d = dict(linha)
-    for k in LISTAS:
+    for k in LISTAS + ('legendas',):
         d[k] = json.loads(d[k])
-    d['publicado'] = bool(d['publicado'])
-    d['regiao_geo'] = UFS[d['uf']][1] if d['pais'] == 'Brasil' and d['uf'] in UFS else 'internacional'
+    d['publicado'], d['destaque'] = bool(d['publicado']), bool(d['destaque'])
+    d['regiao_geo'] = UFS[d['uf']][1] if d['pais'] == 'Brasil' and d['uf'] in UFS else next((k for k, v in CONTINENTES.items() if v == d['continente']), 'internacional')
     d['capa'] = f"images/destinos/{d['slug']}/capa.jpg" if d['fotos'] else None
     d['galeria'] = [f"images/destinos/{d['slug']}/{n}.jpg" for n in range(1, d['fotos'] + 1)]
     return d
@@ -66,7 +68,19 @@ def obter(slug, com_rascunhos=False):
     d = _destino(linha)
     d['pacotes'] = [dict(r) | {'preco': r['preco_centavos'] // 100} for r in conexao().execute(
         'SELECT slug, nome, dias, noites, transporte, preco_centavos FROM pacotes WHERE destino_id = ? AND ativo = 1 ORDER BY id', (d['id'],))]
+    d['relacionados'] = _relacionados(d)
     return d
+
+
+def _relacionados(d):
+    """Até 4 destinos parecidos: mesmo estado pesa mais, depois mesmo país, mesmo continente e categorias em comum."""
+    pontos = []
+    for r in conexao().execute('SELECT slug, nome, cidade, estado, pais, uf, continente, categorias, fotos FROM destinos WHERE publicado = 1 AND id <> ?', (d['id'],)):
+        cats = json.loads(r['categorias'])
+        p = 3 * bool(d['uf'] and r['uf'] == d['uf']) + 2 * (r['pais'] == d['pais']) + (r['continente'] == d['continente']) + 2 * len(set(cats) & set(d['categorias']))
+        pontos.append((-p, r['nome'], r, cats))
+    return [{'slug': r['slug'], 'nome': r['nome'], 'cidade': r['cidade'], 'estado': r['estado'], 'pais': r['pais'], 'categorias': cats,
+             'capa': f"images/destinos/{r['slug']}/capa.jpg" if r['fotos'] else None} for p, _, r, cats in sorted(pontos, key=lambda x: x[:2])[:4] if p < 0]
 
 
 # ---- administração (somente admin) ----
@@ -102,8 +116,14 @@ def _validar(dados):
         c[k] = _lista(v, k, 7 if k == 'categorias' else 10, tuple(CATEGORIAS) if k == 'categorias' else None)
     c['latitude'], c['longitude'] = _coordenada(v, 'latitude', 90), _coordenada(v, 'longitude', 180)
     c['fotos'] = v.inteiro('fotos', 0, 12)
+    c['duracao'], c['experiencia'] = (v.texto('duracao', 2, 80, obrigatorio=False) or ''), (v.texto('experiencia', 2, 80, obrigatorio=False) or '')
+    c['destaque'] = 1 if v.escolha('destaque', (True, False)) else 0
+    c['continente'] = dados.get('continente') or ''
+    if c['continente'] not in ('', *CONTINENTES.values()):
+        v.erro('continente', 'Continente inválido. Opções: ' + ', '.join(CONTINENTES.values()) + '.')
     c['publicado'] = 1 if v.escolha('publicado', (True, False)) else 0
     if c['pais'] == 'Brasil':
+        c['continente'] = 'América do Sul'
         c['uf'] = v.escolha('uf', tuple(UFS))
         c['estado'] = UFS[c['uf']][0] if c['uf'] else None
     else:  # fora do Brasil não há sigla; o estado/província é livre e opcional
@@ -118,7 +138,7 @@ def _valores(c):
 
 
 def criar(dados):
-    c = _validar({'publicado': False, 'fotos': 0, **(dados if isinstance(dados, dict) else {})})  # novo destino nasce como rascunho
+    c = _validar({'publicado': False, 'fotos': 0, 'destaque': False, **(dados if isinstance(dados, dict) else {})})  # novo destino nasce como rascunho
     slug = _slug(c['nome'])
     if not slug:
         raise ErroValidacao('Há campos inválidos.', {'nome': 'Use letras no nome.'})
