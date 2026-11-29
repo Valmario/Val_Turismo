@@ -1757,23 +1757,30 @@ button.btn{
 
 /* ===== Diferenciais ===== */
 .list-diferenciais{
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center; /* a última linha (2 cards) fica centralizada */
-    gap: 16px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)); /* 8 cards = 2 linhas cheias */
+    gap: 14px;
 }
 
 .diferencial{
     box-sizing: border-box;
-    flex: 0 0 calc((100% - 32px) / 3);
     display: flex;
+    flex-direction: column;
     align-items: flex-start;
-    gap: 14px;
-    padding: 16px 18px;
+    gap: 10px;
+    padding: 16px;
     border: 1px solid var(--line);
+    border-top: 3px solid var(--laranja);
     border-radius: 14px;
     background: var(--surface);
     transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.diferenciais-nota{
+    margin: 14px 0 0;
+    font-size: 13px;
+    text-align: center;
+    opacity: .8;
 }
 
 .diferencial-icone{
@@ -1814,8 +1821,9 @@ button.btn{
 }
 
 /* entrada em sequência dentro de cada linha de 3 */
-.diferencial.revela:nth-child(3n+2){ transition-delay: .08s; }
-.diferencial.revela:nth-child(3n){ transition-delay: .16s; }
+.diferencial.revela:nth-child(4n+2){ transition-delay: .06s; }
+.diferencial.revela:nth-child(4n+3){ transition-delay: .12s; }
+.diferencial.revela:nth-child(4n){ transition-delay: .18s; }
 
 /* faixa de transição para os pacotes */
 .viagem-faixa{
@@ -1870,12 +1878,13 @@ button.btn{
 }
 
 @media (max-width: 900px){
-    .diferencial{ flex-basis: calc((100% - 16px) / 2); }
+    .list-diferenciais{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px){
     .list-diferenciais{ gap: 10px; }
-    .diferencial{ flex-basis: 100%; padding: 12px 14px; gap: 12px; }
+    .list-diferenciais{ grid-template-columns: 1fr; }
+    .diferencial{ flex-direction: row; align-items: flex-start; padding: 12px 14px; gap: 12px; }
     .diferencial-icone{ width: 40px; height: 40px; }
     .diferencial h3{ font-size: 15px; }
     .diferencial p{ font-size: 13.5px; }
