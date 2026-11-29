@@ -2347,7 +2347,7 @@ window.DESTINOS_DEMO = [
   ],
   "latitude": -9.6658,
   "longitude": -35.7353,
-  "fotos": 2,
+  "fotos": 5,
   "publicado": true,
   "continente": "América do Sul",
   "duracao": "4 a 5 dias",
@@ -2356,7 +2356,10 @@ window.DESTINOS_DEMO = [
   "legendas": [
    "Orla da Praia de Pajuçara, em Maceió, com coqueiral, quiosques e mar de cor turquesa, vista de cima",
    "Vista aérea da orla de Ponta Verde, em Maceió, com o mirante Marco dos Corais avançando sobre os recifes e o mar azul-esverdeado",
-   "Jangadas coloridas e banhistas sobre os recifes das piscinas naturais de Pajuçara, em Maceió, vistas de cima"
+   "Jangadas coloridas e banhistas sobre os recifes das piscinas naturais de Pajuçara, em Maceió, vistas de cima",
+   "Vista aérea da orla de Maceió, com a baía de águas azul-turquesa, o coqueiral e os prédios ao longo da praia",
+   "Mirante Marco dos Corais, em Maceió, com passarela de vidro sobre os recifes, placa de identificação e coqueiros ao fundo",
+   "Jangadas de velas coloridas ancoradas em águas rasas e cristalinas das piscinas naturais de Maceió"
   ],
   "n_pacotes": 0,
   "preco_a_partir": null,
@@ -2364,7 +2367,10 @@ window.DESTINOS_DEMO = [
   "capa": "images/destinos/maceio/capa.jpg",
   "galeria": [
    "images/destinos/maceio/1.jpg",
-   "images/destinos/maceio/2.jpg"
+   "images/destinos/maceio/2.jpg",
+   "images/destinos/maceio/3.jpg",
+   "images/destinos/maceio/4.jpg",
+   "images/destinos/maceio/5.jpg"
   ],
   "pacotes": []
  },

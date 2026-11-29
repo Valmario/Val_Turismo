@@ -8,5 +8,8 @@ Otimização: redimensionadas para no máximo 1600 px e recomprimidas em JPEG pr
 | capa.jpg | Orla da Praia de Pajuçara (vista aérea, coqueiral, mar turquesa) | capa | a confirmar |
 | 1.jpg | Ponta Verde, com o mirante Marco dos Corais e o mar azul-esverdeado | galeria | a confirmar |
 | 2.jpg | Piscinas naturais de Pajuçara (jangadas e recifes) | galeria | a confirmar |
+| 3.jpg | Vista aérea da orla de Maceió (baía, coqueiral e prédios) | galeria | a confirmar |
+| 4.jpg | Mirante Marco dos Corais (passarela de vidro sobre os recifes) | galeria | a confirmar |
+| 5.jpg | Jangadas coloridas em águas rasas das piscinas naturais | galeria | a confirmar |
 
-Pendentes (não havia foto correspondente entre as enviadas): Praia de Jatiúca; Pontal da Barra e Lagoa Mundaú; bairro histórico de Jaraguá.
+São 6 fotos (capa + 5). Não havia foto identificável de Pontal da Barra/Lagoa Mundaú, Jaraguá nem de Jatiúca entre as enviadas; as legendas descrevem só o que as imagens mostram.

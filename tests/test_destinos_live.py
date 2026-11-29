@@ -46,9 +46,12 @@ def expansao(pg, base):
     assert pg.inner_text('h1') == 'Paris' and pg.is_visible('.destino-sem-galeria') and pg.locator('.destino-relacionados a').count() >= 1
     pg.goto(base + 'destino.html?slug=maceio'); pg.wait_for_selector('#destino:visible')
     pg.evaluate("document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager')"); pg.wait_for_timeout(600)
-    assert pg.locator('.destino-galeria img').count() == 2 and 'Pajuçara' in pg.get_attribute('.destino-hero > img', 'alt')
+    assert pg.locator('.destino-galeria img').count() == 5 and 'Pajuçara' in pg.get_attribute('.destino-hero > img', 'alt')
     assert all(len(a) > 40 for a in pg.locator('.destino-galeria img').evaluate_all('l => l.map(i => i.alt)'))
     assert pg.evaluate("[...document.querySelectorAll('#destino img:not(.leaflet-container img)')].filter(i=>!i.naturalWidth).length") == 0
+    pg.goto(base + 'index.html'); pg.wait_for_selector('#mais-destinos:visible')  # a página inicial também mostra destinos do catálogo novo
+    assert 'Paris' in pg.locator('.mais-destino strong').all_inner_texts()
+    pg.click('.mais-destino >> text=Paris'); pg.wait_for_selector('#destino:visible'); assert pg.inner_text('h1') == 'Paris'
     pg.set_viewport_size({'width': 390, 'height': 800}); pg.goto(base + 'destinos.html'); pg.wait_for_selector('.destino-card')
     assert pg.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'); pg.set_viewport_size({'width': 1100, 'height': 900})
 
@@ -109,7 +112,7 @@ try:
         pg.goto(B + '/conta.html'); pg.wait_for_selector('#lista-destinos-adm .conta-reserva')
         card = pg.locator('#lista-destinos-adm .conta-reserva', has_text='Siena'); card.get_by_role('button', name='Editar').click()
         pg.fill(f + '[name=cidade]', 'Sena'); pg.click(f + 'button[type=submit]'); pg.wait_for_selector('#dlg-destino', state='hidden')
-        assert 'Sena' in pg.inner_text('#lista-destinos-adm')
+        pg.wait_for_function("document.querySelector('#lista-destinos-adm').textContent.includes('Sena')")
         pg.once('dialog', lambda d: d.accept())
         pg.locator('#lista-destinos-adm .conta-reserva', has_text='Siena').get_by_role('button', name='Excluir').click()
         pg.wait_for_function("!document.querySelector('#lista-destinos-adm').textContent.includes('Sena')")

@@ -82,5 +82,5 @@ def test_maceio_tem_capa_galeria_e_legendas_sem_duplicar_o_registro(anonimo):
     raiz = Path(__file__).parents[2]
     d = anonimo.get('/api/destinos/maceio').json
     assert [x['slug'] for x in anonimo.get('/api/destinos?q=maceió').json].count('maceio') == 1
-    assert d['capa'] and len(d['galeria']) == 2 and len(d['legendas']) == 3 and all(len(t) > 40 for t in d['legendas'])
-    assert all((raiz / f).exists() for f in [d['capa'], *d['galeria']]) and len({(raiz / f).read_bytes() for f in [d['capa'], *d['galeria']]}) == 3
+    assert d['capa'] and len(d['galeria']) == 5 and len(d['legendas']) == 6 and all(len(t) > 40 for t in d['legendas'])
+    assert all((raiz / f).exists() for f in [d['capa'], *d['galeria']]) and len({(raiz / f).read_bytes() for f in [d['capa'], *d['galeria']]}) == 6

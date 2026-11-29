@@ -59,8 +59,8 @@ with sync_playwright() as p:
         assert not cortado, cortado
         larg = pg.evaluate("(() => { const c = document.querySelector('.promo .btn').getBoundingClientRect(), p = document.querySelector('.promo-corpo').getBoundingClientRect(); return [c.width, p.width]; })()")
         assert larg[0] >= larg[1] - 34, larg
-        # fonte do Google (sem rede no teste) e /api/saude (sem servidor, o site já trata) não são imagens
-        falhas = [f for f in falhas if 'fonts.googleapis' not in f and '/api/saude' not in f]
+        # fonte do Google (sem rede no teste) e as chamadas /api (sem servidor, o site já trata) não são imagens
+        falhas = [f for f in falhas if 'fonts.googleapis' not in f and '/api/' not in f]
         assert not falhas, falhas
         print(nome, 'ok')
         pg.close()

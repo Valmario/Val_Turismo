@@ -588,6 +588,27 @@ Promise.all(comCapa).then(lista => {
     area.hidden = false;
 });
 
+// "Mais destinos para descobrir": destinos em destaque do catálogo que ainda não têm pacote (API; sem servidor, usa destinos-dados.js).
+(async () => {
+    let todos = null;
+    try { const r = await fetch('/api/destinos'); if (r.ok) todos = await r.json(); } catch { /* sem servidor */ }
+    if (!todos) {
+        await new Promise(ok => document.head.append(Object.assign(document.createElement('script'), { src: './destinos-dados.js', onload: ok, onerror: ok })));
+        todos = window.DESTINOS_DEMO;
+    }
+    const mais = (todos || []).filter(d => d.destaque && !d.n_pacotes && !(d.pacotes || []).length);
+    if (!mais.length) return;
+    const area = document.querySelector('#mais-destinos');
+    area.querySelector('#mais-total').textContent = todos.length;
+    area.querySelector('.mais-destinos-lista').replaceChildren(...mais.map(d => Object.assign(document.createElement('a'), {
+        className: 'mais-destino', href: `./destino.html?slug=${d.slug}`, innerHTML: '<strong></strong><small></small>' })).map((a, i) => {
+        a.querySelector('strong').textContent = mais[i].nome;
+        a.querySelector('small').textContent = mais[i].pais === 'Brasil' ? `${mais[i].cidade} (${mais[i].uf})` : `${mais[i].cidade}, ${mais[i].pais}`;
+        return a;
+    }));
+    area.hidden = false;
+})();
+
 // Fotos do topo: trocam sozinhas a cada 6 s (menos para quem pede menos movimento); os pontos escolhem a foto.
 const fotosTopo = document.querySelectorAll('.hero-slides img');
 const pontos = document.querySelectorAll('.hero-pontos button');
