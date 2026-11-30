@@ -533,9 +533,19 @@ LEGENDAS_MACEIO = ['Orla da Praia de Pajuçara, em Maceió, com coqueiral, quios
                    'Jangadas de velas coloridas ancoradas em águas rasas e cristalinas das piscinas naturais de Maceió']
 
 
-def completar_fotos_maceio(con):
-    """Maceió ganha capa (Pajuçara) e 5 fotos de galeria enviadas pelo cliente (images/destinos/maceio, ver CREDITOS.md). Só vale enquanto o destino ainda não tem fotos."""
-    con.execute('UPDATE destinos SET fotos = 5, legendas = ? WHERE slug = ? AND fotos = 0', (json.dumps(LEGENDAS_MACEIO, ensure_ascii=False), 'maceio'))
+LEGENDAS_SAO_MIGUEL = ['Vista aérea de uma baía de águas azul-turquesa com a fileira de coqueiros e a faixa de areia clara em São Miguel dos Milagres',
+                       'Vista aérea do litoral de São Miguel dos Milagres, com recifes de águas claras de um lado e o coqueiral que acompanha a praia do outro',
+                       'Praia de São Miguel dos Milagres onde um riacho encontra o mar, com guarda-sol de palha, espreguiçadeiras e coqueiros ao fundo',
+                       'Vista de cima de um coqueiral junto à praia de areia branca e mar verde-azulado em São Miguel dos Milagres',
+                       'Capela branca à beira da praia, entre vegetação rasteira e coqueiros, em São Miguel dos Milagres',
+                       'Barcos de passeio em águas rasas e transparentes diante da praia de São Miguel dos Milagres']
+FOTOS_ENVIADAS = {'maceio': LEGENDAS_MACEIO, 'sao-miguel-dos-milagres': LEGENDAS_SAO_MIGUEL}  # fotos em images/destinos/<slug>/ (ver CREDITOS.md); capa + uma por legenda restante
+
+
+def completar_fotos_enviadas(con):
+    """Destinos com fotos enviadas pelo cliente ganham capa e galeria. Idempotente e só vale enquanto o destino ainda não tem fotos."""
+    for slug, legendas in FOTOS_ENVIADAS.items():
+        con.execute('UPDATE destinos SET fotos = ?, legendas = ? WHERE slug = ? AND fotos = 0', (len(legendas) - 1, json.dumps(legendas, ensure_ascii=False), slug))
 
 
 DESTAQUES_EXPANSAO = ('paris', 'roma', 'lisboa', 'nova-york', 'toquio', 'buenos-aires', 'cidade-do-cabo', 'sydney', 'pipa', 'fernando-de-noronha', 'chapada-diamantina', 'paraty')

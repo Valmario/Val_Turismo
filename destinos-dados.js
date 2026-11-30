@@ -2409,18 +2409,31 @@ window.DESTINOS_DEMO = [
   ],
   "latitude": -9.2646,
   "longitude": -35.3731,
-  "fotos": 0,
+  "fotos": 5,
   "publicado": true,
   "continente": "América do Sul",
   "duracao": "3 a 4 dias",
   "experiencia": "Vilarejo tranquilo na Rota Ecológica dos Milagres",
   "destaque": false,
-  "legendas": [],
+  "legendas": [
+   "Vista aérea de uma baía de águas azul-turquesa com a fileira de coqueiros e a faixa de areia clara em São Miguel dos Milagres",
+   "Vista aérea do litoral de São Miguel dos Milagres, com recifes de águas claras de um lado e o coqueiral que acompanha a praia do outro",
+   "Praia de São Miguel dos Milagres onde um riacho encontra o mar, com guarda-sol de palha, espreguiçadeiras e coqueiros ao fundo",
+   "Vista de cima de um coqueiral junto à praia de areia branca e mar verde-azulado em São Miguel dos Milagres",
+   "Capela branca à beira da praia, entre vegetação rasteira e coqueiros, em São Miguel dos Milagres",
+   "Barcos de passeio em águas rasas e transparentes diante da praia de São Miguel dos Milagres"
+  ],
   "n_pacotes": 0,
   "preco_a_partir": null,
   "regiao_geo": "nordeste",
-  "capa": null,
-  "galeria": [],
+  "capa": "images/destinos/sao-miguel-dos-milagres/capa.jpg",
+  "galeria": [
+   "images/destinos/sao-miguel-dos-milagres/1.jpg",
+   "images/destinos/sao-miguel-dos-milagres/2.jpg",
+   "images/destinos/sao-miguel-dos-milagres/3.jpg",
+   "images/destinos/sao-miguel-dos-milagres/4.jpg",
+   "images/destinos/sao-miguel-dos-milagres/5.jpg"
+  ],
   "pacotes": []
  },
  {

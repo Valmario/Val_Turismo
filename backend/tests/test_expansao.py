@@ -84,3 +84,12 @@ def test_maceio_tem_capa_galeria_e_legendas_sem_duplicar_o_registro(anonimo):
     assert [x['slug'] for x in anonimo.get('/api/destinos?q=maceió').json].count('maceio') == 1
     assert d['capa'] and len(d['galeria']) == 5 and len(d['legendas']) == 6 and all(len(t) > 40 for t in d['legendas'])
     assert all((raiz / f).exists() for f in [d['capa'], *d['galeria']]) and len({(raiz / f).read_bytes() for f in [d['capa'], *d['galeria']]}) == 6
+
+
+def test_sao_miguel_dos_milagres_tem_capa_e_5_fotos_sem_duplicar(anonimo):
+    from pathlib import Path
+    raiz = Path(__file__).parents[2]
+    d = anonimo.get('/api/destinos/sao-miguel-dos-milagres').json
+    assert [x['slug'] for x in anonimo.get('/api/destinos?q=milagres').json].count('sao-miguel-dos-milagres') == 1
+    assert len(d['galeria']) == 5 and len(d['legendas']) == 6 and all(len(t) > 40 for t in d['legendas'])
+    assert len({(raiz / f).read_bytes() for f in [d['capa'], *d['galeria']]}) == 6
