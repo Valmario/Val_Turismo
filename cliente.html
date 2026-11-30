@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Área exclusiva do cliente Val Turismos: viagens, reservas, pagamentos, vouchers e roteiro.">
+    <meta name="theme-color" content="#0f1f3d">
+    <title>Área do cliente | Val Turismos</title>
+    <link rel="icon" type="image/png" href="./images/logo/favicon.png">
+    <link rel="apple-touch-icon" href="./images/logo/apple-touch-icon.png">
+    <script>
+        // Aplica o tema antes de pintar a página, para não piscar branco no modo escuro.
+        (function () {
+            var tema;
+            try { tema = localStorage.getItem('tema'); } catch (e) {}
+            document.documentElement.dataset.tema = tema ||
+                (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./vendor/leaflet/leaflet.css">
+    <script src="./vendor/leaflet/leaflet.js" defer></script>
+    <script src="./mapa.js" defer></script>
+    <script src="./cliente.js" defer></script>
+</head>
+<body>
+    <header>
+        <nav class="flex-container menu" aria-label="Principal">
+            <a href="./" class="logo" aria-label="Val Turismos, início"><img src="./images/logo/logo-fundo-escuro.png" alt="Val Turismos: viaje mais, viva melhor" width="591" height="153"></a>
+            <ul class="list-items">
+                <li><a href="./">Voltar ao site</a></li>
+                <li><a href="./#pacotes">Pacotes</a></li>
+                <li><a href="./conta.html">Minha conta</a></li>
+            </ul>
+            <button type="button" class="theme-toggle" aria-label="Tema escuro" aria-pressed="false">
+                <svg class="icone-lua" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+                <svg class="icone-sol" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            </button>
+        </nav>
+    </header>
+    <main>
+    <section class="flex-container" id="cliente">
+        <div class="cli-caixa">
+            <h2>Área do cliente</h2>
+            <p id="cli-aviso" class="subtitulo" role="status">Verificando sua sessão...</p>
+
+            <div id="cli-entrada" class="conta-caixa" hidden>
+                <div class="filtros" role="group" aria-label="Entrar, criar conta ou recuperar senha">
+                    <button type="button" class="filtro" data-aba="entrar" aria-pressed="true">Entrar</button>
+                    <button type="button" class="filtro" data-aba="criar" aria-pressed="false">Criar conta</button>
+                    <button type="button" class="filtro" data-aba="recuperar" aria-pressed="false">Esqueci a senha</button>
+                </div>
+                <form id="form-entrar" class="reserva" novalidate>
+                    <label class="campo">E-mail <input type="email" name="email" autocomplete="email" required></label>
+                    <label class="campo">Senha <input type="password" name="senha" autocomplete="current-password" required></label>
+                    <button type="submit" class="btn">Entrar</button>
+                    <p class="reserva-resumo" role="alert"></p>
+                    <p><small>Demonstração: cliente@valturismo.example / Cliente@2026demo</small></p>
+                </form>
+                <form id="form-criar" class="reserva" novalidate hidden>
+                    <label class="campo">Nome <input type="text" name="nome" autocomplete="name" required></label>
+                    <label class="campo">E-mail <input type="email" name="email" autocomplete="email" required></label>
+                    <label class="campo">WhatsApp <input type="tel" name="telefone" autocomplete="tel" required placeholder="(85) 90000-0000"></label>
+                    <label class="campo">Senha <input type="password" name="senha" autocomplete="new-password" required></label>
+                    <small>Mínimo de 8 caracteres, com letras e números.</small>
+                    <label class="campo">Código de indicação (opcional) <input type="text" name="codigo_indicacao" maxlength="20" autocomplete="off" placeholder="VAL-XXXXXX"></label>
+                    <small id="msg-indicacao" aria-live="polite"></small>
+                    <button type="submit" class="btn">Criar conta</button>
+                    <p class="reserva-resumo" role="alert"></p>
+                </form>
+                <div id="bloco-recuperar" hidden>
+                    <form id="form-recuperar" class="reserva" novalidate>
+                        <p>Informe o e-mail da conta. Você recebe um código de 8 caracteres, válido por 30 minutos.</p>
+                        <label class="campo">E-mail <input type="email" name="email" autocomplete="email" required></label>
+                        <button type="submit" class="btn">Pedir código</button>
+                        <p class="reserva-resumo" role="alert"></p>
+                    </form>
+                    <form id="form-redefinir" class="reserva" novalidate hidden>
+                        <p id="msg-codigo" role="status"></p>
+                        <label class="campo">Código <input type="text" name="codigo" autocomplete="one-time-code" maxlength="8" required></label>
+                        <label class="campo">Nova senha <input type="password" name="nova" autocomplete="new-password" required></label>
+                        <small>Mínimo de 8 caracteres, com letras e números.</small>
+                        <button type="submit" class="btn">Redefinir senha</button>
+                        <p class="reserva-resumo" role="alert"></p>
+                    </form>
+                </div>
+            </div>
+
+            <div id="cli-area" hidden>
+                <p>Olá, <strong id="cli-nome"></strong> <button type="button" class="btn btn-sec" id="sair">Sair</button></p>
+                <div class="filtros cli-abas" id="cli-abas" role="tablist" aria-label="Seções da área do cliente"></div>
+                <div id="cli-painel" tabindex="-1"></div>
+            </div>
+        </div>
+    </section>
+    <dialog id="dlg-texto" aria-labelledby="dlg-titulo">
+        <h3 id="dlg-titulo"></h3>
+        <pre id="dlg-corpo" class="cli-texto"></pre>
+        <div class="conta-acoes">
+            <button type="button" class="btn" id="dlg-baixar">Baixar (.txt)</button>
+            <button type="button" class="btn btn-sec" id="dlg-fechar">Fechar</button>
+        </div>
+    </dialog>
+    </main>
+
+    <footer>
+        <div class="flex-container footer">
+            <p>&copy; 2026 Val Turismos</p>
+            <p>Projeto de estudo com dados fictícios e pagamento simulado.</p>
+        </div>
+    </footer>
+</body>
+</html>

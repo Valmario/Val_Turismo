@@ -3,121 +3,916 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Val Turismos: pacotes com saídas de Fortaleza para o Ceará, o Nordeste e o Brasil, hospedagens e roteiros personalizados para você e sua família.">
+    <meta name="theme-color" content="#0f1f3d">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:title" content="Val Turismos: viaje mais, viva melhor">
+    <meta property="og:description" content="Pacotes com saídas de Fortaleza para o Ceará, o Nordeste e o Brasil.">
     <title>Val Turismos</title>
+    <link rel="icon" type="image/png" href="./images/logo/favicon.png">
+    <link rel="apple-touch-icon" href="./images/logo/apple-touch-icon.png">
+    <script>
+        // Aplica o tema antes de pintar a página, para não piscar branco no modo escuro.
+        (function () {
+            var tema;
+            try { tema = localStorage.getItem('tema'); } catch (e) {}
+            document.documentElement.dataset.tema = tema ||
+                (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./style.css">
+    <script src="./pacotes-dados.js" defer></script>
+    <script src="./script.js" defer></script>
 </head>
 <body>
     <header>
-        <div class="flex-container menu">
-            <div><h1>ValTurismos</h1></div>
+        <nav class="flex-container menu" aria-label="Principal">
+            <a href="#" class="logo" aria-label="Val Turismos, início"><img src="./images/logo/logo-fundo-escuro.png" alt="Val Turismos: viaje mais, viva melhor" width="591" height="153"></a>
             <ul class="list-items">
                 <li><a href="#quem-somos">Quem Somos</a></li>
                 <li><a href="#servicos">Serviços</a></li>
+                <li><a href="#destaques">Destinos</a></li>
+                <li><a href="#pacotes">Pacotes</a></li>
+                <li class="menu-extra"><a href="./simulador.html">Simulador</a></li>
+                <li class="menu-extra"><a href="./promocoes.html">Promoções</a></li>
+                <li class="menu-extra"><a href="./planejador.html">Planejador</a></li>
+                <li class="menu-extra"><a href="./mapa.html">Mapa</a></li>
                 <li><a href="#planos">Planos</a></li>
+                <li><a href="#contato">Contato</a></li>
             </ul>
-        </div>
+            <button type="button" class="theme-toggle" aria-label="Tema escuro" aria-pressed="false">
+                <svg class="icone-lua" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+                <svg class="icone-sol" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            </button>
+        </nav>
     </header>
+    <aside class="camp-banner" id="camp-banner" aria-label="Promoções em destaque" hidden></aside>
 
-    <div class="flex-container apresentacao">
-        <div class="texto-apresentacao">
-            <h1>Val <br>Turismos</h1>
-            O melhor serviço para você e <br>sua família!</p>
-            <a href="" class="btn">Saiba Mais!</a>
+    <main>
+    <section class="hero" aria-label="Destaque">
+        <div class="hero-slides" aria-hidden="true">
+            <img class="ativa" src="./images/destinos/jericoacoara/1.jpg" alt="">
+            <img src="./images/destinos/rio-de-janeiro/3.jpg" alt="">
+            <img src="./images/destinos/lencois-maranhenses/5.jpg" alt="">
         </div>
+        <div class="flex-container hero-conteudo">
+            <h1>Viaje mais,<br>viva experiências inesquecíveis!</h1>
+            <p>Conheça nossos pacotes e descubra o Brasil de um jeito único.</p>
+            <a href="#pacotes" class="btn btn-laranja">Conheça nossos pacotes <span aria-hidden="true">&rsaquo;</span></a>
+            <form class="hero-busca" id="busca-hero" role="search" aria-label="Pesquisar viagens">
+                <label>Destino
+                    <input type="search" name="destino" list="lista-destinos" placeholder="Para onde você quer ir?" autocomplete="off" maxlength="60"></label>
+                <label>Região
+                    <select name="regiao"><option value="todos">Todas</option><option value="ceara">Ceará</option><option value="nordeste">Nordeste</option><option value="brasil">Brasil</option></select></label>
+                <button type="submit">Buscar viagens</button>
+                <datalist id="lista-destinos"></datalist>
+            </form>
+        </div>
+        <div class="hero-pontos" role="group" aria-label="Fotos do destaque">
+            <button type="button" class="ativa" aria-label="Foto 1 de 3" aria-pressed="true"></button>
+            <button type="button" aria-label="Foto 2 de 3" aria-pressed="false"></button>
+            <button type="button" aria-label="Foto 3 de 3" aria-pressed="false"></button>
+        </div>
+    </section>
 
+    <section class="flex-container" id="destaques" hidden>
+        <h2>Destinos em Destaque</h2>
+        <div class="list-destaques"></div>
+        <p class="destaques-mais"><a href="./destinos.html" class="btn-borda">Ver todos os destinos</a></p>
+    </section>
+
+    <section class="flex-container" id="mais-destinos" hidden>
+        <h2>Mais destinos para descobrir</h2>
+        <p class="subtitulo">Do nosso catálogo demonstrativo de <span id="mais-total">198</span> destinos no Brasil e no exterior. Escolha um para ver atrações, melhor época e pedir orçamento.</p>
+        <div class="mais-destinos-lista"></div>
+        <p class="destaques-mais"><a href="./destinos.html" class="btn-borda">Ver o catálogo completo</a></p>
+    </section>
+
+    <section class="flex-container" id="promocoes" hidden>
+        <h2>Pacotes promocionais</h2>
+        <p class="subtitulo">Combos prontos com desconto de verdade: 2 destinos têm 10% e 3 destinos têm 20%. Escolha um e ajuste do seu jeito.</p>
+        <div class="list-promocoes"></div>
+    </section>
+
+    <section class="flex-container" id="quem-somos">
         <div>
-            <div><img src="./images/main.png" alt="banner de apresentação"></div>
+            <h2>Quem Somos</h2>
+            <p>A ValTurismos é a sua parceria para explorar novos destinos, com segurança, conforto e as melhores experiências.</p>
+            <p class="lema">Viajar é viver melhor!</p>
         </div>
-    </div>
-
-    
-    <div class="flex-container"id="quem-somos">
-    <div>
-        <h2>Quem somos</h2>
-        <p>A Val Turismo é uma agência de viagens fundada há 10 anos, com a missão de proporcionar a melhor solução de viagem para seus clientes, transformando essa experiência na melhor conquista de sua vida. </p>
-        <p>Com atendimento ágil e personalizado e os melhores preços do mercado.É essa forma de pensar que estabelece a Val Turismo como a maior agência de turismo do Brasil.</p>
-    </div>
-        <div>
-            <img src="./images/quem-somos.png" alt="balcão de atendimento">
+        <div class="mosaico">
+            <img src="./images/destinos/jericoacoara/5.jpg" alt="Jericoacoara ao entardecer, com barcos e a praia vistos de cima" loading="lazy">
+            <img src="./images/destinos/maragogi/capa.jpg" alt="Piscinas naturais de Maragogi com barcos" loading="lazy">
+            <img src="./images/destinos/bonito/capa.jpg" alt="Cachoeira cercada de mata em Bonito" loading="lazy">
         </div>
-    </div>
+    </section>
 
-    <div class="container-externo">
+    <section class="container-externo">
         <div class="flex-container" id="servicos">
            <div>
                <h2>Serviços</h2>
            </div>
-        
+
         <div class="list-servicos">
             <div class="item-servicos">
-                <div><img src="./images/icon-2.png" alt="hospedagens"></div>
+                <div class="servico-foto"><span class="servico-selo">Resposta em 1 dia útil</span><img src="./images/destinos/gramado/3.jpg" alt="Hotel à beira do lago em Gramado" loading="lazy"><span class="servico-icone"><img src="./images/icon-2.png" alt=""></span></div>
                 <p>Hospedagens</p>
-                <a href="#">Comprar Agora</a>
+                <small>Hotel ou pousada na medida do seu bolso, só a estadia, sem pacote fechado.</small>
+                <ul>
+                    <li>Café da manhã e localização perto dos passeios</li>
+                    <li>Cotação em até 1 dia útil</li>
+                    <li>Sem compromisso</li>
+                </ul>
+                <button type="button" data-servico="hospedagem">Pedir orçamento</button>
             </div>
 
             <div class="item-servicos">
-               <div><img src="./images/icon-1.png" alt="pacote de viagens"></div>
+               <div class="servico-foto"><span class="servico-selo">12 destinos</span><img src="./images/destinos/rio-de-janeiro/capa.jpg" alt="Cristo Redentor e Pão de Açúcar, no Rio de Janeiro" loading="lazy"><span class="servico-icone"><img src="./images/icon-1.png" alt=""></span></div>
                <p>Pacotes de viagens</p>
-               <a href="#">Comprar Agora</a>
+               <small>Viagem pronta, com saída de Fortaleza, hospedagem e passeios principais.</small>
+               <ul>
+                   <li>12 destinos no Ceará, Nordeste e Brasil</li>
+                   <li>Escolha a quantidade de pessoas e a data</li>
+                   <li>Combos de 2 ou 3 destinos com desconto</li>
+               </ul>
+               <a href="#pacotes">Ver pacotes</a>
             </div>
 
             <div class="item-servicos">
-                <div><img src="./images/icon-3.png" alt="roteiros personalizados"></div>
+                <div class="servico-foto"><span class="servico-selo">Sem compromisso</span><img src="./images/destinos/guaramiranga/capa.jpg" alt="Mirante ao pôr do sol em Guaramiranga" loading="lazy"><span class="servico-icone"><img src="./images/icon-3.png" alt=""></span></div>
                 <p>Roteiros personalizados</p>
-                <a href="#">Comprar Agora</a>
+                <small>Roteiro dia a dia montado com você, do jeito que você gosta de viajar.</small>
+                <ul>
+                    <li>Passeios, restaurantes e horários</li>
+                    <li>Ideal para casal, família ou grupo</li>
+                    <li>Ajustes até o roteiro ficar do seu jeito</li>
+                </ul>
+                <button type="button" data-servico="roteiro">Pedir orçamento</button>
             </div>
 
         </div>
-        </div>
-    </div>
+        <p class="destaques-mais"><a href="./servicos.html" class="btn-borda">Passagens, hospedagens e aluguel de veículos</a></p>
 
-    <div class="flex-container" id="planos">
-        
+        <div class="como-funciona">
+            <h3>Como funciona</h3>
+            <ol>
+                <li><strong>Peça o orçamento</strong><span>Conte destino, datas e o que você precisa. Leva 1 minuto.</span></li>
+                <li><strong>Receba a cotação</strong><span>A agência responde em até 1 dia útil, com valor e detalhes.</span></li>
+                <li><strong>Feche e viaje</strong><span>Gostou? A gente transforma em reserva e cuida do resto.</span></li>
+            </ol>
+            <button type="button" class="acompanhar-abrir" data-acompanhar>Já pediu? Acompanhe seu pedido</button>
+        </div>
+
+        </div>
+    </section>
+
+    <section class="flex-container" id="diferenciais">
+        <h2>Nossos diferenciais</h2>
+        <p class="subtitulo">Experiências de viagem dentro e fora do Brasil, planejadas em um só lugar.</p>
+        <div class="list-diferenciais">
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span>
+                <div>
+                    <h3>Destinos nacionais e internacionais</h3>
+                    <p>Explore destinos incríveis no Brasil e ao redor do mundo.</p>
+                </div>
+            </article>
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span>
+                <div>
+                    <h3>Experiências personalizadas</h3>
+                    <p>Viagens pensadas para diferentes estilos, momentos e orçamentos.</p>
+                </div>
+            </article>
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg></span>
+                <div>
+                    <h3>Pacotes completos</h3>
+                    <p>Opções de transporte, hospedagem e passeios em um só planejamento.</p>
+                </div>
+            </article>
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
+                <div>
+                    <h3>Combinações de destinos</h3>
+                    <p>Conheça mais lugares em uma mesma viagem e aproveite descontos progressivos.</p>
+                </div>
+            </article>
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></svg></span>
+                <div>
+                    <h3>Planejamento descomplicado</h3>
+                    <p>Informações organizadas para ajudar você em cada etapa da viagem.</p>
+                </div>
+            </article>
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.6 3.2 7.6 8 9 4.8-1.4 8-4.4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                <div>
+                    <h3>Orientação para viagens internacionais</h3>
+                    <p>Informações sobre documentação, vistos, requisitos de entrada e preparação para viajar.</p>
+                </div>
+            </article>
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5.2a3 3 0 0 1 0 5.6M18 14a6 6 0 0 1 3 6"/></svg></span>
+                <div>
+                    <h3>Viagens para todos os momentos</h3>
+                    <p>Opções para famílias, casais, grupos, aventuras e viagens individuais.</p>
+                </div>
+            </article>
+            <article class="diferencial">
+                <span class="diferencial-icone"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>
+                <div>
+                    <h3>Facilidade e transparência</h3>
+                    <p>Valores, condições e serviços inclusos apresentados com clareza.</p>
+                </div>
+            </article>
+        </div>
+        <p class="diferenciais-nota">Projeto acadêmico demonstrativo: destinos, preços e serviços são fictícios, sem parcerias ou operações internacionais reais.</p>
+    </section>
+
+    <section class="flex-container" id="pacotes">
+        <h2>Pacotes</h2>
+        <p class="subtitulo">Saídas de Fortaleza para o litoral cearense, o Nordeste e todo o Brasil. Escolha seu próximo destino.</p>
+
+        <div class="filtros" role="group" aria-label="Filtrar pacotes por região">
+            <button type="button" class="filtro" data-regiao="todos" aria-pressed="true">Todos</button>
+            <button type="button" class="filtro" data-regiao="ceara" aria-pressed="false">Ceará</button>
+            <button type="button" class="filtro" data-regiao="nordeste" aria-pressed="false">Nordeste</button>
+            <button type="button" class="filtro" data-regiao="brasil" aria-pressed="false">Brasil</button>
+        </div>
+
+        <div class="busca">
+            <input type="search" id="busca" placeholder="Buscar destino" aria-label="Buscar destino">
+            <select id="categoria" aria-label="Filtrar por categoria">
+                <option value="">Todas as categorias</option>
+                <option value="nacional">Nacionais</option>
+                <option value="internacional">Internacionais</option>
+                <option value="familiar">Familiares</option>
+                <option value="romantico">Românticos</option>
+                <option value="excursao">Excursões</option>
+                <option value="promocional">Promocionais</option>
+            </select>
+            <select id="ordem" aria-label="Ordenar pacotes">
+                <option value="padrao">Ordem da agência</option>
+                <option value="menor">Menor preço</option>
+                <option value="maior">Maior preço</option>
+            </select>
+        </div>
+        <p id="sem-resultado" class="subtitulo" role="status" hidden>Nenhum pacote encontrado. Tente outro nome ou limpe os filtros.</p>
+
+        <div class="list-pacotes">
+            <article class="pacote" data-regiao="ceara" data-slug="jericoacoara" data-perfil="praia" data-destino="Jericoacoara" data-fotos="5">
+                <div class="pacote-capa" aria-hidden="true">CE</div>
+                <div class="pacote-corpo">
+                    <h3>Bora pra Jeri</h3>
+                    <p class="pacote-local">Jericoacoara · CE</p>
+                    <p>Buggy pelas dunas, banho de lagoa e o pôr do sol na duna. Chega sem pressa, que aqui o tempo é outro.</p>
+                    <p class="pacote-info">5 dias · 4 noites</p>
+                    <p class="pacote-info">Saída de Fortaleza · translado</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 2.490</strong> por pessoa</p>
+                    <a href="#planos" class="btn">Quero este pacote</a>
+                </div>
+                <div class="guia">
+                    <h4>Sobre o destino</h4>
+                    <p>Vila de ruas de areia na costa oeste do Ceará, cercada por dunas, lagoas e pelo Parque Nacional de Jericoacoara. Nasceu como comunidade de pescadores e virou um dos destinos mais famosos do Nordeste, sem perder o clima de vilarejo.</p>
+                    <h4>Cultura</h4>
+                    <p>A vida ainda gira em torno do mar: pescadores, jangadas, artesanato, forró e roda de capoeira na praia. Na mesa, peixes, camarão e tapioca.</p>
+                    <h4>O que fazer</h4>
+                    <ul>
+                        <li>Ver o pôr do sol na Duna do Pôr do Sol</li>
+                        <li>Passeio de buggy até a Pedra Furada e a Árvore da Preguiça</li>
+                        <li>Banho nas lagoas do Paraíso e Azul, em Jijoca</li>
+                        <li>Kitesurf e windsurf, com escolas na vila</li>
+                        <li>Jantar e forró nas ruas de areia, à noite</li>
+                    </ul>
+                    <h4>Quando ir</h4>
+                    <p>Os ventos são mais fortes de julho a janeiro, ótimos para o kite. As lagoas ficam mais cheias depois da época de chuvas, no primeiro semestre.</p>
+                </div>
+            </article>
+
+            <article class="pacote" data-regiao="ceara" data-slug="fortaleza" data-perfil="praia" data-destino="Fortaleza" data-fotos="3">
+                <div class="pacote-capa" aria-hidden="true">CE</div>
+                <div class="pacote-corpo">
+                    <h3>Terra da Luz</h3>
+                    <p class="pacote-local">Fortaleza · CE</p>
+                    <p>Praia de Iracema, Beach Park e a Feirinha da Beira-Mar, com tapioca e caranguejo no caminho.</p>
+                    <p class="pacote-info">4 dias · 3 noites</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 1.890</strong> por pessoa</p>
+                    <a href="#planos" class="btn">Quero este pacote</a>
+                </div>
+                <div class="guia">
+                    <h4>Sobre o destino</h4>
+                    <p>Capital do Ceará, com praias urbanas, boa estrutura e muita vida cultural. Funciona bem como base para conhecer o litoral cearense.</p>
+                    <h4>Cultura</h4>
+                    <p>Terra do humor, do forró e de escritores como José de Alencar e Rachel de Queiroz. Na culinária, caranguejo, baião de dois, tapioca e a paçoca de carne de sol.</p>
+                    <h4>O que fazer</h4>
+                    <ul>
+                        <li>Passear pela orla da Beira-Mar e pela Praia de Iracema</li>
+                        <li>Feirinha da Beira-Mar, à noite, com artesanato e comidas</li>
+                        <li>Mercado Central, para renda, castanha e artesanato</li>
+                        <li>Catedral Metropolitana e Theatro José de Alencar, no Centro</li>
+                        <li>Centro Dragão do Mar de Arte e Cultura</li>
+                        <li>Beach Park, em Aquiraz, a cerca de 30 km</li>
+                    </ul>
+                    <h4>Quando ir</h4>
+                    <p>Faz sol o ano todo. O período mais seco vai de agosto a dezembro; as chuvas se concentram entre fevereiro e maio.</p>
+                </div>
+            </article>
+
+            <article class="pacote" data-regiao="ceara" data-slug="canoa-quebrada" data-perfil="praia" data-destino="Canoa Quebrada" data-fotos="4">
+                <div class="pacote-capa" aria-hidden="true">CE</div>
+                <div class="pacote-corpo">
+                    <h3>Falésia, Jangada e Forró</h3>
+                    <p class="pacote-local">Canoa Quebrada · CE</p>
+                    <p>Falésia vermelha, passeio de buggy e a noite animada da Broadway.</p>
+                    <p class="pacote-info">4 dias · 3 noites</p>
+                    <p class="pacote-info">Saída de Fortaleza · translado</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 1.690</strong> por pessoa</p>
+                    <a href="#planos" class="btn">Quero este pacote</a>
+                </div>
+                <div class="guia">
+                    <h4>Sobre o destino</h4>
+                    <p>Praia do município de Aracati, no litoral leste do Ceará, conhecida pelas falésias vermelhas, pelas dunas e pelo vento constante.</p>
+                    <h4>Cultura</h4>
+                    <p>A vila ficou famosa a partir dos anos 1970, quando foi descoberta por viajantes de espírito livre. Hoje mistura pescadores, artesanato e uma vida noturna animada na rua Dragão do Mar, a Broadway.</p>
+                    <h4>O que fazer</h4>
+                    <ul>
+                        <li>Passeio de buggy pelas dunas e falésias</li>
+                        <li>Ver o pôr do sol na falésia, perto do símbolo da lua e estrela</li>
+                        <li>Noite na Broadway, com bares, música e lojinhas</li>
+                        <li>Conhecer o centro histórico de Aracati</li>
+                        <li>Kitesurf e windsurf nas praias vizinhas</li>
+                    </ul>
+                    <h4>Quando ir</h4>
+                    <p>Boa de visitar o ano todo. De julho a dezembro o vento é mais forte e o tempo é mais seco.</p>
+                </div>
+            </article>
+
+            <article class="pacote" data-regiao="ceara" data-slug="guaramiranga" data-perfil="estrada" data-destino="Guaramiranga" data-fotos="5">
+                <div class="pacote-capa" aria-hidden="true">CE</div>
+                <div class="pacote-corpo">
+                    <h3>Serra Fresquinha</h3>
+                    <p class="pacote-local">Guaramiranga · CE</p>
+                    <p>Friozinho bom, neblina na mata, café e música na serra. Para quem quer sossego.</p>
+                    <p class="pacote-info">3 dias · 2 noites</p>
+                    <p class="pacote-info">Saída de Fortaleza · translado</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 1.190</strong> por pessoa</p>
+                    <a href="#planos" class="btn">Quero este pacote</a>
+                </div>
+                <div class="guia">
+                    <h4>Sobre o destino</h4>
+                    <p>Cidade da Serra de Baturité, a cerca de 100 km de Fortaleza. Clima ameno, mata atlântica e paisagens verdes bem diferentes do litoral.</p>
+                    <h4>Cultura</h4>
+                    <p>É um polo cultural do Ceará: recebe o Festival Jazz &amp; Blues no Carnaval e o Festival Nordeste de Teatro. Também vale provar o café serrano, o chocolate e os produtos das pousadas e feiras locais.</p>
+                    <h4>O que fazer</h4>
+                    <ul>
+                        <li>Trilhas e mirantes na serra, como o Pico Alto</li>
+                        <li>Passeio entre cafezais, flores e sítios de Pacoti</li>
+                        <li>Jazz &amp; Blues no Carnaval, se a viagem cair na data</li>
+                        <li>Café da manhã e chocolate nas pousadas da serra</li>
+                        <li>Visita ao antigo Mosteiro dos Jesuítas, em Baturité</li>
+                    </ul>
+                    <h4>Quando ir</h4>
+                    <p>O clima é agradável o ano todo, com noites frescas. De janeiro a maio chove mais e a serra fica bem verde.</p>
+                </div>
+            </article>
+
+            <article class="pacote" data-regiao="nordeste" data-slug="porto-de-galinhas" data-perfil="praia" data-destino="Porto de Galinhas" data-fotos="4">
+                <div class="pacote-capa" aria-hidden="true">PE</div>
+                <div class="pacote-corpo">
+                    <h3>Piscina de Jangada</h3>
+                    <p class="pacote-local">Porto de Galinhas · PE</p>
+                    <p>Jangada até as piscinas naturais, mergulho entre os peixes e praia de água morna.</p>
+                    <p class="pacote-info">6 dias · 5 noites</p>
+                    <p class="pacote-info">Saída de Fortaleza · de avião</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 3.190</strong> por pessoa</p>
+                    <a href="#planos" class="btn">Quero este pacote</a>
+                </div>
+                <div class="guia">
+                    <h4>Sobre o destino</h4>
+                    <p>Praia de Ipojuca, no litoral sul de Pernambuco, famosa pelas piscinas naturais formadas pelos recifes e pela água morna e clara.</p>
+                    <h4>Cultura</h4>
+                    <p>Pernambuco é terra de frevo, maracatu, coco e ciranda. Na mesa, frutos do mar, tapioca e bolo de rolo.</p>
+                    <h4>O que fazer</h4>
+                    <ul>
+                        <li>Passeio de jangada às piscinas naturais, na maré baixa</li>
+                        <li>Maracaípe, com surf e passeio para ver cavalos-marinhos</li>
+                        <li>Praia dos Carneiros e a capelinha de São Benedito, em Tamandaré</li>
+                        <li>Bugueiros pelas praias vizinhas, como Muro Alto</li>
+                        <li>Caminhar pelo centrinho, à noite, com artesanato e restaurantes</li>
+                    </ul>
+                    <h4>Quando ir</h4>
+                    <p>Setembro a fevereiro costuma ter mais sol. As piscinas naturais só aparecem na maré baixa: confira a tábua de marés.</p>
+                </div>
+            </article>
+
+            <article class="pacote" data-regiao="nordeste" data-slug="lencois-maranhenses" data-perfil="estrada" data-destino="Lençóis Maranhenses" data-fotos="5">
+                <div class="pacote-capa" aria-hidden="true">MA</div>
+                <div class="pacote-corpo">
+                    <h3>Lagoa de Chuva</h3>
+                    <p class="pacote-local">Lençóis Maranhenses · MA</p>
+                    <p>Dunas brancas que viram lagoas depois da chuva, com passeio de barco pelo Rio Preguiças.</p>
+                    <p class="pacote-info">5 dias · 4 noites</p>
+                    <p class="pacote-info">Saída de Fortaleza · de avião</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 3.690</strong> por pessoa</p>
+                    <a href="#planos" class="btn">Quero este pacote</a>
+                </div>
+                <div class="guia">
+                    <h4>Sobre o destino</h4>
+                    <p>Parque Nacional no litoral do Maranhão, com dunas brancas que, depois da chuva, formam lagoas de água azul e verde. A base de viagem é Barreirinhas.</p>
+                    <h4>Cultura</h4>
+                    <p>O Maranhão tem bumba meu boi, tambor de crioula e uma culinária própria, com arroz de cuxá, caldeirada e peixes de rio e de mar.</p>
+                    <h4>O que fazer</h4>
+                    <ul>
+                        <li>Visitar as lagoas Azul e Bonita, em passeio 4x4</li>
+                        <li>Subir o Rio Preguiças de barco até Mandacaru e o farol</li>
+                        <li>Conhecer Atins e os Pequenos Lençóis</li>
+                        <li>Ver o pôr do sol nas dunas</li>
+                        <li>Passear pelo cais e pelo centro de Barreirinhas</li>
+                    </ul>
+                    <h4>Quando ir</h4>
+                    <p>As lagoas ficam mais cheias entre junho e setembro, logo depois da estação das chuvas. Fora desse período, as dunas continuam bonitas, mas com menos água.</p>
+                </div>
+            </article>
+
+            <article class="pacote" data-regiao="nordeste" data-slug="salvador" data-perfil="praia" data-destino="Salvador" data-fotos="5">
+                <div class="pacote-capa" aria-hidden="true">BA</div>
+                <div class="pacote-corpo">
+                    <h3>Axé, Dendê e Pelô</h3>
+                    <p class="pacote-local">Salvador · BA</p>
+                    <p>Pelourinho, acarajé, Farol da Barra e muita história e axé em cada esquina.</p>
+                    <p class="pacote-info">5 dias · 4 noites</p>
+                    <p class="pacote-info">Saída de Fortaleza · de avião</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 2.790</strong> por pessoa</p>
+                    <a href="#planos" class="btn">Quero este pacote</a>
+                </div>
+                <div class="guia">
+                    <h4>Sobre o destino</h4>
+                    <p>Primeira capital do Brasil, fundada em 1549, e uma das cidades mais ricas em história e cultura do país. O Pelourinho é Patrimônio Mundial da Unesco.</p>
+                    <h4>Cultura</h4>
+                    <p>Capital da herança afro-brasileira: capoeira, candomblé, samba de roda, axé e o acarajé das baianas, que é patrimônio imaterial do Brasil. As festas populares marcam o calendário.</p>
+                    <h4>O que fazer</h4>
+                    <ul>
+                        <li>Caminhar pelo Pelourinho e pelas igrejas históricas</li>
+                        <li>Subir no Elevador Lacerda e visitar o Mercado Modelo</li>
+                        <li>Ver o pôr do sol no Farol da Barra</li>
+                        <li>Provar acarajé e moqueca baiana</li>
+                        <li>Visitar a Igreja do Senhor do Bonfim e comprar as fitinhas</li>
+                    </ul>
+                    <h4>Quando ir</h4>
+                    <p>Calor o ano todo. O verão tem Carnaval e Réveillon; em janeiro acontece a Lavagem do Bonfim e em julho, o 2 de Julho.</p>
+                </div>
+            </article>
+
+            <article class="pacote" data-regiao="nordeste" data-slug="maragogi" data-perfil="praia" data-destino="Maragogi" data-fotos="3">
+                <div class="pacote-capa" aria-hidden="true">AL</div>
+                <div class="pacote-corpo">
+                    <h3>Caribe Alagoano</h3>
+                    <p class="pacote-local">Maragogi · AL</p>
+                    <p>As Galés, piscinas naturais de água verde, e praias de mar calmo na Costa dos Corais.</p>
+                    <p class="pacote-info">5 dias · 4 noites</p>
+                    <p class="pacote-info">Saída de Fortaleza · de avião</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 3.190</strong> por pessoa</p>
+                    <a href="#planos" class="btn">Quero este pacote</a>
+                </div>
+                <div class="guia">
+                    <h4>Sobre o destino</h4>
+                    <p>Praia do litoral norte de Alagoas, na Costa dos Corais, chamada de Caribe brasileiro pela água de tom turquesa e transparente.</p>
+                    <h4>Cultura</h4>
+                    <p>Alagoas guarda tradições como o guerreiro, o pastoril e a taieira. A culinária tem sururu, camarão, peixes e tapioca.</p>
+                    <h4>O que fazer</h4>
+                    <ul>
+                        <li>Passeio de catamarã ou jangada às Galés, piscinas naturais no mar</li>
+                        <li>Mergulho livre entre peixes e corais</li>
+                        <li>Praia de Antunes e Barra Grande, mais tranquilas</li>
+                        <li>Visitar São Miguel dos Milagres e Japaratinga</li>
+                        <li>Pôr do sol na praia, com água de coco</li>
+                    </ul>
+                    <h4>Quando ir</h4>
+                    <p>As Galés dependem da maré baixa, então confira a tábua de marés. Os meses de sol, de setembro a março, costumam ser os melhores.</p>
+                </div>
+            </article>
+
+            <article class="pacote" data-regiao="brasil" data-slug="rio-de-janeiro" data-perfil="praia" data-destino="Rio de Janeiro" data-fotos="3">
+                <div class="pacote-capa" aria-hidden="true">RJ</div>
+                <div class="pacote-corpo">
+                    <h3>Rio dos Cartões-Postais</h3>
+                    <p class="pacote-local">Rio de Janeiro · RJ</p>
+                    <p>Cristo, Pão de Açúcar, Copacabana e Ipanema: os cartões-postais do Brasil de pertinho.</p>
+                    <p class="pacote-info">6 dias · 5 noites</p>
+                    <p class="pacote-info">Saída de Fortaleza · de avião</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 3.890</strong> por pessoa</p>
+                    <a href="#planos" class="btn">Quero este pacote</a>
+                </div>
+                <div class="guia">
+                    <h4>Sobre o destino</h4>
+                    <p>Cidade Maravilhosa, onde montanha, mar e floresta se misturam. A paisagem carioca é Patrimônio Mundial da Unesco desde 2012.</p>
+                    <h4>Cultura</h4>
+                    <p>Berço do samba e da bossa nova, com escolas de samba, rodas de samba na Lapa e o Carnaval mais famoso do país.</p>
+                    <h4>O que fazer</h4>
+                    <ul>
+                        <li>Cristo Redentor, no Corcovado</li>
+                        <li>Bondinho do Pão de Açúcar, ao pôr do sol</li>
+                        <li>Praias de Copacabana e Ipanema</li>
+                        <li>Escadaria Selarón e os Arcos da Lapa</li>
+                        <li>Santa Teresa, Jardim Botânico e o Maracanã</li>
+                    </ul>
+                    <h4>Quando ir</h4>
+                    <p>O verão é quente e chuvoso. De abril a outubro o tempo é mais seco e ameno. Carnaval e Réveillon lotam a cidade.</p>
+                </div>
+            </article>
+
+            <article class="pacote" data-regiao="brasil" data-slug="foz-do-iguacu" data-perfil="estrada" data-destino="Foz do Iguaçu" data-fotos="4">
+                <div class="pacote-capa" aria-hidden="true">PR</div>
+                <div class="pacote-corpo">
+                    <h3>Água Grande</h3>
+                    <p class="pacote-local">Foz do Iguaçu · PR</p>
+                    <p>As Cataratas do Iguaçu por perto e o encontro de três países na fronteira.</p>
+                    <p class="pacote-info">4 dias · 3 noites</p>
+                    <p class="pacote-info">Saída de Fortaleza · de avião</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 4.190</strong> por pessoa</p>
+                    <a href="#planos" class="btn">Quero este pacote</a>
+                </div>
+                <div class="guia">
+                    <h4>Sobre o destino</h4>
+                    <p>Cidade do Paraná na fronteira com a Argentina e o Paraguai, casa das Cataratas do Iguaçu, Patrimônio Mundial da Unesco e Parque Nacional.</p>
+                    <h4>Cultura</h4>
+                    <p>É uma cidade multicultural, com comunidades árabe, chinesa, paraguaia e argentina, que aparecem na comida, no comércio e nos templos.</p>
+                    <h4>O que fazer</h4>
+                    <ul>
+                        <li>Cataratas do Iguaçu, pelas passarelas do lado brasileiro</li>
+                        <li>Garganta do Diabo, o ponto mais impressionante</li>
+                        <li>Parque das Aves, ao lado das Cataratas</li>
+                        <li>Visita à usina de Itaipu</li>
+                        <li>Marco das Três Fronteiras, ao entardecer</li>
+                    </ul>
+                    <h4>Quando ir</h4>
+                    <p>No verão o volume de água é maior; no inverno o clima é mais fresco. Para o lado argentino, confira os documentos exigidos.</p>
+                </div>
+            </article>
+
+            <article class="pacote" data-regiao="brasil" data-slug="gramado" data-perfil="estrada" data-destino="Gramado" data-fotos="5">
+                <div class="pacote-capa" aria-hidden="true">RS</div>
+                <div class="pacote-corpo">
+                    <h3>Friozinho da Serra</h3>
+                    <p class="pacote-local">Gramado · RS</p>
+                    <p>Friozinho, chocolate, fondue e a decoração do Natal Luz, na Serra Gaúcha.</p>
+                    <p class="pacote-info">5 dias · 4 noites</p>
+                    <p class="pacote-info">Saída de Fortaleza · de avião</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 4.190</strong> por pessoa</p>
+                    <a href="#planos" class="btn">Quero este pacote</a>
+                </div>
+                <div class="guia">
+                    <h4>Sobre o destino</h4>
+                    <p>Cidade da Serra Gaúcha, com arquitetura de inspiração alemã, jardins, chocolaterias e clima frio. Canela, vizinha, completa o roteiro.</p>
+                    <h4>Cultura</h4>
+                    <p>Herança dos imigrantes alemães e italianos, visível na comida, nas construções e nas festas. Os cafés coloniais, o fondue e o chocolate são parte da experiência.</p>
+                    <h4>O que fazer</h4>
+                    <ul>
+                        <li>Passear pela Rua Coberta e pela Avenida Borges de Medeiros</li>
+                        <li>Pedalinho e caminhada no Lago Negro</li>
+                        <li>Parque do Caracol e Catedral de Pedra, em Canela</li>
+                        <li>Mini Mundo e Museu de Cera</li>
+                        <li>Fondue, chocolate quente e café colonial</li>
+                    </ul>
+                    <h4>Quando ir</h4>
+                    <p>O inverno (junho a agosto) é frio e charmoso, com o Festival de Cinema em agosto. O Natal Luz, de novembro a janeiro, enche a cidade de decoração.</p>
+                </div>
+            </article>
+
+            <article class="pacote" data-regiao="brasil" data-slug="bonito" data-perfil="estrada" data-destino="Bonito" data-fotos="5">
+                <div class="pacote-capa" aria-hidden="true">MS</div>
+                <div class="pacote-corpo">
+                    <h3>Água Clarinha</h3>
+                    <p class="pacote-local">Bonito · MS</p>
+                    <p>Rios de água clarinha, grutas e flutuação entre os peixes, no Mato Grosso do Sul.</p>
+                    <p class="pacote-info">5 dias · 4 noites</p>
+                    <p class="pacote-info">Saída de Fortaleza · de avião</p>
+                    <p>a partir de <strong class="pacote-preco">R$ 4.490</strong> por pessoa</p>
+                    <a href="#planos" class="btn">Quero este pacote</a>
+                </div>
+                <div class="guia">
+                    <h4>Sobre o destino</h4>
+                    <p>Capital do ecoturismo no Mato Grosso do Sul, com rios de água cristalina, grutas e muita fauna perto do Pantanal.</p>
+                    <h4>Cultura</h4>
+                    <p>A cultura pantaneira aparece no tereré, nos peixes de rio, como pintado e pacu, e na chipa. Os passeios seguem regras de conservação e são feitos com guias credenciados.</p>
+                    <h4>O que fazer</h4>
+                    <ul>
+                        <li>Flutuação no Rio Sucuri ou no Rio da Prata</li>
+                        <li>Gruta do Lago Azul</li>
+                        <li>Buraco das Araras, para ver as araras-vermelhas</li>
+                        <li>Aquário Natural, para mergulho com peixes</li>
+                        <li>Cachoeiras e trilhas em fazendas da região</li>
+                    </ul>
+                    <h4>Quando ir</h4>
+                    <p>Os rios ficam mais claros no período seco, de abril a setembro. Em dezembro e janeiro as chuvas podem deixar a água turva em alguns passeios. Reserve com antecedência.</p>
+                </div>
+            </article>
+        </div>
+
+        <nav class="paginacao" id="paginacao" aria-label="Paginação dos pacotes" hidden></nav>
+        <p class="paginacao-info" id="paginacao-info" role="status"></p>
+        <p class="destaques-mais"><a href="./simulador.html" class="btn-borda">Simular minha viagem</a></p>
+
+        <p class="aviso">Valores, datas, telefone e endereço são ilustrativos, apenas para demonstração. Preços por pessoa, em quarto duplo. Nos pacotes de avião, o preço considera aéreo de ida e volta de Fortaleza, hospedagem com café da manhã e translados. Nos de translado, o transporte terrestre e a hospedagem.</p>
+    </section>
+
+    <section class="flex-container" id="planos">
+
         <div><h2>Planos</h2></div>
 
         <div class="list-planos">
-            <div class="item-plano">
-                <h3>Start</h3>
-                <ul>
-                    <li>Suporte 24h</li>
-                    <li>Serviços de quarto</li>
-                    <li>Guia turístico</li>
-                </ul>
-                <a href="#" class="btn">Saiba Mais!</a>
+            <div class="item-plano" data-perfil="praia">
+                <div class="plano-foto"><img src="./images/destinos/canoa-quebrada/capa.jpg" alt="" loading="lazy" onerror="this.hidden=true"></div>
+                <div class="plano-corpo">
+                    <h3>Pé na Areia</h3>
+                    <p class="plano-lema">Para quem quer sair e curtir sem complicação.</p>
+                    <p class="plano-combo">Escolha 2 ou 3 praias e ganhe 10% ou 20% de desconto.</p>
+                    <ul>
+                        <li>Suporte 24h</li>
+                        <li>Serviços de quarto</li>
+                        <li>Guia turístico</li>
+                    </ul>
+                    <a href="#planos" class="btn btn-plano">Saiba Mais!</a>
+                </div>
+                <div class="plano-detalhe" hidden>
+                    <p><strong>Ideal para:</strong> Quem quer descansar, curtir praia e viajar sem preocupação.</p>
+                    <ul>
+                        <li><strong>Suporte 24h.</strong> Atendimento por telefone e mensagem a qualquer hora, do embarque ao retorno.</li>
+                        <li><strong>Serviços de quarto.</strong> Pedidos para o quarto no hotel da viagem, sem sair da rede.</li>
+                        <li><strong>Guia turístico.</strong> Guia local nos passeios do roteiro, com as histórias e os melhores horários.</li>
+                    </ul>
+                    <p><strong>Combina com:</strong> Jericoacoara, Fortaleza, Canoa Quebrada, Porto de Galinhas, Maragogi, Salvador e Rio de Janeiro.</p>
+                </div>
             </div>
-    
-            <div class="item-plano">
-                <h3>Let's travel</h3>
-                <br>
-                <ul>
-                    <li>Suporte 24h</li>
-                    <li>Serviços de quarto</li>
-                    <li>Guia turístico</li>
-                    <li>Roteiro de trilhas</li>
-                </ul>
-                <a href="#" class="btn">Saiba Mais!</a>
+
+            <div class="item-plano" data-perfil="estrada">
+                <div class="plano-foto"><img src="./images/destinos/guaramiranga/capa.jpg" alt="" loading="lazy" onerror="this.hidden=true"></div>
+                <div class="plano-corpo">
+                    <h3>Pé na Estrada</h3>
+                    <p class="plano-lema">Para quem gosta de trilha e de conhecer cada cantinho.</p>
+                    <p class="plano-combo">Escolha 2 ou 3 destinos de serra, trilha e natureza e ganhe 10% ou 20% de desconto.</p>
+                    <ul>
+                        <li>Suporte 24h</li>
+                        <li>Serviços de quarto</li>
+                        <li>Guia turístico</li>
+                        <li>Roteiro de trilhas</li>
+                    </ul>
+                    <a href="#planos" class="btn btn-plano">Saiba Mais!</a>
+                </div>
+                <div class="plano-detalhe" hidden>
+                    <p><strong>Ideal para:</strong> Quem gosta de caminhar, fotografar e conhecer cada cantinho.</p>
+                    <ul>
+                        <li><strong>Suporte 24h.</strong> Atendimento por telefone e mensagem a qualquer hora, do embarque ao retorno.</li>
+                        <li><strong>Serviços de quarto.</strong> Pedidos para o quarto no hotel da viagem, sem sair da rede.</li>
+                        <li><strong>Guia turístico.</strong> Guia local nos passeios do roteiro, com as histórias e os melhores horários.</li>
+                        <li><strong>Roteiro de trilhas.</strong> Trilhas escolhidas por destino, com opção de nível leve a moderado.</li>
+                    </ul>
+                    <p><strong>Combina com:</strong> Guaramiranga, Lençóis Maranhenses, Foz do Iguaçu, Gramado e Bonito.</p>
+                </div>
             </div>
-    
+
             <div class="item-plano">
-                <h3>Fall in Love</h3>
-                <br>
-                <ul>
-                    <li>Suporte 24h</li>
-                    <li>Serviços de quarto</li>
-                    <li>Guia turístico</li>
-                    <li>Roteiro de trilhas</li>
-                    <li>Serviço personalizado</li>
-                    <li>Área Vip</li>
-                </ul>
-                <a href="#" class="btn">Saiba Mais!</a>
+                <div class="plano-foto"><img src="./images/destinos/lencois-maranhenses/capa.jpg" alt="" loading="lazy" onerror="this.hidden=true"></div>
+                <div class="plano-corpo">
+                    <h3>Xodó</h3>
+                    <p class="plano-lema">O melhor de tudo, com atendimento só seu.</p>
+                    <p class="plano-combo">Escolha 2 ou 3 destinos entre todos os pacotes e ganhe 10% ou 20% de desconto.</p>
+                    <ul>
+                        <li>Suporte 24h</li>
+                        <li>Serviços de quarto</li>
+                        <li>Guia turístico</li>
+                        <li>Roteiro de trilhas</li>
+                        <li>Serviço personalizado</li>
+                        <li>Área Vip</li>
+                    </ul>
+                    <a href="#planos" class="btn btn-plano">Saiba Mais!</a>
+                </div>
+                <div class="plano-detalhe" hidden>
+                    <p><strong>Ideal para:</strong> Quem quer a viagem completa, com atendimento só seu.</p>
+                    <ul>
+                        <li><strong>Suporte 24h.</strong> Atendimento por telefone e mensagem a qualquer hora, do embarque ao retorno.</li>
+                        <li><strong>Serviços de quarto.</strong> Pedidos para o quarto no hotel da viagem, sem sair da rede.</li>
+                        <li><strong>Guia turístico.</strong> Guia local nos passeios do roteiro, com as histórias e os melhores horários.</li>
+                        <li><strong>Roteiro de trilhas.</strong> Trilhas escolhidas por destino, com opção de nível leve a moderado.</li>
+                        <li><strong>Serviço personalizado.</strong> Roteiro ajustado com você: horários, passeios e ocasiões especiais.</li>
+                        <li><strong>Área Vip.</strong> Atendimento prioritário e espaços reservados nos pontos do roteiro.</li>
+                    </ul>
+                    <p><strong>Combina com:</strong> todos os pacotes, sem restrição.</p>
+                </div>
             </div>
         </div>
-    </div>
+    </section>
+
+    <section class="flex-container" id="depoimentos">
+        <h2>Depoimentos</h2>
+        <p class="subtitulo">Depoimentos e fotos ilustrativos, criados para a demonstração. Não são clientes reais.</p>
+        <div class="depoimentos-lista" role="region" aria-label="Depoimentos, deslize para o lado" tabindex="0">
+            <figure class="depoimento">
+                <img class="depoimento-foto" src="./images/depoimentos/camila.jpg" alt="Foto ilustrativa de Camila R. Fernandes" width="160" height="160">
+                <div class="depoimento-texto">
+                    <p class="estrelas" role="img" aria-label="5 de 5 estrelas">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+                    <blockquote>Fechamos a Dupla das Praias com 10% de desconto e a agência cuidou de cada detalhe. O pôr do sol em Jeri foi o ponto alto.</blockquote>
+                    <figcaption><strong>Camila R. Fernandes</strong><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Jericoacoara - CE</span></figcaption>
+                </div>
+            </figure>
+            <figure class="depoimento">
+                <img class="depoimento-foto" src="./images/depoimentos/rafael.jpg" alt="Foto ilustrativa de Rafael L. da Silva" width="160" height="160">
+                <div class="depoimento-texto">
+                    <p class="estrelas" role="img" aria-label="5 de 5 estrelas">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+                    <blockquote>Pedi um roteiro para quem gosta de trilha e veio dia a dia, com horários. Não precisei ajustar quase nada.</blockquote>
+                    <figcaption><strong>Rafael L. da Silva</strong><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Lençóis Maranhenses - MA</span></figcaption>
+                </div>
+            </figure>
+            <figure class="depoimento">
+                <img class="depoimento-foto" src="./images/depoimentos/thiago.jpg" alt="Foto ilustrativa de Thiago Mendes" width="160" height="160">
+                <div class="depoimento-texto">
+                    <p class="estrelas" role="img" aria-label="5 de 5 estrelas">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+                    <blockquote>Reservei pelo site e a confirmação veio no dia seguinte. Saída de Fortaleza, serra linda e tudo organizado.</blockquote>
+                    <figcaption><strong>Thiago Mendes</strong><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Guaramiranga - CE</span></figcaption>
+                </div>
+            </figure>
+            <figure class="depoimento">
+                <img class="depoimento-foto" src="./images/depoimentos/lucas.jpg" alt="Foto ilustrativa de Lucas Pereira" width="160" height="160">
+                <div class="depoimento-texto">
+                    <p class="estrelas" role="img" aria-label="5 de 5 estrelas">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+                    <blockquote>O guia do destino no site me ajudou a escolher o que fazer antes de viajar. Chegamos sabendo exatamente o que queríamos.</blockquote>
+                    <figcaption><strong>Lucas Pereira</strong><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Gramado - RS</span></figcaption>
+                </div>
+            </figure>
+            <figure class="depoimento">
+                <img class="depoimento-foto" src="./images/depoimentos/familia-andrade.jpg" alt="Foto ilustrativa da Família Andrade" width="160" height="160">
+                <div class="depoimento-texto">
+                    <p class="estrelas" role="img" aria-label="5 de 5 estrelas">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+                    <blockquote>Fechamos o pacote para a família toda e as crianças amaram as piscinas naturais. Atendimento sempre por perto.</blockquote>
+                    <figcaption><strong>Família Andrade</strong><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Maragogi - AL</span></figcaption>
+                </div>
+            </figure>
+            <figure class="depoimento">
+                <img class="depoimento-foto" src="./images/depoimentos/marcos-familia.jpg" alt="Foto ilustrativa de Marcos Oliveira e família" width="160" height="160">
+                <div class="depoimento-texto">
+                    <p class="estrelas" role="img" aria-label="5 de 5 estrelas">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+                    <blockquote>Nossa viagem em família foi perfeita. Pedimos o orçamento da hospedagem e recebemos opções com ótimo custo-benefício.</blockquote>
+                    <figcaption><strong>Marcos Oliveira e família</strong><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Porto de Galinhas - PE</span></figcaption>
+                </div>
+            </figure>
+            <figure class="depoimento">
+                <img class="depoimento-foto" src="./images/depoimentos/ana-carlos.jpg" alt="Foto ilustrativa de Ana Paula e Carlos Souza" width="160" height="160">
+                <div class="depoimento-texto">
+                    <p class="estrelas" role="img" aria-label="5 de 5 estrelas">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+                    <blockquote>Do planejamento ao retorno, tudo perfeito. As Cataratas valeram cada minuto e o suporte respondeu rápido.</blockquote>
+                    <figcaption><strong>Ana Paula e Carlos Souza</strong><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Foz do Iguaçu - PR</span></figcaption>
+                </div>
+            </figure>
+            <figure class="depoimento">
+                <img class="depoimento-foto" src="./images/depoimentos/helena-roberto.jpg" alt="Foto ilustrativa de Helena e Roberto Lima" width="160" height="160">
+                <div class="depoimento-texto">
+                    <p class="estrelas" role="img" aria-label="5 de 5 estrelas">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
+                    <blockquote>Fizemos o roteiro cultural com calma e conforto. Sempre que precisamos, a agência respondeu na hora.</blockquote>
+                    <figcaption><strong>Helena e Roberto Lima</strong><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Salvador - BA</span></figcaption>
+                </div>
+            </figure>
+        </div>
+        <div class="depoimentos-pontos" id="dep-pontos" aria-label="Escolher depoimento"></div>
+    </section>
+
+    <section class="cta" aria-labelledby="cta-titulo">
+        <img src="./images/destinos/porto-de-galinhas/capa.jpg" alt="" loading="lazy">
+        <div class="flex-container cta-conteudo">
+            <h2 id="cta-titulo">Pronto para o seu próximo destino?</h2>
+            <p>Conte o que você procura e a agência monta o orçamento, sem compromisso.</p>
+            <div class="cta-botoes">
+                <button type="button" class="btn btn-laranja" data-servico="roteiro">Solicitar orçamento</button>
+                <a href="#pacotes" class="cta-sec">Ver pacotes</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="flex-container" id="contato">
+        <h2>Contato</h2>
+        <p class="subtitulo">Dados fictícios, só para a demonstração.</p>
+        <div class="list-contato">
+            <div class="contato-card"><h3>Endereço</h3><p>Av. Beira Mar, 1500, Meireles<br>Fortaleza - CE</p></div>
+            <div class="contato-card"><h3>Telefone</h3><p><a href="tel:+558530000000">(85) 3000-0000</a></p></div>
+            <div class="contato-card"><h3>E-mail</h3><p><a href="mailto:contato@valturismo.example">contato@valturismo.example</a></p></div>
+            <div class="contato-card"><h3>Atendimento</h3><p>Seg a sex, 8h às 18h<br>Sáb, 8h às 12h</p></div>
+        </div>
+    </section>
+
+    <dialog id="detalhe" tabindex="-1">
+        <button type="button" class="fechar" aria-label="Fechar">&times;</button>
+        <div class="galeria-area">
+            <div class="galeria" tabindex="0" aria-label="Fotos do destino"></div>
+            <button type="button" class="seta ant" aria-label="Foto anterior">&#8249;</button>
+            <button type="button" class="seta prox" aria-label="Próxima foto">&#8250;</button>
+        </div>
+        <div class="pacote-corpo detalhe-corpo"></div>
+    </dialog>
+    <dialog id="orcamento" tabindex="-1">
+        <button type="button" class="fechar" aria-label="Fechar">&times;</button>
+        <div class="pacote-corpo detalhe-corpo">
+            <h3 id="orcamento-titulo">Pedir orçamento</h3>
+            <p class="orc-intro">Conte o que você precisa e a agência responde pelo WhatsApp em até 1 dia útil. Os campos com * são obrigatórios.</p>
+            <form class="reserva" id="form-orcamento" novalidate>
+                <label class="campo">Destino
+                    <select name="destino"><option value="">Ainda não sei</option></select></label>
+                <div class="reserva-linha">
+                    <span id="rotulo-pessoas-orc">Pessoas</span>
+                    <div class="qtd" role="group" aria-labelledby="rotulo-pessoas-orc">
+                        <button type="button" class="menos" aria-label="Menos uma pessoa">&minus;</button>
+                        <output aria-live="polite">2</output>
+                        <button type="button" class="mais" aria-label="Mais uma pessoa">+</button>
+                    </div>
+                </div>
+                <label class="campo">Data aproximada (opcional) <input type="date" name="data"></label>
+                <div class="so-hospedagem">
+                    <label class="campo">Noites (opcional) <input type="number" name="noites" min="1" max="30" inputmode="numeric" placeholder="Ex.: 4"></label>
+                    <label class="campo">Tipo de quarto
+                        <select name="quarto"><option value="">Tanto faz</option><option value="standard">Standard</option><option value="superior">Superior</option><option value="familia">Família</option></select></label>
+                </div>
+                <div class="so-roteiro" hidden>
+                    <label class="campo">Quem vai viajar
+                        <select name="viajantes"><option value="">Prefiro não dizer</option><option value="casal">Casal</option><option value="familia">Família</option><option value="grupo">Grupo de amigos</option><option value="sozinho">Sozinho(a)</option></select></label>
+                    <label class="campo">Ritmo do roteiro
+                        <select name="ritmo"><option value="">Tanto faz</option><option value="tranquilo">Tranquilo</option><option value="moderado">Moderado</option><option value="intenso">Intenso</option></select></label>
+                </div>
+                <label class="campo">Seu nome * <input type="text" name="nome" autocomplete="name" required aria-required="true" maxlength="100"></label>
+                <label class="campo">WhatsApp * <input type="tel" name="telefone" autocomplete="tel" inputmode="tel" placeholder="(85) 90000-0000" required aria-required="true" maxlength="15"></label>
+                <label class="campo">Conte o que você quer (opcional) <textarea name="mensagem" rows="3" maxlength="500"></textarea></label>
+                <button type="submit" class="btn">Enviar pedido</button>
+                <p class="reserva-resumo" role="alert"></p>
+            </form>
+            <div class="orc-ok" hidden tabindex="-1"></div>
+        </div>
+    </dialog>
+    <dialog id="acompanhar" tabindex="-1">
+        <button type="button" class="fechar" aria-label="Fechar">&times;</button>
+        <div class="pacote-corpo detalhe-corpo">
+            <h3>Acompanhar pedido</h3>
+            <p class="orc-intro">Digite o número do pedido e o WhatsApp que você usou ao pedir.</p>
+            <form class="reserva" id="form-acompanhar" novalidate>
+                <label class="campo">Número do pedido <input type="number" name="numero" min="1" inputmode="numeric" required aria-required="true"></label>
+                <label class="campo">WhatsApp <input type="tel" name="telefone" autocomplete="tel" inputmode="tel" placeholder="(85) 90000-0000" required aria-required="true" maxlength="15"></label>
+                <button type="submit" class="btn">Consultar</button>
+                <p class="reserva-resumo" role="alert"></p>
+            </form>
+            <div class="orc-ok" hidden tabindex="-1"></div>
+        </div>
+    </dialog>
+    <dialog id="plano" tabindex="-1">
+        <button type="button" class="fechar" aria-label="Fechar">&times;</button>
+        <div class="plano-topo"></div>
+        <div class="pacote-corpo detalhe-corpo"></div>
+    </dialog>
+    </main>
 
     <footer>
         <div class="flex-container footer">
-            <p>&copy; 2022 CSS Flexbox</p>
-            <p>Desenvolvedor: <a href="https://github.com/Valmario"> Valmário Lopes </a></p>
+            <div class="footer-col">
+                <a href="#" class="logo" aria-label="Val Turismos, início"><img src="./images/logo/logo-fundo-escuro.png" alt="Val Turismos: viaje mais, viva melhor" width="591" height="153"></a>
+                <p>Agência de viagens fictícia, criada para um projeto de estudo. Saídas de Fortaleza para o Ceará, o Nordeste e o Brasil.</p>
+            </div>
+            <nav class="footer-col" aria-label="Rodapé">
+                <h3>Navegue</h3>
+                <ul>
+                    <li><a href="#quem-somos">Quem Somos</a></li>
+                    <li><a href="#servicos">Serviços</a></li>
+                    <li><a href="#destaques">Destinos</a></li>
+                    <li><a href="#pacotes">Pacotes</a></li>
+                <li><a href="./simulador.html">Simulador</a></li>
+                <li><a href="./promocoes.html">Promoções</a></li>
+                <li><a href="./planejador.html">Planejador</a></li>
+                <li><a href="./mapa.html">Mapa</a></li>
+                    <li><a href="./cliente.html">Área do cliente</a></li>
+                    <li><a href="#planos">Planos</a></li>
+                    <li><a href="#contato">Contato</a></li>
+                </ul>
+            </nav>
+            <div class="footer-col">
+                <h3>Contato</h3>
+                <p>Av. Beira Mar, 1500, Meireles, Fortaleza - CE</p>
+                <p>Telefone: <a href="tel:+558530000000">(85) 3000-0000</a></p>
+                <p><a href="mailto:contato@valturismo.example">contato@valturismo.example</a></p>
+                <p>Seg a sex, 8h às 18h</p>
+                <ul class="redes" aria-label="Redes sociais (perfis fictícios)">
+                    <li><a href="#" data-ficticio title="Perfil fictício"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg> Instagram</a></li>
+                    <li><a href="#" data-ficticio title="Perfil fictício"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.3"/><path d="M17 14c2.2 0 4 1.8 4 4"/></svg> Facebook</a></li>
+                    <li><a href="#" data-ficticio title="Perfil fictício"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg> WhatsApp</a></li>
+                    <li><a href="#" data-ficticio title="Perfil fictício"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/></svg> YouTube</a></li>
+                </ul>
+                <p class="redes-nota">@valturismos (perfis fictícios)</p>
+            </div>
+        </div>
+        <div class="flex-container footer-base">
+            <p>&copy; 2026 Val Turismos. Valores, datas, contatos e depoimentos são ilustrativos.</p>
+            <p>Desenvolvedor: Valmário Lopes
+                <a href="https://github.com/Valmario">GitHub</a> ·
+                <a href="https://www.linkedin.com/in/valmariolopes">LinkedIn</a>
+            </p>
         </div>
     </footer>
 </body>

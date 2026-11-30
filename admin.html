@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#0f1f3d">
+    <title>Painel administrativo | Val Turismos</title>
+    <link rel="icon" type="image/png" href="./images/logo/favicon.png">
+    <script>
+        // Aplica o tema antes de pintar a página, para não piscar branco no modo escuro.
+        (function () {
+            var tema;
+            try { tema = localStorage.getItem('tema'); } catch (e) {}
+            document.documentElement.dataset.tema = tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style.css">
+    <script src="./admin.js" defer></script>
+</head>
+<body class="adm-body">
+    <!-- Entrada: só equipe (atendente e administrador) passa daqui -->
+    <section id="adm-entrada" class="adm-entrada" hidden>
+        <form id="form-entrar" class="reserva adm-login" novalidate>
+            <img src="./images/logo/logo-fundo-escuro.png" alt="Val Turismos" width="591" height="153" class="adm-logo-login">
+            <h1>Painel administrativo</h1>
+            <p id="adm-aviso" role="status"></p>
+            <label class="campo">E-mail <input type="email" name="email" autocomplete="email" required></label>
+            <label class="campo">Senha <input type="password" name="senha" autocomplete="current-password" required></label>
+            <button type="submit" class="adm-btn pri">Entrar</button>
+            <p class="reserva-resumo" role="alert"></p>
+            <small>Demonstração: admin@valturismo.example / Admin@2026demo<br>ou atendente@valturismo.example / Atende@2026demo</small>
+            <small><a href="./">Voltar ao site</a> · <a href="./cliente.html">Área do cliente</a></small>
+        </form>
+    </section>
+
+    <div id="adm-app" class="adm-app" hidden>
+        <aside class="adm-lateral" id="adm-lateral">
+            <a href="./" class="adm-logo" aria-label="Val Turismos, site"><img src="./images/logo/logo-fundo-escuro.png" alt="Val Turismos" width="591" height="153"></a>
+            <nav id="adm-menu" aria-label="Seções do painel"></nav>
+        </aside>
+        <div class="adm-principal">
+            <header class="adm-topo">
+                <h1 id="adm-titulo">Dashboard</h1>
+                <p class="adm-usuario"><span id="adm-nome"></span> <small id="adm-papel"></small></p>
+                <button type="button" class="theme-toggle" aria-label="Tema escuro" aria-pressed="false">
+                    <svg class="icone-lua" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+                    <svg class="icone-sol" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+                </button>
+                <button type="button" class="adm-btn" id="sair">Sair</button>
+            </header>
+            <main id="adm-conteudo" tabindex="-1"></main>
+        </div>
+    </div>
+
+    <dialog id="dlg-form" aria-labelledby="dlg-form-titulo">
+        <form id="form-dialogo" class="reserva adm-form" novalidate>
+            <h2 id="dlg-form-titulo"></h2>
+            <div id="dlg-campos" class="adm-campos"></div>
+            <p class="reserva-resumo" role="alert"></p>
+            <div class="adm-acoes">
+                <button type="submit" class="adm-btn pri">Salvar</button>
+                <button type="button" class="adm-btn" id="dlg-cancelar">Cancelar</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+</html>
