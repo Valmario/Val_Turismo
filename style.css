@@ -4012,3 +4012,10 @@ footer .footer-col .redes a{ display:inline-flex; align-items:center; gap:6px; }
 /* Painel em modo demonstração (sem servidor) */
 .adm-demo-aviso { margin: 0; padding: 8px 16px; background: var(--laranja); color: #1a1a1a; font-size: 14px; text-align: center; position: sticky; top: 0; z-index: 50; }
 .adm-demo-aviso code { background: rgba(255, 255, 255, .55); padding: 1px 5px; border-radius: 4px; }
+
+/* Créditos das imagens */
+.footer-creditos { margin-top: 10px; font-size: 13px; opacity: .85; }
+.footer-creditos a { text-decoration: underline; }
+#creditos { flex-direction: column; align-items: stretch; max-width: 860px; margin-inline: auto; }
+.creditos-texto p, .creditos-texto h2 { margin-block: 12px; }
+#creditos { padding-top: 28px; padding-bottom: 28px; }
