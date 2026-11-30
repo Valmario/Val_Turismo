@@ -279,4 +279,6 @@ python -m backend.run        # abre em http://127.0.0.1:5000
 python -m pytest backend/tests
 ```
 
+**Painel sem servidor (GitHub Pages).** `admin.html` funciona também sem o back-end: `demo-api.js` responde às chamadas `/api/` com dados fictícios gravados em `admin-demo-dados.js` (gerado por `python3 -I tools/gravar_demo.py`). O login aceita só as duas contas de demonstração (admin e atendente), o menu muda por perfil e as telas são só de consulta: qualquer gravação é recusada com aviso. Com o servidor no ar, nada disso é usado.
+
 Documentação técnica completa em [docs/ARQUITETURA.md](docs/ARQUITETURA.md). Em cada plano, o combo mostra só os destinos dele: **Pé na Areia** (praias), **Pé na Estrada** (serra e natureza) e **Xodó** (todos).
