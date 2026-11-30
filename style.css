@@ -4019,3 +4019,5 @@ footer .footer-col .redes a{ display:inline-flex; align-items:center; gap:6px; }
 #creditos { flex-direction: column; align-items: stretch; max-width: 860px; margin-inline: auto; }
 .creditos-texto p, .creditos-texto h2 { margin-block: 12px; }
 #creditos { padding-top: 28px; padding-bottom: 28px; }
+.creditos-fontes { margin: 8px 0 8px 22px; list-style: disc; }
+.creditos-fontes a { text-decoration: underline; }
