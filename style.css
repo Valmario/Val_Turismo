@@ -895,6 +895,7 @@ footer a{
         order: 3;
         flex-basis: 100%;
         justify-content: space-between;
+        flex-wrap: wrap; /* com 10 itens o menu passava de 360 px de largura e criava rolagem lateral */
         gap: 8px 16px;
         font-size: 15px;
     }
